@@ -13,6 +13,23 @@ const tela = (w, h, fn) => { const c = document.createElement('canvas'); c.width
 const repete = (m, x, y) => { m.wrapS = m.wrapT = T.RepeatWrapping; m.repeat.set(x, y); return m }
 const listra = (a, b, n = 1) => tela(64, 64, (g) => { g.fillStyle = a; g.fillRect(0, 0, 64, 64); g.fillStyle = b; for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 32, 0); g.lineTo(i * 64 + 96, 64); g.lineTo(i * 64 + 64, 64); g.fill() } })
 const seta = (cor) => tela(128, 128, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 26; g.lineJoin = 'round'; for (const y of [-24, 104]) { g.beginPath(); g.moveTo(-10, y + 58); g.lineTo(64, y + 4); g.lineTo(138, y + 58); g.stroke() } })
+// desenhos do chão: cada trecho ganha um, pra pista não ficar toda igual
+const coracao = (g, x, y, q) => { g.beginPath(); g.moveTo(x, y + q * 0.9); g.bezierCurveTo(x - q * 1.5, y - q * 0.1, x - q * 0.75, y - q * 1.1, x, y - q * 0.35); g.bezierCurveTo(x + q * 0.75, y - q * 1.1, x + q * 1.5, y - q * 0.1, x, y + q * 0.9); g.fill() }
+const estrelinha = (g, x, y, q) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? q * 0.5 : q; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) } g.closePath(); g.lineJoin = 'round'; g.lineWidth = q * 0.35; g.strokeStyle = g.fillStyle; g.stroke(); g.fill() }
+const florzinha = (g, x, y, q, meio) => { for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(x + Math.cos(i * 1.257) * q * 0.62, y + Math.sin(i * 1.257) * q * 0.62, q * 0.5, 0, 7); g.fill() } const f = g.fillStyle; g.fillStyle = meio; g.beginPath(); g.arc(x, y, q * 0.36, 0, 7); g.fill(); g.fillStyle = f }
+const estampa = (cor, qual) => tela(256, 256, (g) => {
+  g.fillStyle = cor; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(255,255,255,.2)'; for (const [x, y] of [[0, 0], [128, 128]]) g.fillRect(x, y, 128, 128)
+  g.fillStyle = 'rgba(255,255,255,.72)'; for (const [x, y] of [[64, 64], [192, 192]]) qual === 0 ? florzinha(g, x, y, 34, '#ffd23f') : qual === 1 ? coracao(g, x, y, 30) : estrelinha(g, x, y, 28)
+})
+const CARAS = {}
+function cara(tipo) {   // carinha transparente pra colar em qualquer coisa
+  return (CARAS[tipo] ||= new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -2, map: tela(256, 256, (g) => {
+    const t = '#3a2145'; g.fillStyle = 'rgba(255,120,150,.75)'; for (const x of [44, 212]) { g.beginPath(); g.ellipse(x, 150, 25, 16, 0, 0, 7); g.fill() }
+    g.fillStyle = g.strokeStyle = t; g.lineCap = 'round'; g.lineWidth = 13
+    for (const x of [84, 172]) { if (tipo === 'dorme') { g.beginPath(); g.arc(x, 100, 22, 0.2, Math.PI - 0.2); g.stroke(); continue } g.beginPath(); g.ellipse(x, 108, 21, 30, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 7, 96, 9, 0, 7); g.arc(x - 7, 122, 5, 0, 7); g.fill(); g.fillStyle = t; if (tipo === 'brava') { g.beginPath(); g.moveTo(x - 26, x < 128 ? 58 : 76); g.lineTo(x + 26, x < 128 ? 76 : 58); g.stroke() } }
+    g.beginPath(); if (tipo === 'brava') { g.arc(128, 186, 20, Math.PI + 0.4, -0.4); g.stroke() } else { g.arc(128, 142, 24, 0.25, Math.PI - 0.25); g.stroke() }
+  }) }))
+}
 const pinta = (cor) => tela(128, 128, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(255,255,255,.4)'; for (const [x, y] of [[32, 32], [96, 96]]) { g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill() } })
 const letreiro = (txt, fundo, cor = '#fff') => tela(1024, 200, (g) => { g.fillStyle = fundo; g.fillRect(0, 0, 1024, 200); g.font = '150px "Bagel Fat One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = '#15233f'; g.strokeText(txt, 512, 108); g.fillStyle = cor; g.fillText(txt, 512, 108) })
 
@@ -39,6 +56,7 @@ export function criarCenario(tela3d) {
   Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 34, bottom: -16, near: 1, far: 90 }); raiz.add(sol, sol.target)
   let cena, CORES, LISTA, tema, F; const mats = new Map(), vivos = []
   const liso = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color, roughness: 0.6, ...o })); return mats.get(k) }
+  const rosto = (pai, tipo, x, y, z, q, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(q, q), cara(tipo)); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 2; pai.add(m); return m }
   const vivo = (m) => { m.userData.vivo = 1; return m }
   const add = (geo, mat, x, y, s, pai = cena) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, -s); m.castShadow = m.receiveShadow = true; pai.add(m); return m }
   const grupo = (x, y, s) => { const g = new T.Group(); g.position.set(x, y, -s); cena.add(g); return g }
@@ -47,7 +65,7 @@ export function criarCenario(tela3d) {
   const ceu = new T.Mesh(new T.SphereGeometry(400, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { alto: { value: new T.Color() }, baixo: { value: new T.Color() } }, vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 alto,baixo;varying float h;void main(){gl_FragColor=vec4(mix(baixo,alto,smoothstep(0.,.42,h)),1.);\n#include <colorspace_fragment>\n}' })); raiz.add(ceu)
   const tmp = new T.Object3D(), MARES = {
     piscina: (g) => { g.fillStyle = '#28cfd8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 7; for (const [x, y, q] of [[60, 60, 34], [190, 90, 46], [90, 190, 44], [210, 215, 26]]) { g.beginPath(); g.ellipse(x, y, q, q * 0.72, 0.4, 0, 7); g.stroke() } },
-    doceria: (g) => { g.fillStyle = '#8f4f33'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#a9643f'; g.lineWidth = 13; g.lineCap = 'round'; for (const [x, y] of [[64, 64], [192, 192]]) { g.beginPath(); for (let i = 0; i < 40; i++) g.lineTo(x + Math.cos(i * 0.35) * i * 1.4, y + Math.sin(i * 0.35) * i * 1.4); g.stroke() } g.fillStyle = '#b87850'; g.beginPath(); g.arc(196, 60, 12, 0, 7); g.arc(50, 200, 8, 0, 7); g.fill() },
+    doceria: (g) => { g.fillStyle = '#b0704a'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#c98a5f'; g.lineWidth = 13; g.lineCap = 'round'; for (const [x, y] of [[64, 64], [192, 192]]) { g.beginPath(); for (let i = 0; i < 40; i++) g.lineTo(x + Math.cos(i * 0.35) * i * 1.4, y + Math.sin(i * 0.35) * i * 1.4); g.stroke() } g.fillStyle = '#dba377'; g.beginPath(); g.arc(196, 60, 12, 0, 7); g.arc(50, 200, 8, 0, 7); g.fill() },
     espaco: (g) => { g.fillStyle = '#241058'; g.fillRect(0, 0, 256, 256); for (const [x, y, q, c] of [[70, 80, 60, '#3d1c86'], [190, 170, 70, '#4a2196'], [200, 40, 34, '#2f1570']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill() } g.fillStyle = '#ffffff'; for (let i = 0; i < 26; i++) g.fillRect((i * 97) % 256, (i * 61) % 256, 2 + (i % 3), 2 + (i % 3)) },
   }
   let mar, sobe, moveis, troncoMapas, portao, gir, marM, bol, portasM, biscs, prens, vent, agua
@@ -67,7 +85,22 @@ export function criarCenario(tela3d) {
       const x = (i % 2 ? 1 : -1) * (12 + (i * 13) % 12), s = i * 11.5 + 4, cor = LISTA[i % 6]
       if (F.tema === 'doceria') { por(bengala, listrado('#ff4f7b'), x + Math.sign(x) * 2, 0, s); por(haste, listrado('#ff4f7b'), x + Math.sign(x) * 2, 0, s) } else por(esp ? estrela : balao, esp ? new T.MeshBasicMaterial({ color: '#ffe680' }) : liso(cor, { roughness: 0.25 }), x, 3 + (i * 7) % 9, s)
     }
-    sobe = []
+    // bichos e doces grandes nas laterais, todos sorrindo pra quem passa
+    const amigo = (i, x, s) => {
+      const g = new T.Group(); g.position.set(x, -6.6, -s); g.rotation.y = x > 0 ? -0.45 : 0.45; cena.add(g); const p = (geo, cor, a, b, c, o) => { const m = add(geo, liso(cor, o), a, b, -c, g); m.castShadow = false; return m }
+      if (F.tema === 'piscina') {
+        if (i % 2) { p(new T.SphereGeometry(3, 22, 16).scale(1, 0.75, 1.25), '#ffdc4a', 0, 1.6, 0); p(new T.SphereGeometry(1.9, 20, 16), '#ffdc4a', 0, 4.6, 1.6); p(new T.SphereGeometry(0.7, 14, 10).scale(1.3, 0.5, 1), '#ff8a3d', 0, 4.1, 3.6); for (const l of [-1, 1]) p(new T.SphereGeometry(1.3, 14, 10).scale(0.4, 0.7, 1.3), '#ffc92e', l * 2.9, 2, -0.4); rosto(g, 'normal', 0, 4.95, 3.42, 2.7) }
+        else { p(new T.SphereGeometry(3.6, 24, 18).scale(1.1, 0.8, 1), '#6fc3ff', 0, 1.8, 0); p(new T.SphereGeometry(3, 20, 14).scale(1.1, 0.6, 0.95), '#e9f6ff', 0, 0.6, 0.5); rosto(g, 'normal', 0, 2.3, 3.62, 3.4); p(new T.CylinderGeometry(0.16, 0.16, 1.6, 8), '#ffffff', 0, 5.2, 0); for (const l of [-1, 1]) p(new T.SphereGeometry(0.7, 12, 10).scale(1.2, 0.5, 0.6), '#ffffff', l * 0.7, 6.1, 0) }
+      } else if (F.tema === 'doceria') {
+        p(new T.CylinderGeometry(2.6, 2, 3, 22), i % 2 ? '#ff9ac6' : '#8fdcf5', 0, 1.6, 0); for (const [y, q] of [[3.4, 2.7], [4.8, 2.1], [6, 1.35]]) p(new T.TorusGeometry(q * 0.55, q * 0.48, 12, 24).rotateX(Math.PI / 2), i % 2 ? '#fff6fb' : '#ffd0e4', 0, y, 0); p(new T.SphereGeometry(0.7, 16, 12), '#ff3d5e', 0, 7.2, 0, { roughness: 0.2 }); rosto(g, 'normal', 0, 1.8, 2.5, 2.7)
+      } else { g.position.y = 2 + (i * 5) % 9; p(new T.SphereGeometry(3.2, 24, 18), LISTA[(i * 2) % 6], 0, 0, 0); if (i % 2) p(new T.TorusGeometry(4.6, 0.4, 10, 36).rotateX(1.25), '#ffe680', 0, 0, 0); else for (const l of [-1, 1]) p(new T.ConeGeometry(0.9, 1.8, 12).rotateZ(-l * 0.5), LISTA[(i * 2) % 6], l * 1.7, 3, 0); rosto(g, i % 3 ? 'normal' : 'dorme', 0, 0.2, 3.22, 3.8) }
+      return g
+    }
+    sobe = []; for (let i = 0; i * 31 < fim + 40; i++) for (const l of [-1, 1]) { const g = amigo(i * 2 + (l > 0 ? 1 : 0), l * (17 + (i * 7) % 8), i * 31 + (l > 0 ? 24 : 9)); fundir(g); sobe.push([g, g.position.y, i * 2 + l]) }
+    // sol, lua ou cupcake lá no fundo
+    const astro = new T.Group(); astro.position.set(-34, 40, -fim - 60); cena.add(astro); const as = new T.Mesh(new T.SphereGeometry(15, 32, 24), new T.MeshBasicMaterial({ color: esp ? '#fff3c4' : F.tema === 'doceria' ? '#ffc4dd' : '#ffe14d', fog: false })); astro.add(as)
+    if (!esp) for (let i = 0; i < 12; i++) { const m = new T.Mesh(new T.CapsuleGeometry(1.5, 4, 4, 10), new T.MeshBasicMaterial({ color: F.tema === 'doceria' ? '#ffffff' : '#ffc02e', fog: false })); m.position.set(Math.cos(i * 0.5236) * 20, Math.sin(i * 0.5236) * 20, -2); m.rotation.z = i * 0.5236 - Math.PI / 2; astro.add(m) }
+    const fa = rosto(astro, esp ? 'dorme' : 'normal', 0, 0, 15.4, 19); fa.material = fa.material.clone(); fa.material.fog = false; sobe.push([astro, 40, 0])
     for (const { geo, mat, l } of solta.values()) { const m = vivo(new T.InstancedMesh(geo, mat, l.length)); m.frustumCulled = false; l.forEach(([x, y, z, a], i) => { tmp.position.set(x, y, z); tmp.rotation.set(0, a, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix) }); cena.add(m); sobe.push([m, 0, sobe.length * 1.3]) }
     if (esp) { const n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.4, y = ((i * 37) % 100) / 100, q = Math.sqrt(1 - y * y); p.set([Math.cos(a) * q * 330, y * 330 - 12, Math.sin(a) * q * 330 - 140], i * 3) } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const e = vivo(new T.Points(g, new T.PointsMaterial({ color: '#ffffff', size: 2.4, sizeAttenuation: false, fog: false }))); e.frustumCulled = false; cena.add(e) } else nuvens()
   }
@@ -77,12 +110,12 @@ export function criarCenario(tela3d) {
   }
 
   function montar(n) {
-    if (cena) { raiz.remove(cena); cena.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose() } }) }
+    if (cena) { raiz.remove(cena); cena.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (Object.values(CARAS).includes(m)) continue; m.map?.dispose(); m.dispose() } }) }
     mats.clear(); F = FASES[n]; tema = TEMAS[F.tema]; CORES = { ...BASE, ...tema.cores }; LISTA = Object.values(CORES); cena = new T.Group(); raiz.add(cena); api.LISTA = LISTA
     ceu.material.uniforms.alto.value.set(tema.alto); ceu.material.uniforms.baixo.value.set(tema.baixo); raiz.fog.color.set(tema.nevoa); meia.color.set(tema.luz); meia.groundColor.set(tema.chao); meia.intensity = F.tema === 'espaco' ? 1.7 : 1.9; sol.intensity = F.tema === 'espaco' ? 1.9 : 2.3
     decorar(F.fim)
   // chão
-  moveis = []; troncoMapas = []; biscs = []; const pistaMat = new Map()
+  moveis = []; troncoMapas = []; biscs = []; let nEst = 0
   for (const c of F.chao) {
     if (c.k === 'disco') {
       const g = grupo(c.x, c.y, c.s), cor = LISTA[Math.round(c.s) % 6]
@@ -91,7 +124,7 @@ export function criarCenario(tela3d) {
         moveis.push({ c, g, roda: 1 }); continue
       }
       add(new T.CylinderGeometry(c.r, c.r * 0.86, 1.1, 32), new T.MeshStandardMaterial({ color: cor, roughness: 0.25 }), 0, -0.56, 0, g)
-      add(new T.TorusGeometry(c.r - 0.15, 0.24, 10, 32).rotateX(Math.PI / 2), liso('#ffffff'), 0, -0.06, 0, g); add(new T.CylinderGeometry(c.r * 0.5, c.r * 0.5, 0.06, 24), liso('#ffffff'), 0, 0.01, 0, g)
+      add(new T.TorusGeometry(c.r - 0.15, 0.24, 10, 32).rotateX(Math.PI / 2), liso('#ffffff'), 0, -0.06, 0, g); add(new T.CylinderGeometry(c.r * 0.5, c.r * 0.5, 0.06, 24), liso('#ffffff'), 0, 0.01, 0, g); rosto(g, 'normal', 0, 0.06, 0, c.r * 1.05).rotation.x = -Math.PI / 2
       moveis.push({ c, g, disco: 1 }); continue
     }
     if (c.some !== undefined) {
@@ -105,15 +138,17 @@ export function criarCenario(tela3d) {
       const troncoMapa = repete(listra(CORES.laranja, '#fff3dc'), 3, 5); troncoMapas.push([troncoMapa, c])
       m = add(new T.CylinderGeometry(1, 1, d, 28).rotateX(Math.PI / 2).scale(2.3, 1, 1), new T.MeshStandardMaterial({ map: troncoMapa, roughness: 0.55 }), 0, c.y0 - 0.96, (c.s0 + c.s1) / 2)
     } else {
-      const map = repete((c.onda ? pinta : seta)(CORES[c.cor]), c.w / 4, comp / 4 * (c.leva < 0 ? -1 : 1)); if (c.leva) troncoMapas.push([map, c])
+      const setas = c.leva || c.escorrega, map = repete(setas ? seta(CORES[c.cor]) : c.onda ? pinta(CORES[c.cor]) : estampa(CORES[c.cor], nEst++ % 3), c.w / (setas || c.onda ? 4 : 5), comp / (setas || c.onda ? 4 : 5) * (c.leva < 0 ? -1 : 1)); if (c.leva) troncoMapas.push([map, c])
       m = add(new RoundedBoxGeometry(c.w, 1.6, comp + (dy ? 0.6 : 0), 4, 0.35), new T.MeshStandardMaterial({ map, roughness: c.escorrega ? 0.12 : 0.65 }), c.x, (c.y0 + c.y1) / 2 - 0.8 * (d / comp), (c.s0 + c.s1) / 2)
       m.rotation.x = Math.atan2(dy, d)
+      // fatia de bolo: creme no meio e massa embaixo
+      add(new RoundedBoxGeometry(c.w + 0.25, 0.5, comp + 0.25, 3, 0.24), liso('#fffaf2'), 0, -0.85, 0, m); add(new RoundedBoxGeometry(c.w - 0.5, 1.1, comp - 0.5, 3, 0.35), liso(F.tema === 'doceria' ? '#c98352' : CORES[c.cor]), 0, -1.45, 0, m)
       if (c.beira) for (const l of [-1, 1]) add(new T.CapsuleGeometry(0.4, comp - 0.8, 4, 10).rotateX(Math.PI / 2), liso('#ffffff'), l * (c.w / 2 - 0.1), 0.95, 0, m)
     }
     vivo(m); if (c.onda) moveis.push({ c, g: m, y: m.position.y })
   }
   // bandeirinhas de cada volta
-  for (const [s, y] of F.voltas.slice(1)) for (const l of [-1, 1]) { add(new T.CylinderGeometry(0.09, 0.09, 3, 8), liso('#ffffff'), l * 4.6, y + 1.5, s + 0.6); add(new T.ConeGeometry(0.5, 1.2, 3).rotateZ(-l * Math.PI / 2), liso('#ff5fa2'), l * 5.2, y + 2.6, s + 0.6) }
+  for (const [s, y] of F.voltas.slice(1)) for (const l of [-1, 1]) { add(new T.CylinderGeometry(0.09, 0.09, 3, 8), liso('#ffffff'), l * 4.6, y + 1.5, s + 0.6); for (let i = 0; i < 5; i++) add(new T.SphereGeometry(0.36, 12, 10).scale(1, 1, 0.5), liso(LISTA[l > 0 ? 0 : 4]), l * 4.6 + Math.cos(i * 1.257) * 0.44, y + 3.1 + Math.sin(i * 1.257) * 0.44, s + 0.6); add(new T.SphereGeometry(0.3, 12, 10).scale(1, 1, 0.8), liso('#ffe14d'), l * 4.6, y + 3.1, s + 0.5) }
   // arcos
   function arco(s, y, w, txt, cor) {
     for (const l of [-1, 1]) add(new T.CylinderGeometry(0.7, 0.8, 7, 18), new T.MeshStandardMaterial({ map: repete(listra(cor, '#ffffff'), 3, 4) }), l * w / 2, y + 3.5, s)
@@ -127,29 +162,29 @@ export function criarCenario(tela3d) {
 
   // giradores: pirulito no meio e barras listradas
   const bala = new T.MeshStandardMaterial({ map: repete(listra(tema.bala, '#ffffff'), 2, 7), roughness: 0.3 }), doce = new T.MeshStandardMaterial({ map: repete(listra(tema.bala, '#ffe9f1'), 6, 3), roughness: 0.2 }); gir = F.giradores.map((q) => {
-    const g = grupo(q.x, q.y, q.s); add(new T.CylinderGeometry(0.55, 0.75, 1.3, 18), liso('#ffffff'), 0, 0.65, 0, g); add(new T.SphereGeometry(0.95, 20, 14), doce, 0, 1.9, 0, g)
+    const g = grupo(q.x, q.y, q.s); add(new T.CylinderGeometry(0.55, 0.75, 1.3, 18), liso('#ffffff'), 0, 0.65, 0, g); add(new T.SphereGeometry(0.95, 20, 14), doce, 0, 1.9, 0, g); rosto(g, 'normal', 0, 1.95, 0.97, 1.3)
     const b = new T.Group(); g.add(b); for (let i = 0; i < q.n; i++) { const m = add(new T.CapsuleGeometry(0.34, q.l * 2 - 0.6, 6, 14).rotateZ(Math.PI / 2), bala, 0, 0.6, 0, b); m.rotation.y = (i * Math.PI) / q.n } return b
   })
   marM = F.martelos.map((m, i) => {
     for (const l of [-1, 1]) add(new T.CylinderGeometry(0.3, 0.4, m.alto + 5, 12), liso('#ffffff'), l * 8.6, m.y + m.alto / 2 - 2.5, m.s); add(new T.CylinderGeometry(0.35, 0.35, 17.6, 12).rotateZ(Math.PI / 2), liso('#ffffff'), 0, m.y + m.alto, m.s)
     const g = grupo(0, m.y + m.alto, m.s), L = m.alto - 1.4; add(new T.CylinderGeometry(0.2, 0.2, L, 10), liso('#ffd23f'), 0, -L / 2, 0, g)
-    add(new T.CylinderGeometry(1.2, 1.2, 1.9, 24).rotateZ(Math.PI / 2), liso(LISTA[(i * 2) % 6], { roughness: 0.35 }), 0, -L, 0, g); for (const l of [-1, 1]) add(new T.CylinderGeometry(1.35, 1.35, 0.55, 24).rotateZ(Math.PI / 2), liso('#ffffff'), l * 1.05, -L, 0, g)
+    add(new T.CylinderGeometry(1.2, 1.2, 1.9, 24).rotateZ(Math.PI / 2), liso(LISTA[(i * 2) % 6], { roughness: 0.35 }), 0, -L, 0, g); for (const l of [-1, 1]) add(new T.CylinderGeometry(1.35, 1.35, 0.55, 24).rotateZ(Math.PI / 2), liso('#ffffff'), l * 1.05, -L, 0, g); rosto(g, 'brava', 0, -L, 1.22, 1.7)
     return g
   })
   const mapaBola = tela(256, 128, (g) => { ['#ff5fa2', '#fff', '#ffd23f', '#fff', '#45bdfb', '#fff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 43, 0, 43, 128) }) }), matBola = new T.MeshStandardMaterial({ map: mapaBola, roughness: 0.35 }), rosca = F.tema === 'doceria'; bol = Array.from({ length: F.bolas.length > 1 ? 11 : 7 }, () => vivo(add(new T.SphereGeometry(1, 24, 16), rosca ? liso('#fff3f7', { roughness: 0.35 }) : matBola, 0, -50, 0))); if (rosca) for (const m of bol) for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1 - (i + 0.5) / 4.5, q = Math.sqrt(1 - y * y); add(new T.CapsuleGeometry(0.06, 0.2, 3, 6).rotateZ(i), liso(LISTA[i % 6]), Math.cos(a) * q, y, Math.sin(a) * q, m).castShadow = false }
 
   // paredes de portas
-  portasM = []; const larg = LARGURA / PORTAS, rosto = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 13, 21, 0, 0, 7); g.fill() } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
+  portasM = []; const larg = LARGURA / PORTAS, rostoPorta = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 16, 24, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 5, 131, 6.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,110,145,.7)'; g.beginPath(); g.ellipse(x + (x < 128 ? -30 : 30), 172, 17, 11, 0, 0, 7); g.fill(); g.fillStyle = '#15233f' } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
   F.paredes.forEach((s, i) => {
     add(new RoundedBoxGeometry(LARGURA + 0.8, 0.9, 1.1, 3, 0.3), liso('#ffffff'), 0, 4.5, s)
     for (let j = 0; j <= PORTAS; j++) add(new T.CylinderGeometry(0.28, 0.28, 4.4, 12), liso('#ffffff'), j * larg - LARGURA / 2, 2.2, s)
-    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? new T.MeshStandardMaterial({ map: rosto(cor) }) : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); vivo(m); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
+    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? new T.MeshStandardMaterial({ map: rostoPorta(cor) }) : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); vivo(m); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
   })
 
   // prensas: marshmallows gigantes com carinha
-  const cara = liso('#15233f'); prens = F.prensas.map((q, i) => {
+  prens = F.prensas.map((q, i) => {
     const g = grupo(q.x, q.y, q.s), b = new T.Group(); g.add(b); add(new RoundedBoxGeometry(q.w, 2.6, q.w, 4, 0.6), liso(['#fff6fb', '#ffd0e4', '#fff2c4'][i % 3]), 0, 1.3, 0, b); add(new T.CylinderGeometry(0.4, 0.4, 9, 12), liso('#ffffff'), 0, 6.8, 0, b)
-    for (const l of [-1, 1]) add(new T.SphereGeometry(0.2, 12, 10).scale(1, 1.5, 0.4), cara, l * 0.65, 1.6, -q.w / 2 - 0.01, b).castShadow = false; add(new T.TorusGeometry(0.26, 0.07, 8, 16, Math.PI).rotateZ(Math.PI), cara, 0, 1.25, -q.w / 2 - 0.02, b).castShadow = false
+    rosto(b, ['dorme', 'normal', 'brava'][i % 3], 0, 1.35, q.w / 2 + 0.03, 2.5)
     const alvo = add(new T.PlaneGeometry(q.w, q.w).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ff3d6e', transparent: true, opacity: 0, depthWrite: false }), 0, 0.03, 0, g); alvo.castShadow = false; return { b, alvo }
   })
   // ventos: hélice embaixo e risquinhos subindo
