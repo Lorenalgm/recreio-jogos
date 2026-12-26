@@ -578,7 +578,7 @@ for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => {
 let antes = performance.now(), espelhoG = $('espelho').getContext('2d'), tGente = 0;
 function quadro(agora) {
   requestAnimationFrame(quadro);
-  let dt = Math.min((agora - antes) / 1000, .25); antes = agora; relogio += dt;
+  let dt = lim((agora - antes) / 1000, .001, .25); antes = agora; relogio += dt;
   if (avisoT < 1e8 && relogio > avisoT) $('aviso').hidden = true;
   if (jogando) return;                                   // com jogo aberto o pátio não desenha nada
   while (dt > 0) { const p = Math.min(dt, 1 / 60); dt -= p; if (dentro) { mover(p); chutar(eu); } moverOutros(p); passoBola(p); pisarCasas(p); camera(p); }
