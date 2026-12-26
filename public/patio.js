@@ -46,6 +46,9 @@ function pintarZona(g, z) {
     elipse(g, 0, 14, RX - 95, RY - 78); g.fillStyle = '#f4d58a'; g.fill();
     const r = sorteio(7); g.strokeStyle = '#1f7a5a'; g.lineWidth = 4; g.lineCap = 'round';
     for (let i = 0; i < 40; i++) { const a = r() * 7, d = .72 + r() * .1, px = Math.cos(a) * RX * d, py = Math.sin(a) * RY * d; g.beginPath(); g.moveTo(px, py); g.lineTo(px + r() * 8 - 4, py - 11); g.stroke(); }
+  } else if (jogo.desenho === 'gincana') {
+    ['#8ed0ff', '#ff8fb1', '#ffce2e', '#7fe0c3', '#b59cff'].forEach((c, i) => { elipse(g, 0, 0, RX - i * 38, RY - i * 27); g.fillStyle = c; g.fill(); });
+    g.strokeStyle = GIZ; g.lineWidth = 7; elipse(g, 0, 0, RX, RY); g.stroke();
   } else {
     elipse(g, 0, 0, RX, RY); g.fillStyle = jogo.cor || '#b59cff'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke();
     g.fillStyle = GIZ; g.font = `190px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(jogo.nome[0], 0, 8);
@@ -142,6 +145,18 @@ ZONAS.forEach((z, k) => {
       const f = calmo ? 0 : Math.sin(t * 9) * 4;
       for (const [c, s] of [[QUADRA, 1], [SOL, .55]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-19 * s, -4); g.quadraticCurveTo(-24 * s, -28 * s, f * s, -54 * s - f); g.quadraticCurveTo(25 * s, -26 * s, 19 * s, -4); g.fill(); }
       g.restore();
+    } });
+  } else if (z.jogo.desenho === 'gincana') {
+    // barra de pirulito girando no chão, com o doce no meio
+    COISAS.push({ y: z.y - 60, d: (g, t) => {
+      const a = calmo ? .5 : t * 1.1, dx = Math.cos(a) * 178, dy = Math.sin(a) * 122; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(21,35,63,.22)'; g.lineWidth = 20; g.beginPath(); g.moveTo(z.x - dx, z.y - dy + 9); g.lineTo(z.x + dx, z.y + dy + 9); g.stroke();
+      g.strokeStyle = GIZ; g.lineWidth = 19; g.beginPath(); g.moveTo(z.x - dx, z.y - dy); g.lineTo(z.x + dx, z.y + dy); g.stroke();
+      g.strokeStyle = QUADRA; g.setLineDash([16, 26]); g.lineCap = 'butt'; g.beginPath(); g.moveTo(z.x - dx, z.y - dy); g.lineTo(z.x + dx, z.y + dy); g.stroke(); g.setLineDash([]);
+    } });
+    COISAS.push({ y: z.y + 6, d: (g, t) => {
+      g.fillStyle = GIZ; g.fillRect(z.x - 6, z.y - 46, 12, 52); g.fillStyle = '#e8437b'; g.beginPath(); g.arc(z.x, z.y - 66, 33, 0, 7); g.fill();
+      g.strokeStyle = GIZ; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 40; i++) { const r = i * .68, b = i * .36 + (calmo ? 0 : t); g[i ? 'lineTo' : 'moveTo'](z.x + Math.cos(b) * r, z.y - 66 + Math.sin(b) * r); } g.stroke();
     } });
   } else if (z.jogo.desenho === 'pista') for (let i = 0; i < 3; i++) {
     const c = { get y() { return z.y + Math.sin(this.a || 0) * (RY - 34); }, a: i * 2.1, d(g, t) {
@@ -476,7 +491,7 @@ function abrirJogo(j, sala) {
   $('jogo').querySelector('h2').textContent = j.nome;
   const p = $('palco'); p.textContent = '';
   if (j.url) {
-    const u = new URL(j.url, location.href); u.searchParams.set('sala', sala); u.searchParams.set('nome', eu.n); u.searchParams.set('cor', CORES[eu.c]);
+    const u = new URL(j.url, location.href); u.searchParams.set('sala', sala); u.searchParams.set('nome', eu.n); u.searchParams.set('cor', CORES[eu.c]); u.searchParams.set('chapeu', eu.h);
     quadroJogo = document.createElement('iframe'); quadroJogo.title = j.nome; quadroJogo.allow = 'fullscreen; gamepad; autoplay; web-share; clipboard-write'; quadroJogo.src = u.href; p.append(quadroJogo); quadroJogo.focus();
   } else {
     const d = document.createElement('div'), t = document.createElement('h3'), x = document.createElement('p');
