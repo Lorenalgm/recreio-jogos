@@ -198,14 +198,18 @@ function boneco(g, p, t) {
 const eu = { c: 0, h: 1, x: 1000, y: 965, lado: 1, n: '' };
 try { const s = JSON.parse(localStorage.recreio || '{}'); eu.n = String(s.n || '').slice(0, 14); eu.c = lim(s.c | 0, 0, 7); eu.h = lim(s.h | 0, 0, 6); } catch {}
 const gente = new Map();      // outras pessoas
-const bots = [];              // figurantes, só nesta tela
+const bots = [];              // figurantes que eu coloquei; quem coloca move, e as outras telas só acompanham
+const BOTS = [['Bot Juca', 1, 3], ['Bot Nina', 2, 2], ['Bot Tião', 3, 6], ['Bot Bia', 4, 4]];
+const GESTOS = ['dancar', 'pular', 'tchau', 'rir'];
 let dentro = false, modo = 'conectando', alvo = null, som = true, jogando = null, contagem = null, relogio = 0;
 const teclas = new Set();
 const bola = { n: 0, x: 1000, y: Q.y + Q.h / 2, vx: 0, vy: 0, a: 0, b: 0, giro: 0, preso: 0, minha: false };
 let festa = null, avisoT = 0;
 const conversa = [];
 const novoId = () => Math.random().toString(36).slice(2, 9);
-const todos = () => [eu, ...[...gente.values()].filter(p => p.n), ...bots];
+const pessoas = () => [eu, ...[...gente.values()].filter(p => p.n)];
+const botsDeOutros = () => [...gente.values()].flatMap(p => p.bots || []);
+const todos = () => [...pessoas(), ...bots, ...botsDeOutros()];
 
 /* ---------- som ---------- */
 let audio;
@@ -237,6 +241,14 @@ function receber(mapa, id) {
     p.j = s.j && JOGOS.some(j => j.id === s.j.g) ? { g: s.j.g, r: String(s.j.r).slice(0, 12), t: num(s.j.t, 0) } : null;
     if (s.e && s.e.i !== p.ei) { p.ei = s.e.i; if (!chegou) p.gesto = { k: s.e.k, t: relogio }; }
     if (s.m && s.m.i !== p.mi) { p.mi = s.m.i; if (!chegou) falar(p, String(s.m.t).slice(0, 90)); }
+    const bt = Array.isArray(s.bt) ? s.bt.slice(0, 4) : null;
+    p.bots = bt && bt.filter(Array.isArray).map(([x, y, k, i], n) => {
+      const b = p.bots?.[n] || { n: BOTS[n][0], c: BOTS[n][1], h: BOTS[n][2], x: num(x, 1000), y: num(y, 965), lado: 1, bot: true, gi: i };
+      b.ax = lim(num(x, b.x), 20, W - 20); b.ay = lim(num(y, b.y), PAREDE + 20, H - 12);
+      if (i !== b.gi) { b.gi = i; b.gesto = { k: GESTOS[k], t: relogio }; }
+      return b;
+    });
+    if (s.sb && s.sb !== p.sb) { p.sb = s.sb; if (!chegou && bots.length) { tirarBots(); avisar(`${p.n} tirou os bots.`); } }
     const v = s.s;
     if (v && typeof v.r === 'string' && !vistos.has(v.r)) {
       vistos.add(v.r);
@@ -318,7 +330,7 @@ function rumo(p, x, y, dt, vel) {
 }
 function prender(p) { p.x = lim(p.x, 26, W - 26); p.y = lim(p.y, PAREDE + 24, H - 14); }
 const zonaDe = p => ZONAS.find(z => ((p.x - z.x) / RX) ** 2 + ((p.y - z.y) / RY) ** 2 < 1);
-let ultX = 0, ultY = 0, ultEnvio = 0;
+let ultBots = 0, ultX = 0, ultY = 0, ultEnvio = 0;
 function mover(dt) {
   const kx = (teclas.has('d') ? 1 : 0) - (teclas.has('a') ? 1 : 0), ky = (teclas.has('s') ? 1 : 0) - (teclas.has('w') ? 1 : 0);
   if (kx || ky) { alvo = null; rumo(eu, eu.x + kx * 99, eu.y + ky * 99, dt, VEL); }
@@ -335,19 +347,20 @@ function mover(dt) {
   if (relogio - ultEnvio > .1 && (X !== ultX || Y !== ultY)) { ultX = X; ultY = Y; ultEnvio = relogio; publicar({ x: X, y: Y }); }
 }
 function moverOutros(dt) {
-  for (const p of gente.values()) {
+  for (const p of [...gente.values(), ...botsDeOutros()]) {
     const d = Math.hypot(p.ax - p.x, p.ay - p.y);
     if (d > 500) { p.x = p.ax; p.y = p.ay; } else rumo(p, p.ax, p.ay, dt, VEL * (d > 60 ? 1.5 : 1.05));
   }
   for (const b of bots) {
     if (relogio > b.troca) {
       const r = Math.random(); b.troca = relogio + 2 + Math.random() * 4; b.bola = r < .5;
-      if (r > .85) b.gesto = { k: ['dancar', 'pular', 'tchau', 'rir'][Math.random() * 4 | 0], t: relogio };
+      if (r > .85) { b.k = Math.random() * 4 | 0; b.gi++; b.gesto = { k: GESTOS[b.k], t: relogio }; }
       const z = ZONAS[Math.random() * JOGOS.length | 0]; b.vx = r < .65 ? z.x + Math.random() * 200 - 100 : 500 + Math.random() * 1000; b.vy = r < .65 ? z.y + 60 : 950 + Math.random() * 300;
     }
     b.bola ? rumo(b, bola.x + (b.time ? 22 : -22), bola.y + 6, dt, 190) : rumo(b, b.vx, b.vy, dt, 190);
     prender(b); chutar(b);
   }
+  if (bots.length && relogio - ultBots > .2) { ultBots = relogio; publicar({ bt: bots.map(b => [Math.round(b.x), Math.round(b.y), b.k, b.gi]) }); }
 }
 function pisarCasas(dt) {
   for (const c of CASAS) c.luz = Math.max(0, c.luz - dt * 1.6);
@@ -413,8 +426,8 @@ function desenhar() {
   const minha = dentro && zonaDe(eu);
   if (minha?.jogo) { g.strokeStyle = SOL; g.lineWidth = 9; elipse(g, minha.x, minha.y, RX + 9, RY + 9); g.stroke(); }
 
-  const pessoas = (dentro ? todos() : todos().slice(1)).map(p => ({ y: p.y, p }));
-  const fila = [...COISAS, ...pessoas, { y: bola.y + 6, d: () => {
+  const emPe = (dentro ? todos() : todos().slice(1)).map(p => ({ y: p.y, p }));
+  const fila = [...COISAS, ...emPe, { y: bola.y + 6, d: () => {
     g.fillStyle = 'rgba(21,35,63,.3)'; elipse(g, bola.x, bola.y + 13, 15, 6); g.fill();
     g.save(); g.translate(bola.x, bola.y); g.rotate(bola.giro); g.fillStyle = GIZ; g.strokeStyle = TINTA; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill(); g.stroke();
     g.fillStyle = TINTA; for (let i = 0; i < 6; i++) { g.beginPath(); const a = i * 1.256; g.arc(i ? Math.cos(a) * 11.5 : 0, i ? Math.sin(a) * 11.5 : 0, i ? 3 : 4.6, 0, 7); g.fill(); } g.restore();
@@ -423,7 +436,7 @@ function desenhar() {
     if (!f.p) { f.d(g, relogio); continue; }
     g.save(); g.translate(f.p.x, f.p.y); if (f.p.j) g.globalAlpha = .55; f.p.alto = boneco(g, f.p, relogio + (f.p === eu ? 0 : f.p.c * .13)); g.restore();
   }
-  for (const { p } of pessoas) etiqueta(p, p.alto);
+  for (const { p } of emPe) etiqueta(p, p.alto);
 
   if (festa) {
     const t = relogio - festa.t; if (t > 1.8) festa = null;
@@ -438,11 +451,11 @@ function atualizarRoda() {
   const z = dentro && !jogando ? zonaDe(eu) : null, j = z?.jogo;
   if (contagem) {
     if (!j || j.id !== contagem.g) { contagem = null; avisar('Você saiu da roda antes de começar.'); }
-    else if (relogio >= contagem.fim) { const c = contagem; contagem = null; abrirJogo(j, c.r); return; }
+    else if (Date.now() >= contagem.fim) { const c = contagem; contagem = null; abrirJogo(j, c.r); return; }
   }
   const perto = j ? todos().filter(p => p !== eu && !p.bot && !p.j && zonaDe(p) === z) : [];
   const la = j ? [...gente.values()].find(p => p.j?.g === j.id) : null;
-  const falta = contagem ? Math.ceil(contagem.fim - relogio) : 0;
+  const falta = contagem ? Math.ceil((contagem.fim - Date.now()) / 1000) : 0;
   const chave = j ? [j.id, perto.map(p => p.n), la?.n, falta].join('|') : '';
   if (chave === rodaAntes) return; rodaAntes = chave;
   const r = $('roda'); r.hidden = !j; if (!j) return;
@@ -454,7 +467,7 @@ function atualizarRoda() {
     const sala = novoId(); vistos.add(sala); publicar({ s: { g: j.id, r: sala } }); setTimeout(() => publicar({ s: null }), 6000); contar(j.id, sala);
   };
 }
-function contar(id, sala, quem) { contagem = { g: id, r: sala, fim: relogio + (quem || rodaCheia() ? 5 : 1) }; if (quem) avisar(`${quem} começou o jogo.`); nota(440, .2); }
+function contar(id, sala, quem) { contagem = { g: id, r: sala, fim: Date.now() + (quem || rodaCheia() ? 5000 : 1000) }; if (quem) avisar(`${quem} começou o jogo.`); nota(440, .2); }
 const rodaCheia = () => [...gente.values()].some(p => p.n && !p.j && zonaDe(p) === zonaDe(eu));
 function abrirJogo(j, sala) {
   const la = [...gente.values()].filter(p => p.j?.r === sala).map(p => p.j.t);
@@ -504,11 +517,11 @@ $('b-convite').onclick = async () => {
 };
 const onde = p => p.j ? 'jogando ' + (JOGOS.find(j => j.id === p.j.g).curto || JOGOS.find(j => j.id === p.j.g).nome) : (z => z?.jogo ? 'na roda: ' + (z.jogo.curto || z.jogo.nome) : p.x > Q.x && p.x < Q.x + Q.w && p.y > Q.y && p.y < Q.y + Q.h ? 'na quadra' : 'no pátio')(zonaDe(p));
 function atualizarGente() {
-  const l = todos(); $('b-gente').textContent = `Gente: ${l.length}`;
+  const l = todos(), temBots = l.some(p => p.bot); $('b-gente').textContent = `Gente: ${pessoas().length}`;
   if ($('painel').hidden || $('gente').hidden) return;
   $('gente').textContent = '';
   for (const p of l) { const li = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span'); i.style.background = CORES[p.c]; if (p.c === 3) i.style.boxShadow = 'inset 0 0 0 2px ' + TINTA; b.textContent = p === eu ? `${p.n} (você)` : p.n; s.textContent = onde(p); li.append(i, b, s); $('gente').append(li); }
-  $('bots').hidden = false; $('bots').textContent = bots.length ? 'Tirar bots' : 'Colocar bots pra testar';
+  $('bots').hidden = false; $('bots').textContent = temBots ? 'Tirar os bots' : 'Colocar bots no pátio';
 }
 let quemAbriu;
 function abrirPainel(qual) {
@@ -518,9 +531,12 @@ function abrirPainel(qual) {
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('fecha').onclick = fecharPainel;
+function tirarBots() { bots.length = 0; publicar({ bt: null }); atualizarGente(); }
 $('bots').onclick = () => {
-  if (bots.length) bots.length = 0;
-  else ['Bot Juca', 'Bot Nina', 'Bot Tião', 'Bot Bia'].forEach((n, i) => bots.push({ n, c: i + 1, h: [3, 2, 6, 4][i], x: 800 + i * 130, y: 960, lado: 1, bot: true, time: i % 2, troca: 0 }));
+  const tirar = todos().some(p => p.bot);
+  if (bots.length) tirarBots();
+  if (botsDeOutros().length) publicar({ sb: novoId() });          // quem colocou recebe o pedido e tira
+  else if (!tirar) BOTS.forEach(([n, c, h], i) => bots.push({ n, c, h, x: 800 + i * 130, y: 960, lado: 1, bot: true, time: i % 2, troca: 0, k: 0, gi: 0 }));
   atualizarGente();
 };
 function montarLista() {
@@ -586,6 +602,8 @@ function quadro(agora) {
   if (!dentro) { const k = espelhoG; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 300, 340); k.translate(150, 300); k.scale(3, 3); boneco(k, { ...eu, x: 0, anda: false }, relogio); }
   if (relogio - tGente > 1) { tGente = relogio; atualizarGente(); }
 }
+// aba escondida não desenha, mas a contagem da roda continua valendo
+setInterval(() => { if (document.hidden && contagem) atualizarRoda(); }, 500);
 pintarChao(); montarLista();
 requestAnimationFrame(quadro);
 document.fonts.load(`40px "Bagel Fat One"`, 'Recço').then(() => { pintarChao(); montarLista(); }).catch(() => {});

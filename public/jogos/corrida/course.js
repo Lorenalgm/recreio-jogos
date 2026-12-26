@@ -174,16 +174,16 @@ export function drive(p, dt, laps) {
   }
 }
 
-// The server owns all results. This clock and predicted pose only affect drawing.
+// Relógio da prova e posição suavizada dos outros carros. O seu carro não passa por aqui.
 export function createPrediction() {
-  let pose, lastFrame, lastReceive, lastStamp, offset, rtt, jitter, gap
+  let lastReceive, lastStamp, offset, rtt, jitter, gap
   const offsets = []
   const history = []
   let cursor,
     renderedAt,
     reserve = 60
   const reset = () => {
-    pose = lastFrame = lastReceive = lastStamp = offset = jitter = gap = undefined
+    lastReceive = lastStamp = offset = jitter = gap = undefined
     offsets.length = history.length = 0
     cursor = renderedAt = undefined
     reserve = 60
@@ -209,7 +209,7 @@ export function createPrediction() {
     // Each browser estimates its own delay variation. A high but steady ping
     // alone does not justify delaying the other cars further.
     const variation = Math.max(0, receive - stamp - baseline)
-    const target = Math.min(160, 60 + Math.max(variation, 2 * (jitter || 0)))
+    const target = Math.min(420, 110 + Math.max(variation, 2.5 * (jitter || 0)))
     reserve += (target - reserve) * (target > reserve ? 0.65 : 0.045)
     if (players.length) {
       history.push({ stamp, cars: new Map(players.map((p) => [p.id, p])) })
@@ -245,47 +245,6 @@ export function createPrediction() {
       return q
     }
   }
-  function predict(p, now, keys, queue, laps) {
-    if (lastReceive == null || p.f || !p.online || p.out || lastStamp < 0) {
-      pose = undefined
-      return { ...p }
-    }
-    const sampleTime = Math.max(now, lastReceive)
-    const dt = lastFrame == null ? 0 : Math.max(0, sampleTime - lastFrame)
-    lastFrame = sampleTime
-    if (pose && sampleTime - lastReceive > 300) return { ...pose }
-    // Reconstruct the server pose at display time, replaying unacknowledged input.
-    const target = { ...p }
-    const horizon = Math.min(
-      420,
-      Math.max(0, sampleTime - offset - lastStamp) + Math.min(150, (rtt || 0) / 2),
-    )
-    let index = 0
-    for (let left = horizon; left > 0; left -= 25) {
-      while (index < queue.length && queue[index].time <= sampleTime - left) {
-        target.k = queue[index++].k
-      }
-      drive(target, Math.min(25, left) / 1000, laps)
-    }
-    if (!pose || dt > 300 || Math.abs(target.d - pose.d) > 18) {
-      pose = target
-    } else {
-      // Move on every display frame, independently of the 20 Hz network clock.
-      const before = pose.d
-      pose.k = keys
-      for (let left = dt; left > 0; left -= 25) drive(pose, Math.min(left, 25) / 1000, laps)
-      // Spread reconciliation over a longer window on uneven connections.
-      const smoothing = 135 + Math.min(85, (reserve - 60) * 0.85)
-      const blend = 1 - Math.exp(-dt / smoothing)
-      const limit = dt * 0.007
-      const adjust = (error) => Math.max(-limit, Math.min(limit, error * blend))
-      pose.d = Math.max(before, pose.d + adjust(target.d - pose.d))
-      pose.x += adjust(target.x - pose.x)
-      pose.v += (target.v - pose.v) * blend
-      pose.dx += (target.dx - pose.dx) * blend
-      for (const k of ['b', 'hit', 'n', 'crashes']) pose[k] = target[k]
-    }
-    return { ...p, d: pose.d, x: pose.x, v: pose.v, dx: pose.dx, b: pose.b, hit: pose.hit }
-  }
-  return { ping, packet, predict, opponents, reset, metrics: () => ({ ping: rtt, jitter, gap }) }
+  const clock = (now) => (offset == null ? null : now - offset)
+  return { ping, packet, opponents, reset, clock, metrics: () => ({ ping: rtt, jitter, gap }) }
 }

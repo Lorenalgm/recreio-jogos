@@ -1,5 +1,5 @@
 import { rendererForGame } from './render.js'
-import { cars, paints, createPrediction, L, grid } from './course.js'
+import { cars, paints, createPrediction, drive, L, grid } from './course.js'
 import { Tomada, COM_GENTE, NOME, COR, avisar } from './sala.js'
 const guardar = (v) => { try { v === undefined || localStorage.setItem('corrida-graficos', v); return localStorage.getItem('corrida-graficos') } catch { return null } }
 const $ = (id) => document.getElementById(id),
@@ -32,11 +32,12 @@ export async function start() {
     prior,
     received = 0,
     screen = '',
-    seq = 0,
     keys = 0,
+    meu = null, // o meu carro nesta prova
+    quando = 0,
+    tempo = 0,
     join,
     lag = 0,
-    queue = [],
     lastState = 0
   let lastHUD = 0,
     retryStart = 0,
@@ -53,7 +54,7 @@ export async function start() {
     ui.innerHTML =
       '<section class="card"><h1>Corrida</h1><p>Escolha o carro e a cor.</p><div class="picker"><button id="prev" aria-label="Carro anterior">‹</button><div><strong id="car"></strong><div id="info" class="muted"></div></div><button id="next" aria-label="Próximo carro">›</button></div><div class="line"><small>Pintura</small><b id="brand"></b></div><div class="swatches" id="colors"></div><form id="join">' +
       (NOME ? '' : '<input required maxlength="16" id="nick" autocomplete="nickname" placeholder="Seu apelido" aria-label="Apelido">') +
-      '<button class="primary" id="enter">Ir pro grid</button></form><p class="muted" id="hint">Até 12 pilotos. Quem chegar com a prova andando assiste e entra na próxima.</p></section>'
+      '<button class="primary" id="enter">Ir pro grid</button></form><p class="muted" id="hint">Até 12 pilotos. Se a prova já começou, você larga atrás do último.</p></section>'
     function choose(change = 0) {
       choice = (choice + change + 3) % 3
       $('car').textContent = cars[choice].name
@@ -118,9 +119,9 @@ export async function start() {
       if (m.id != null) {
         prediction.reset()
         id = m.id
+        if (state) state.seq = -1
         joined = true
-        retries = retryStart = seq = 0
-        queue = []
+        retries = retryStart = 0
         net.textContent = ''
         send({ ping: performance.now() })
         return
@@ -132,8 +133,7 @@ export async function start() {
       received = performance.now()
       if (m.t !== null && !m.end) prediction.packet(received, m.t, m.ps)
       else prediction.reset()
-      const p = m.ps.find((p) => p.id === id)
-      queue = queue.filter((q) => q.seq > p.ack)
+      if (m.t === null || m.end || (prior && m.t < prior.t - 2000)) meu = null
       if (
         m.t === null ||
         m.end ||
@@ -150,7 +150,6 @@ export async function start() {
       if (socket !== ws || stopped) return
       joined = false
       keys = 0
-      queue = []
       if (e.code === 4001) return fail('O grid está cheio.')
       if (e.code === 4002) return fail('Confira seu nome e seu carro.')
       retryStart ||= Date.now()
@@ -201,7 +200,6 @@ export async function start() {
       // virar anfitriã no meio da prova não pode soltar o acelerador
       if (phase !== 'race' || !screen.startsWith('race')) {
         keys = 0
-        queue = []
       }
       screen = next
       if (phase !== 'race') {
@@ -212,12 +210,12 @@ export async function start() {
           (end
             ? '<p id="summary" class="muted"></p>'
             : '<div id="laps"><b>Voltas</b></div><p class="muted">↑ acelera · ↓ freia · ← → dirigem<br>Estrelas e setas dão turbo. Freie antes das curvas e desvie das barreiras.</p>') +
-          (admin
+          '<p class="muted" id="fora"></p>' +
+          (admin || end
             ? '<button class="primary" id="go">' + (end ? 'Correr de novo' : 'Dar a largada') + '</button>'
             : '<p class="muted" id="waiting">Aguardando a largada…</p>') +
           '</section>'
-        if (admin) $('go').onclick = () => send(end ? { reset: true } : { start: true })
-        else if (end) $('waiting').textContent = 'Aguardando a próxima corrida…'
+        if (admin || end) $('go').onclick = () => send(end ? { reset: true } : { start: true })
         if (!end) {
           for (let i = 1; i <= 5; i++) {
             const b = document.createElement('button')
@@ -261,6 +259,8 @@ export async function start() {
         avisei = true
         avisar({ tipo: 'recreio:resultado', texto: me.f ? 'Cheguei em ' + (drivers.indexOf(me) + 1) + 'º na Corrida, em ' + clock(me.f) : 'Não terminei a Corrida' })
       }
+      const fora = end ? 0 : state.fora || 0
+      $('fora').textContent = fora ? (fora === 1 ? '1 pessoa ainda está' : fora + ' pessoas ainda estão') + ' escolhendo o carro.' : ''
       if (!end)
         for (const b of $('laps').querySelectorAll('button'))
           b.setAttribute('aria-pressed', String(+b.textContent === laps))
@@ -276,12 +276,12 @@ export async function start() {
           ' concluíram'
       return
     }
-    const p = me.watch ? drivers.find((q) => q.id === watchId) || drivers[0] : me
+    const p = me.watch ? drivers.find((q) => q.id === watchId) || drivers[0] : meu ? { ...me, d: meu.d, x: meu.x, v: meu.v, b: meu.b, hit: meu.hit, n: meu.n, f: me.f || meu.f } : me
     if (!p) return
     if (me.watch) watchId = p.id
     const d = p.f ? L : Math.max(0, p.d) % L
     $('lap').textContent = 'Volta ' + Math.min(laps, Math.max(1, 1 + Math.floor(p.d / L))) + ' / ' + laps
-    $('pos').textContent = drivers.indexOf(p) + 1 + 'º de ' + drivers.length
+    $('pos').textContent = drivers.findIndex((q) => q.id === p.id) + 1 + 'º de ' + drivers.length
     $('track').value = p.f ? L : d
     $('place').textContent = me.watch
       ? 'Assistindo · ' + p.name
@@ -305,20 +305,37 @@ export async function start() {
         : p.n + ' ★　' + (p.b ? 'TURBO' : Math.round(p.v * 3.6) + ' km/h')
     $('time').textContent = clock(Math.max(0, laps * 75000 - Math.max(0, t)))
     $('first').textContent = '1º  ' + drivers[0].name
+    if (me.watch) $('place').textContent += '. Você corre na próxima'
     $('count').textContent =
       t < 0 ? Math.min(3, Math.ceil(-t / 1000)) : t < 750 ? 'VAI!' : p.f ? 'Chegou!' : ''
   }
-  function command() {
-    if (!joined || phase !== 'race' || state?.end) return
-    const msg = { seq: ++seq, k: keys }
-    send(msg)
-    queue.push({ ...msg, time: performance.now() })
-    if (queue.length > 32) queue.shift()
+  // O meu carro é simulado aqui, a cada quadro, sem esperar a rede. Os outros só recebem onde ele está.
+  function dirigir(p, now) {
+    if (!meu) {
+      if (p.f || p.out) return p
+      meu = { ...p, crashes: 0 }
+      quando = now
+      tempo = state.t
+    }
+    const dt = Math.min(250, Math.max(0, now - quando))
+    quando = now
+    tempo = prediction.clock(now) ?? tempo + dt
+    meu.k = keys
+    if (tempo > 0)
+      for (let falta = Math.min(dt, tempo); falta > 0 && !meu.f; falta -= 25) {
+        drive(meu, Math.min(falta, 25) / 1000, state.laps)
+        if (meu.d >= L * state.laps) meu.f = Math.max(1, Math.round(tempo - falta))
+      }
+    return { ...p, d: meu.d, x: meu.x, v: meu.v, dx: meu.dx, b: meu.b, hit: meu.hit, n: meu.n, f: p.f || meu.f }
   }
+  setInterval(() => {
+    if (!joined || phase !== 'race' || !meu || !(tempo > 0)) return
+    const a = (v) => +v.toFixed(2)
+    send({ eu: { d: a(meu.d), x: a(meu.x), v: a(meu.v), dx: a(meu.dx), b: a(meu.b), hit: a(meu.hit), n: meu.n, f: meu.f } })
+  }, 50)
   function key(bit, down) {
     keys = down ? keys | bit : keys & ~bit
     document.querySelector('[data-k="' + bit + '"]')?.classList.toggle('held', down)
-    command()
   }
   function keyboard(e) {
     if (e.target.tagName === 'SELECT') return
@@ -333,11 +350,9 @@ export async function start() {
   onkeydown = onkeyup = keyboard
   onblur = () => {
     keys = 0
-    command()
     document.querySelectorAll('.held').forEach((b) => b.classList.remove('held'))
   }
   setInterval(() => {
-    if (joined && keys) command()
     if (ws && performance.now() - lastState > 6000 && ws.readyState < 2) ws.close()
   }, 300)
   setInterval(() => {
@@ -363,8 +378,8 @@ export async function start() {
         .filter((p) => !p.watch)
         .sort(ranking)
         .map((p) => {
+          if (phase === 'race' && p.id === id) return dirigir(p, now)
           if (phase !== 'race' || state.t < 0 || !p.online || !joined) return p
-          if (p.id === id) return prediction.predict(p, now, keys, queue, state.laps)
           return sampleOpponent ? sampleOpponent(p) : p
         })
     }

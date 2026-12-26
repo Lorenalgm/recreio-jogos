@@ -1,8 +1,8 @@
 // Faz o papel do servidor da corrida, sem servidor: a primeira pessoa da sala conduz a prova
-// (física, placar, largada) e as outras recebem o retrato dela 20 vezes por segundo.
+// (largada, placar, chegada) e as outras recebem o retrato dela 20 vezes por segundo.
 // O Recreio leva os recados por postMessage. Se quem conduz sai, a próxima continua do último retrato.
 // Aberto sozinho, fora do Recreio, vira um treino solo.
-import { drive, cars, paints, grid, L } from './course.js'
+import { cars, paints, grid, L } from './course.js'
 const params = new URLSearchParams(location.search)
 export const COM_GENTE = params.has('sala') && parent !== window
 export const NOME = (params.get('nome') || '').slice(0, 16)
@@ -29,7 +29,7 @@ function voltarAoGrid() {
   const ativos = [...r.people.values()].filter(online).sort((a, b) => a.id - b.id)
   r.people.clear()
   ativos.forEach((p, i) => {
-    Object.assign(p, grid(i), { id: i, out: false, watch: i >= PILOTOS })
+    Object.assign(p, grid(i), { id: i, em: 0, visto: 0, out: false, watch: i >= PILOTOS })
     r.people.set(i, p)
     entregar(p.dono, { id: i })
   })
@@ -46,23 +46,39 @@ function receber(dono, m) {
     p = [...r.people.values()].find((q) => !online(q) && !q.out && q.name === name)
     if (p) p.dono = dono
     else {
-      let id = r.start ? PILOTOS : 0
+      // prova andando: larga atrás do último carro. Se já está no fim, assiste e corre na próxima
+      const agora = Date.now(),
+        pista = [...r.people.values()].filter((q) => !q.watch && !q.f && !q.out && online(q)),
+        tarde = r.start && (r.end || [...r.people.values()].some((q) => q.f) || agora - r.start > r.laps * 75000 * 0.6)
+      let id = tarde ? PILOTOS : 0
       while (r.people.has(id)) id++
       if (id >= MAXIMO) return entregar(dono, { recusa: 4001 })
       p = { id, name, car: m.car, paint: m.paint, dono, watch: id >= PILOTOS, ...grid(id) }
+      if (r.start && !p.watch && agora > r.start && pista.length) Object.assign(p, { d: Math.max(p.d, Math.min(...pista.map((q) => q.d)) - 8), x: 0, b: 2 })
       r.people.set(id, p)
     }
     p.offline = 0
-    p.k = p.ack = 0
     return entregar(dono, { id: p.id })
   }
   if (m.entrar) return entregar(dono, { id: p.id })
-  if (Number.isSafeInteger(m.seq) && m.seq > p.ack && Number.isInteger(m.k)) {
-    p.k = m.k & 15
-    p.ack = m.seq
-    p.inputAt = Date.now()
+  // cada pessoa dirige o próprio carro na própria tela e conta onde está
+  const c = m.eu
+  if (c && r.start && !r.end && !p.watch && !p.out && Date.now() >= r.start && [c.d, c.x, c.v, c.dx, c.b, c.hit].every(Number.isFinite)) {
+    p.d = Math.min(r.laps * L, Math.max(p.d, c.d))
+    p.x = Math.max(-6.45, Math.min(6.45, c.x))
+    p.v = Math.max(0, Math.min(60, c.v))
+    p.dx = Math.max(-20, Math.min(20, c.dx))
+    p.b = c.b
+    p.hit = c.hit
+    p.n = c.n | 0
+    p.em = Date.now()
+    if (!p.f && c.f > 0 && c.f <= Date.now() - r.start + 1500) {
+      p.f = c.f
+      p.d = r.laps * L
+    }
   }
   if (m.ping) entregar(dono, { pong: m.ping })
+  if (m.reset && r.end) return voltarAoGrid() // depois da bandeirada qualquer pessoa chama a próxima
   if (anfitria() !== p) return
   if (!r.start && Number.isInteger(m.laps) && m.laps >= 1 && m.laps <= 5) r.laps = m.laps
   if (m.start && !r.start) {
@@ -71,15 +87,18 @@ function receber(dono, m) {
   }
   if (m.reset && r.start) voltarAoGrid()
 }
-let antes = Date.now()
+// entre um aviso e outro o carro segue na velocidade que vinha, para não andar aos trancos na tela das outras
+function adiantado(p, now) {
+  if (!p.em || p.f || p.out || !r.start || r.end) return p.d
+  p.visto = Math.max(p.visto || p.d, Math.min(r.laps * L, p.d + p.v * Math.min(0.3, (now - p.em) / 1000)))
+  return p.visto
+}
 function tique() {
-  const now = Date.now(),
-    passou = Math.min(250, now - antes)
-  antes = now
+  const now = Date.now()
   if (!conduz() || !r.people.size) return
   for (const [id, p] of r.people) {
     if (online(p)) { p.offline = 0; continue }
-    if (!p.offline) { p.offline = now; p.k = p.b = p.v = p.dx = 0 }
+    if (!p.offline) { p.offline = now; p.b = p.v = p.dx = 0 }
     if (now - p.offline >= ESPERA) {
       if (!r.start || p.watch) r.people.delete(id)
       else if (!p.f) p.out = true
@@ -89,23 +108,15 @@ function tique() {
     prova = todos.filter((p) => !p.watch),
     acabou = !!r.end
   if (r.start && now >= r.start && !r.end) {
-    for (const p of prova) {
-      if (!online(p) || p.out || p.f) continue
-      if (now - (p.inputAt || 0) > 900) p.k = 0
-      for (let falta = Math.min(passou, now - r.start); falta > 0 && !p.f; falta -= 25) {
-        const ms = Math.min(falta, 25)
-        drive(p, ms / 1000, r.laps)
-        if (p.d >= L * r.laps) p.f = now - r.start - falta + ms
-      }
-    }
     if (prova.every((p) => p.f || p.out) || now - r.start >= r.laps * 75000) r.end = now
   }
   r.seq++
   if (!((r.start && !r.end) || !!r.end !== acabou || r.seq % 4 === 0)) return
   const msg = {
     seq: r.seq,
-    ps: todos.map(({ offline, inputAt, crashes, ...p }) => ({ ...p, online: online(p), d: +p.d.toFixed(2), x: +p.x.toFixed(2), v: +p.v.toFixed(1), dx: +p.dx.toFixed(1), b: +p.b.toFixed(2), hit: +p.hit.toFixed(2) })),
+    ps: todos.map(({ offline, crashes, em, visto, ...p }) => ({ ...p, online: online(p), d: +adiantado(r.people.get(p.id), now).toFixed(2), x: +p.x.toFixed(2), v: +p.v.toFixed(1), dx: +p.dx.toFixed(1), b: +p.b.toFixed(2), hit: +p.hit.toFixed(2) })),
     laps: r.laps,
+    fora: gente.filter((id) => !todos.some((p) => p.dono === id)).length, // ainda escolhendo o carro
     host: anfitria()?.id,
     t: r.start ? (r.end || now) - r.start : null,
     end: !!r.end,
@@ -118,7 +129,7 @@ function assumir() {
   const now = Date.now()
   r = nova()
   Object.assign(r, { laps: ultimo.laps, seq: ultimo.seq + 100, start: ultimo.t === null ? 0 : now - ultimo.t, end: ultimo.end ? now : 0 })
-  for (const { online, ...p } of ultimo.ps) r.people.set(p.id, { ...p, crashes: 0, inputAt: now })
+  for (const { online, ...p } of ultimo.ps) r.people.set(p.id, { ...p, crashes: 0 })
 }
 
 // o relógio vive num worker porque o navegador segura os timers de aba escondida
@@ -163,6 +174,7 @@ export class Tomada {
     const m = JSON.parse(texto)
     if (m.entrar) {
       // repete até alguém responder: quem conduz pode ainda estar carregando
+      this.pedido = texto
       clearInterval(this.insiste)
       const pedir = () => (conduz() ? receber(eu, m) : avisar({ tipo: 'sala:enviar', para: [gente[0]], d: m }))
       this.insiste = setInterval(pedir, 1000)
@@ -174,6 +186,14 @@ export class Tomada {
   chegou(msg) {
     if (msg.id != null || msg.recusa) clearInterval(this.insiste)
     if (msg.recusa) return this.cair(msg.recusa)
+    // se quem conduz mudou e não me conhece, entro de novo em vez de ficar parada na tela
+    if (msg.ps && this.pedido) {
+      this.faltas = msg.ps.some((p) => p.dono === eu) ? 0 : (this.faltas || 0) + 1
+      if (this.faltas === 8) {
+        this.faltas = 0
+        this.send(this.pedido)
+      }
+    }
     this.onmessage?.({ data: JSON.stringify(msg) })
   }
   cair(code = 1006) {
