@@ -5,7 +5,7 @@ Pátio online que serve de lobby e de acervo de jogos.
     npm install
     npm start        # http://localhost:3000
 
-Abra em duas abas pra ver duas pessoas.
+Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 
 - `public/jogos.js`: a lista de jogos. Preencha `url` pra ligar um jogo.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
@@ -13,7 +13,8 @@ Abra em duas abas pra ver duas pessoas.
 - `public/rede.js`: conexão.
 - `server.js`: serve o site e repassa o estado de quem está online. Não grava nada.
 
-`/?turma=nome` abre um pátio separado. O botão Convidar cria um e copia o link.
+Só se entra numa sala: criando uma, digitando o código de 4 letras ou abrindo o link `/?sala=CÓDIGO`.
+Cada sala é um pátio separado, com até 60 pessoas, e some quando a última sai. No `server.js` a sala se chama "turma".
 
 Hospedagem: precisa de um serviço que rode Node com WebSocket (Render, Railway, Fly).
 O estado fica na memória, então use uma instância só.

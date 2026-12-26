@@ -86,6 +86,12 @@ function pintarChao() {
     g.fillStyle = QUADRA; g.fillText(l, -w / 2, 0); g.restore(); x += w;
   });
 
+  if (turma && modo !== 'sozinho') {                      // lousa com o código da sala
+    g.fillStyle = GIZ; g.fillRect(494, 46, 136, 98); g.fillStyle = '#1f7a5a'; g.fillRect(502, 54, 120, 82);
+    g.fillStyle = GIZ; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 20px Onest,sans-serif'; g.fillText('Sala', 562, 74);
+    g.font = `40px ${FONTE}`; g.fillText(turma, 562, 108, 108);
+  }
+
   // quadra
   g.fillStyle = QUADRA; g.fillRect(Q.x - 34, Q.y - 34, Q.w + 68, Q.h + 68);
   g.fillStyle = '#e24c33'; for (let i = 0; i < 6; i += 2) g.fillRect(Q.x + i * Q.w / 6, Q.y, Q.w / 6, Q.h);
@@ -216,6 +222,7 @@ const gente = new Map();      // outras pessoas
 const bots = [];              // figurantes que eu coloquei; quem coloca move, e as outras telas só acompanham
 const BOTS = [['Bot Juca', 1, 3], ['Bot Nina', 2, 2], ['Bot Tião', 3, 6], ['Bot Bia', 4, 4]];
 const GESTOS = ['dancar', 'pular', 'tchau', 'rir'];
+let turma = null;             // código da sala em que estou
 let dentro = false, modo = 'conectando', alvo = null, som = true, jogando = null, contagem = null, relogio = 0;
 const teclas = new Set();
 const bola = { n: 0, x: 1000, y: Q.y + Q.h / 2, vx: 0, vy: 0, a: 0, b: 0, giro: 0, preso: 0, minha: false };
@@ -293,9 +300,9 @@ const recado = (de, d) => { if (gente.get(de)?.j?.r === jogando?.r) quadroJogo?.
 const publicar = conectar(receber, m => {
   modo = m;
   if (m === 'sozinho' && !meuId) meuId = 'eu';
-  $('b-convite').hidden = m !== 'servidor';
+  rotuloLink();
   if (m === 'caiu') avisar('A conexão caiu. Tentando voltar.', 1e9);
-  else if (m === 'cheio') avisar('Este pátio está cheio. Tentando de novo.', 1e9);
+  else if (m === 'cheio') avisar('Esta sala está cheia. Tentando de novo.', 1e9);
   else if (avisoT > 1e8) avisar('', 0);
   atualizarGente(); avisarSala();
 }, recado);
@@ -523,16 +530,21 @@ function gesto(k) { eu.gesto = { k, t: relogio }; publicar({ e: { i: novoId(), k
 $('fala').onsubmit = e => { e.preventDefault(); dizer($('msg').value); $('msg').value = ''; if (!jogando) tela.focus(); };
 $('gestos').onclick = e => { const k = e.target.dataset.g; if (k) { gesto(k); tela.focus(); } };
 $('b-som').onclick = () => { som = !som; $('b-som').textContent = som ? 'Som ligado' : 'Sem som'; $('b-som').setAttribute('aria-pressed', som); };
-$('b-convite').onclick = async () => {
-  const u = new URL(location.href);
-  if (!u.searchParams.get('turma')) { u.searchParams.set('turma', novoId()); }
-  let ok = true; try { await navigator.clipboard.writeText(u.href); } catch { ok = false; }
-  if (u.href !== location.href) { sessionStorage.convite = ok ? 1 : 0; location.href = u.href; }
-  else avisar(ok ? 'Link copiado. Quem abrir cai neste pátio.' : `Mande este link: ${u.href}`, 10);
+const linkDaSala = () => { const u = new URL(location.pathname, location.href); u.searchParams.set('sala', turma); return u.href; };
+$('b-link').onclick = async () => {
+  const link = modo === 'servidor' ? linkDaSala() : turma;         // na prévia do Claude só o código funciona
+  let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+  if (!ok) return avisar(`Copie e mande: ${link}`, 15);
+  $('b-link').textContent = 'Copiado'; setTimeout(rotuloLink, 2000);
 };
+function rotuloLink() { $('b-link').textContent = modo === 'servidor' ? 'Copiar link' : 'Copiar código'; }
+$('b-mandar').onclick = () => navigator.share({ title: NOME, text: `Entra na minha sala do ${NOME}: ${turma}`, url: linkDaSala() }).catch(() => {});
+$('b-sair').onclick = () => { if (modo === 'servidor') location.href = location.pathname; else location.reload(); };
 const onde = p => p.j ? 'jogando ' + (JOGOS.find(j => j.id === p.j.g).curto || JOGOS.find(j => j.id === p.j.g).nome) : (z => z?.jogo ? 'na roda: ' + (z.jogo.curto || z.jogo.nome) : p.x > Q.x && p.x < Q.x + Q.w && p.y > Q.y && p.y < Q.y + Q.h ? 'na quadra' : 'no pátio')(zonaDe(p));
 function atualizarGente() {
-  const l = todos(), temBots = l.some(p => p.bot); $('b-gente').textContent = `Gente: ${pessoas().length}`;
+  const l = todos(), temBots = l.some(p => p.bot); n = pessoas().length;
+  if (!dentro && turma && !ocupado) mostrarConvite();
+  $('b-gente').textContent = modo === 'sozinho' ? 'Gente' : `Sala ${turma}: ${n}`;
   if ($('painel').hidden || $('gente').hidden) return;
   $('gente').textContent = '';
   for (const p of l) { const li = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span'); i.style.background = CORES[p.c]; if (p.c === 3) i.style.boxShadow = 'inset 0 0 0 2px ' + TINTA; b.textContent = p === eu ? `${p.n} (você)` : p.n; s.textContent = onde(p); li.append(i, b, s); $('gente').append(li); }
@@ -541,7 +553,8 @@ function atualizarGente() {
 let quemAbriu;
 function abrirPainel(qual) {
   const p = $('painel'), igual = !p.hidden && p.dataset.qual === qual; if (igual) return fecharPainel();
-  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = qual === 'jogos' ? 'Jogos' : 'Gente';
+  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = qual === 'jogos' ? 'Jogos' : 'Sala';
+  $('sala').hidden = qual === 'jogos' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
   $('lista').hidden = qual !== 'jogos'; $('gente').hidden = qual === 'jogos'; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
@@ -574,16 +587,59 @@ CORES.forEach((c, i) => { const b = document.createElement('button'); b.type = '
 function marcar() { [...$('cores').children].forEach((b, i) => b.setAttribute('aria-checked', i === eu.c)); }
 marcar();
 $('chapeu').onclick = () => { eu.h = (eu.h + 1) % CHAPEUS.length; eu.gesto = { k: 'pular', t: relogio }; };
-$('entrada').onsubmit = e => {
-  e.preventDefault(); eu.n = $('nome').value.trim().slice(0, 14); if (!eu.n) return $('nome').focus();
+// Só dá pra entrar numa sala: criando uma, digitando o código ou abrindo o link (/?sala=CÓDIGO).
+const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';                   // sem vogais, pra não sair palavra sem querer
+const sortearCodigo = () => [...crypto.getRandomValues(new Uint32Array(4))].map(n => LETRAS[n % LETRAS.length]).join('');
+const limparCodigo = t => (/[?&](?:sala|turma)=([^&#\s]+)/.exec(t)?.[1] || t).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
+const errar = t => { $('erro').textContent = t; };
+let vazia = null, ocupado = false;                       // vazia: código que já avisei que não tem ninguém
+function lerNome() { eu.n = $('nome').value.trim().slice(0, 14); if (!eu.n) { errar('Escreva seu nome primeiro.'); $('nome').focus(); } return eu.n; }
+async function tentar(fazer) {
+  if (ocupado || !lerNome()) return;
+  errar(''); ocupado = true; $('entrada').setAttribute('aria-busy', 'true');
+  try { await fazer(); }
+  catch (m) { publicar.entrar(null); turma = null; avisar('', 0); errar(m === 'cheio' ? 'Essa sala está cheia.' : 'Não consegui conectar. Tente de novo.'); }
+  ocupado = false; $('entrada').removeAttribute('aria-busy');
+}
+const criarSala = () => tentar(async () => {
+  for (;;) { turma = sortearCodigo(); if (!(await publicar.entrar(turma)).length) break; }
+  entrarNoPatio(); if (modo !== 'sozinho') abrirPainel('gente');
+});
+const entrarComCodigo = () => {
+  const c = limparCodigo($('codigo').value); $('codigo').value = c;
+  if (!c) { if (lerNome()) { errar('Digite o código que te mandaram.'); $('codigo').focus(); } return; }
+  tentar(async () => {
+    turma = c; const la = await publicar.entrar(c);
+    if (la.some(p => p?.n) || vazia === c) return entrarNoPatio();
+    publicar.entrar(null); turma = null; vazia = c; $('b-codigo').textContent = 'Entrar assim mesmo';
+    errar(`Não tem ninguém na sala ${c} agora. Confira o código.`);
+  });
+};
+function entrarNoPatio() {
   try { localStorage.recreio = JSON.stringify({ n: eu.n, c: eu.c, h: eu.h }); } catch {}
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+  if (modo === 'servidor') try { history.replaceState(null, '', linkDaSala()); } catch {}   // recarregar volta pra mesma sala
   dentro = true; eu.gesto = null; eu.x = 900 + Math.random() * 200; eu.y = 955 + Math.random() * 25;
-  $('entrada').hidden = true; $('topo').hidden = $('doca').hidden = false; tela.focus();
+  $('entrada').hidden = true; $('topo').hidden = $('doca').hidden = false; tela.focus(); pintarChao();
   publicar({ n: eu.n, c: eu.c, h: eu.h, x: Math.round(eu.x), y: Math.round(eu.y) }); atualizarGente();
-  let convite; try { convite = sessionStorage.convite; delete sessionStorage.convite; } catch {}
-  avisar(convite === '1' ? 'Pátio novo, link copiado. Mande pra turma.' : 'Toque no chão ou use as setas pra andar.', 6);
-};
+  avisar('Toque no chão ou use as setas pra andar.', 6);
+}
+function mostrarConvite() {
+  $('escolha').hidden = !!turma; $('convidado').hidden = !turma; if (!turma) return;
+  const la = pessoas().slice(1).map(p => p.n), [p, b] = $('convidado').children;
+  p.textContent = !la.length ? 'Você recebeu um convite.' : la.length === 1 ? `${la[0]} está te esperando.` : la.length < 4 ? `${la.slice(0, -1).join(', ')} e ${la.at(-1)} já estão lá.` : `${la[0]}, ${la[1]} e mais ${la.length - 2} já estão lá.`;
+  b.textContent = `Entrar na sala ${turma}`;
+}
+$('entrada').onsubmit = e => { e.preventDefault(); if (!turma) criarSala(); else if (!ocupado && lerNome()) { errar(''); entrarNoPatio(); } };
+$('b-codigo').onclick = entrarComCodigo;
+$('codigo').oninput = () => { vazia = null; errar(''); $('b-codigo').textContent = 'Entrar'; };
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); entrarComCodigo(); } };
+$('nome').onkeydown = e => { if (e.key === 'Enter' && !turma && $('codigo').value.trim()) { e.preventDefault(); entrarComCodigo(); } };
+$('b-outra').onclick = () => { publicar.entrar(null); turma = null; avisar('', 0); try { history.replaceState(null, '', location.pathname); } catch {} mostrarConvite(); };
+{
+  const q = new URLSearchParams(location.search); turma = limparCodigo(q.get('sala') || q.get('turma') || '') || null;
+  mostrarConvite(); if (turma) publicar.entrar(turma).catch(() => {});   // já conecta, pra mostrar quem está lá
+}
 
 /* ---------- controles ---------- */
 const MAPA = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', KeyW: 'w', KeyS: 's', KeyA: 'a', KeyD: 'd' };

@@ -28,17 +28,27 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 @media(max-width:560px){#topo{left:12px;gap:6px}#topo button{flex:1;padding:0 6px;font-size:14px}#aviso{top:66px}}
 
 #entrada{position:fixed;z-index:6;left:50%;bottom:max(20px,4vh);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--giz);border-radius:28px;padding:22px;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:center}
-#entrada .boneco{grid-row:1/4;display:grid;justify-items:center;gap:6px}
+#entrada .boneco{grid-row:1/3;display:grid;justify-items:center;gap:6px}
 #espelho{width:150px;height:170px;background:var(--quadra);border-radius:20px}
 #entrada label{font-weight:600}
 #nome{width:100%;height:50px;border:2px solid var(--tinta);border-radius:12px;padding:0 14px;font-size:18px;margin-top:4px;background:#fff}
-#cores{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;margin:8px -6px}
+#cores{align-self:start;display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;margin:8px -6px}
 #cores button{width:100%;height:44px;min-height:0;padding:0;background:none;display:grid;place-items:center;border-radius:50%}
 #cores i{width:30px;height:30px;border-radius:50%;background:var(--c)}
 #cores [aria-checked=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tinta)}
 #entrada .vai{height:52px;font-size:18px;width:100%}
+#escolha,#convidado,#erro{grid-column:1/-1}
+#escolha{display:grid;grid-template-columns:1fr auto 1.2fr;gap:14px;align-items:center;margin-top:8px}
+#com-codigo{display:flex;border:2px solid var(--tinta);border-radius:12px;height:52px;padding:2px}
+#com-codigo:focus-within{outline:3px solid var(--tinta);outline-offset:2px}
+#codigo{flex:1;border:0;background:none;outline:none;padding:0 0 0 12px;font-size:18px;font-weight:700;text-transform:uppercase}
+#codigo::placeholder{text-transform:none;font-weight:400;color:#5b6780}
+#com-codigo button{background:var(--suave)}#com-codigo button:hover{background:var(--sol)}
+#convidado{display:grid;gap:8px;margin-top:4px}#convidado p{margin:0}
+#erro{margin:6px 0 0;font-weight:600;color:#b3261e}#erro:empty{display:none}
+#entrada[aria-busy=true] button{opacity:.6}
 #chapeu{font-size:15px;padding:0 12px}
-@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{padding:0 6px;font-size:14px}#entrada .boneco{grid-row:1/3}#entrada .vai{grid-column:1/-1}}
+@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{padding:0 6px;font-size:14px}#entrada .boneco{grid-row:1/3}#escolha{grid-template-columns:1fr;gap:6px;justify-items:center}#escolha>*{width:100%;text-align:center}}
 
 #doca{position:fixed;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:min(660px,calc(100vw - 24px));display:flex;gap:8px;flex-wrap:wrap}
 #fala{flex:1 1 220px;display:flex;background:var(--giz);border-radius:14px;padding:4px}
@@ -60,6 +70,9 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #lista canvas{width:132px;height:100px;border-radius:14px;background:var(--piso);grid-row:1/4}
 #lista h3{font-size:21px}#lista p{margin:0;font-size:15px}
 #lista button{justify-self:start;background:var(--sol);font-size:15px}
+#sala{background:var(--piso);color:#fff;border-radius:18px;padding:14px 16px 16px;margin-bottom:14px}
+#sala p{margin:0;font-size:15px}#sala strong{display:block;font:400 54px/1.1 "Bagel Fat One",Onest,sans-serif;letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+#sala div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#sala button{color:var(--tinta);flex:1 1 auto}
 #bots{width:100%;background:var(--suave);margin-bottom:14px}#bots:hover{background:var(--sol)}
 #gente li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--suave)}
 #gente i{width:22px;height:22px;border-radius:50%;flex:none}
@@ -84,8 +97,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 <div id="aviso" role="status" hidden></div>
 <nav id="topo" hidden>
   <button id="b-som" aria-pressed="true">Som ligado</button>
-  <button id="b-convite" hidden>Convidar</button>
-  <button id="b-gente">Gente</button>
+  <button id="b-gente">Sala</button>
   <button id="b-jogos" class="vai">Jogos</button>
 </nav>
 
@@ -93,7 +105,13 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div class="boneco"><canvas id="espelho" width="300" height="340" aria-hidden="true"></canvas><button type="button" id="chapeu">Trocar chapéu</button></div>
   <div><label for="nome">Seu nome</label><input id="nome" maxlength="14" required placeholder="Como te chamam"></div>
   <div id="cores" role="radiogroup" aria-label="Cor"></div>
-  <button class="vai">Ir pro pátio</button>
+  <div id="escolha">
+    <button class="vai">Criar sala</button>
+    <span>ou</span>
+    <div id="com-codigo"><input id="codigo" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="b-codigo">Entrar</button></div>
+  </div>
+  <div id="convidado" hidden><p></p><button class="vai"></button><button type="button" id="b-outra">Ir pra outra sala</button></div>
+  <p id="erro" role="alert"></p>
 </form>
 
 <section id="roda" hidden aria-live="polite"><h2></h2><p></p><button class="vai"></button></section>
@@ -103,7 +121,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div id="gestos"><button data-g="pular">Pular</button><button data-g="dancar">Dançar</button><button data-g="tchau">Acenar</button><button data-g="rir">Rir</button></div>
 </div>
 
-<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul></aside>
+<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul></aside>
 
 <section id="jogo" hidden><header><h2></h2><button id="volta">Voltar pro pátio</button></header><div id="palco"></div></section>
 <div id="papo" aria-live="polite" hidden></div>

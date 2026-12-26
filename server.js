@@ -1,5 +1,5 @@
-// Serve a pasta public e repassa o estado de cada pessoa pra quem está na mesma turma.
-// Também leva recados entre quem está na mesma sala de jogo, sem olhar o que tem dentro.
+// Serve a pasta public e repassa o estado de cada pessoa pra quem está na mesma sala (aqui, turma).
+// Também leva recados entre quem está na mesma partida, sem olhar o que tem dentro.
 // Nada é gravado: quando a última pessoa sai, a turma some.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
@@ -27,6 +27,7 @@ const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 819
 
 wss.on('connection', (ws, req) => {
   const nome = (new URL(req.url, 'http://x').searchParams.get('turma') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+  if (!nome) { ws.close(4000, 'sem sala'); return; }
   if (!turmas.has(nome)) turmas.set(nome, new Map());
   const turma = turmas.get(nome);
   if (turma.size >= MAX_POR_TURMA) { ws.close(4001, 'cheio'); return; }
