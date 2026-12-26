@@ -1,0 +1,27 @@
+// O acervo. Cada jogo ganha um lugar no pátio, na ordem desta lista.
+//
+//   id       curto, sem espaço
+//   nome     aparece pintado no chão e na lista
+//   chamada  uma linha
+//   desenho  'pista' | 'clareira' | 'palco' (círculo com a inicial, serve pra qualquer jogo)
+//   cor      cor do chão (só no 'palco')
+//   url      endereço do jogo; enquanto estiver vazio, abre a tela "ainda não ligado"
+//
+// O jogo abre dentro do site com ?sala=...&nome=...&cor=... no endereço, e não precisa de servidor próprio:
+// quem faz a rede é o Recreio. O jogo só conversa com a página que o abriu.
+//
+//   parent.postMessage({ tipo: 'sala:oi' }, '*')                        "carreguei, me diz quem está aqui"
+//   parent.postMessage({ tipo: 'sala:enviar', para: null, d: {...} }, '*')   manda pra sala (ou para: [ids])
+//   parent.postMessage({ tipo: 'recreio:resultado', texto: 'Ganhei!' }, '*') fala no chat
+//   parent.postMessage({ tipo: 'recreio:sair' }, '*')                   volta pro pátio
+//
+//   addEventListener('message', e => {
+//     e.data.tipo === 'sala:gente'   { eu, gente: [ids em ordem de chegada] }
+//     e.data.tipo === 'sala:msg'     { de, d }
+//   })
+//
+// Cada recado pode ter até 4 KB, e umas 30 vezes por segundo no máximo.
+window.JOGOS = [
+  { id: 'corrida',  nome: 'Corrida',  chamada: 'Todo mundo na mesma pista.', desenho: 'pista',    url: '' },
+  { id: 'arena',    nome: 'Amanhecer na Arena', curto: 'Arena', chamada: '48 entram, um sai. Uns 10 minutos.', desenho: 'clareira', url: 'jogos/arena/index.html' },
+];
