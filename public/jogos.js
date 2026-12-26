@@ -24,5 +24,5 @@
 window.JOGOS = [
   { id: 'corrida',  nome: 'Corrida',  chamada: 'Até 12 na mesma pista, de 1 a 5 voltas.', desenho: 'pista', url: 'jogos/corrida/index.html' },
   { id: 'arena',    nome: 'Amanhecer na Arena', curto: 'Arena', chamada: '48 entram, um sai. Uns 10 minutos.', desenho: 'clareira', url: 'jogos/arena/index.html' },
-  { id: 'gincana',  nome: 'Gincana',  chamada: 'Corrida de obstáculos em cima da piscina. Sempre com 12 na largada.', desenho: 'gincana', url: 'jogos/gincana/index.html' },
+  { id: 'gincana',  nome: 'Gincana',  chamada: 'Três pistas de obstáculos valendo pontos. Sempre 12 na largada.', desenho: 'gincana', url: 'jogos/gincana/index.html' },
 ];

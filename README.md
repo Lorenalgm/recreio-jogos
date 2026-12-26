@@ -28,3 +28,7 @@ Pra trocar o nome: `NOME` em `patio.js` e o `<title>` do `index.html`.
 3. Pra ser multiplayer, troque recados com o Recreio por `postMessage`. O formato está no topo do `jogos.js`, e `jogos/corrida/sala.js` é um exemplo.
 
 O `url` também pode ser um endereço de outro site.
+
+## Fase nova na Gincana
+
+Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, giradores, martelos, portas, bolas, prensas e ventos. Copie uma, mude os números e ela já aparece na escolha e no circuito.

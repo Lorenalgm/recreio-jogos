@@ -34,7 +34,7 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
     mover(p, dt, t) {
       g.visible = !(p.morto > 0)
       const v = Math.hypot(p.vx, p.vs); fase += v * dt * 1.9
-      g.position.set(p.x, p.y, -p.s)
+      const q = p.v || p; g.position.set(q.x, q.y, -q.s)
       const da = Math.atan2(Math.sin(-p.ang - ang), Math.cos(-p.ang - ang)); ang += da * Math.min(1, dt * 14)
       gira = p.tonto > 0 ? gira + dt * 13 : gira * Math.exp(-dt * 12)
       tomba += ((p.peixe > 0 ? -1.45 : p.tonto > 0 ? 0.6 : -Math.min(0.22, v * 0.022)) - tomba) * Math.min(1, dt * 14)

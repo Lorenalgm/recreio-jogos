@@ -1,121 +1,193 @@
 // Tudo que aparece além dos bonecos: pista, obstáculos, piscina, céu e confete.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { CHAO, VOLTAS, GIRADORES, MARTELOS, PAREDES, PORTAS, LARGURA, BOLAS, CHEGADA, PORTAO, desvio, giro, martelo, bolas } from './pista.js'
-export const CORES = { rosa: '#ff86bd', amarelo: '#ffd23f', azul: '#45bdfb', laranja: '#ff9b45', lilas: '#b58bff', verde: '#4fdc9a' }
-const LISTA = Object.values(CORES)
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { FASES, PORTAS, LARGURA, PORTAO, SUMIDO, TREME, desvio, giro, martelo, bolas, prensa } from './pista.js'
+const TEMAS = {
+  piscina: { cores: {}, alto: '#54b8ff', baixo: '#ffd9ec', nevoa: '#ffd9ec', luz: '#ffffff', chao: '#ff9fd0', bala: '#ff4f7b', arco: ['#ff5fa2', '#7a57d1'] },
+  doceria: { cores: { rosa: '#ff9ac6', amarelo: '#ffdf80', azul: '#8fdcf5', laranja: '#ffb27a', lilas: '#cfa6ff', verde: '#8fe3b4' }, alto: '#ffb3d9', baixo: '#fff0cf', nevoa: '#ffe9d2', luz: '#fff6ea', chao: '#e59a6a', bala: '#8a4a2f', arco: ['#8a4a2f', '#e8437b'] },
+  espaco: { cores: { rosa: '#ff5fb0', amarelo: '#ffd64a', azul: '#3fa9ff', laranja: '#ff8f4a', lilas: '#9a6bff', verde: '#3fe0a8' }, alto: '#120b3d', baixo: '#5a2a9c', nevoa: '#3b1f7a', luz: '#dcd2ff', chao: '#ff7ad0', bala: '#31d7ff', arco: ['#5b36d6', '#ff5fb0'] },
+}
+const BASE = { rosa: '#ff86bd', amarelo: '#ffd23f', azul: '#45bdfb', laranja: '#ff9b45', lilas: '#b58bff', verde: '#4fdc9a' }
 const tela = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m }
 const repete = (m, x, y) => { m.wrapS = m.wrapT = T.RepeatWrapping; m.repeat.set(x, y); return m }
-const liso = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.6, ...o })
 const listra = (a, b, n = 1) => tela(64, 64, (g) => { g.fillStyle = a; g.fillRect(0, 0, 64, 64); g.fillStyle = b; for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 32, 0); g.lineTo(i * 64 + 96, 64); g.lineTo(i * 64 + 64, 64); g.fill() } })
 const seta = (cor) => tela(128, 128, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 26; g.lineJoin = 'round'; for (const y of [-24, 104]) { g.beginPath(); g.moveTo(-10, y + 58); g.lineTo(64, y + 4); g.lineTo(138, y + 58); g.stroke() } })
 const pinta = (cor) => tela(128, 128, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(255,255,255,.4)'; for (const [x, y] of [[32, 32], [96, 96]]) { g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill() } })
 const letreiro = (txt, fundo, cor = '#fff') => tela(1024, 200, (g) => { g.fillStyle = fundo; g.fillRect(0, 0, 1024, 200); g.font = '150px "Bagel Fat One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = '#15233f'; g.strokeText(txt, 512, 108); g.fillStyle = cor; g.fillText(txt, 512, 108) })
 
+// junta tudo que é parado e do mesmo material num desenho só, em pedaços de 45 m pra não desenhar o que está longe
+function fundir(grupo) {
+  const lotes = new Map(); grupo.updateMatrixWorld(true)
+  for (const m of [...grupo.children]) {
+    if (!m.isMesh || m.isInstancedMesh || m.userData.vivo || Array.isArray(m.material)) continue
+    const k = `${m.material.uuid}|${m.castShadow}|${Math.floor(-m.position.z / 45)}`; if (!lotes.has(k)) lotes.set(k, []); lotes.get(k).push(m)
+  }
+  for (const l of lotes.values()) {
+    if (l.length < 2) continue
+    const g = mergeGeometries(l.map((m) => { let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); q.clearGroups(); for (const n in q.attributes) if (!['position', 'normal', 'uv'].includes(n)) q.deleteAttribute(n); return q }))
+    const m = new T.Mesh(g, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = true; for (const x of l) { grupo.remove(x); x.geometry.dispose() } grupo.add(m)
+  }
+}
 export function criarCenario(tela3d) {
-  const cena = new T.Scene(), leve = matchMedia('(pointer:coarse)').matches
+  const raiz = new T.Scene(), leve = matchMedia('(pointer:coarse)').matches
   const r = new T.WebGLRenderer({ canvas: tela3d, antialias: true, powerPreference: 'high-performance' })
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap
   const cam = new T.PerspectiveCamera(60, 1, 0.1, 700)
-  cena.fog = new T.Fog('#ffd9ec', 70, 230)
-  cena.add(new T.HemisphereLight('#ffffff', '#ff9fd0', 1.9))
+  raiz.fog = new T.Fog('#ffd9ec', 70, 230); const meia = new T.HemisphereLight('#ffffff', '#ff9fd0', 1.9); raiz.add(meia)
   const sol = new T.DirectionalLight('#fff4dc', 2.3); sol.castShadow = true; sol.shadow.mapSize.set(leve ? 1024 : 2048, leve ? 1024 : 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.04
-  Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 34, bottom: -16, near: 1, far: 90 }); cena.add(sol, sol.target)
+  Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 34, bottom: -16, near: 1, far: 90 }); raiz.add(sol, sol.target)
+  let cena, CORES, LISTA, tema, F; const mats = new Map(), vivos = []
+  const liso = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color, roughness: 0.6, ...o })); return mats.get(k) }
+  const vivo = (m) => { m.userData.vivo = 1; return m }
   const add = (geo, mat, x, y, s, pai = cena) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, -s); m.castShadow = m.receiveShadow = true; pai.add(m); return m }
   const grupo = (x, y, s) => { const g = new T.Group(); g.position.set(x, y, -s); cena.add(g); return g }
 
   // céu e piscina
-  const ceu = new T.Mesh(new T.SphereGeometry(400, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float h;void main(){vec3 c=mix(vec3(1.,.85,.93),vec3(.33,.72,1.),smoothstep(0.,.42,h));gl_FragColor=vec4(c,1.);}' })); cena.add(ceu)
-  const agua = repete(tela(256, 256, (g) => { g.fillStyle = '#28cfd8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 7; for (const [x, y, q] of [[60, 60, 34], [190, 90, 46], [90, 190, 44], [210, 215, 26]]) { g.beginPath(); g.ellipse(x, y, q, q * 0.72, 0.4, 0, 7); g.stroke() } }), 60, 60)
-  const piscina = add(new T.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: agua }), 0, -7, 140); piscina.castShadow = false
-  const sobe = []
-  for (let i = 0; i < 46; i++) {
-    const s = i * 6.6 - 6, lado = i % 2 ? 1 : -1, x = lado * (17 + ((i * 37) % 23)), cor = LISTA[i % 6]
-    const m = i % 3 ? add(new T.TorusGeometry(2.6, 1, 10, 22).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ map: repete(listra(cor, '#ffffff'), 8, 2), roughness: 0.5 }), x, -6.6, s) : add(new T.SphereGeometry(2.4, 18, 12), liso(cor), x, -6, s)
-    m.castShadow = false; sobe.push([m, m.position.y, i])
+  const ceu = new T.Mesh(new T.SphereGeometry(400, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { alto: { value: new T.Color() }, baixo: { value: new T.Color() } }, vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 alto,baixo;varying float h;void main(){gl_FragColor=vec4(mix(baixo,alto,smoothstep(0.,.42,h)),1.);\n#include <colorspace_fragment>\n}' })); raiz.add(ceu)
+  const tmp = new T.Object3D(), MARES = {
+    piscina: (g) => { g.fillStyle = '#28cfd8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 7; for (const [x, y, q] of [[60, 60, 34], [190, 90, 46], [90, 190, 44], [210, 215, 26]]) { g.beginPath(); g.ellipse(x, y, q, q * 0.72, 0.4, 0, 7); g.stroke() } },
+    doceria: (g) => { g.fillStyle = '#8f4f33'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#a9643f'; g.lineWidth = 13; g.lineCap = 'round'; for (const [x, y] of [[64, 64], [192, 192]]) { g.beginPath(); for (let i = 0; i < 40; i++) g.lineTo(x + Math.cos(i * 0.35) * i * 1.4, y + Math.sin(i * 0.35) * i * 1.4); g.stroke() } g.fillStyle = '#b87850'; g.beginPath(); g.arc(196, 60, 12, 0, 7); g.arc(50, 200, 8, 0, 7); g.fill() },
+    espaco: (g) => { g.fillStyle = '#241058'; g.fillRect(0, 0, 256, 256); for (const [x, y, q, c] of [[70, 80, 60, '#3d1c86'], [190, 170, 70, '#4a2196'], [200, 40, 34, '#2f1570']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill() } g.fillStyle = '#ffffff'; for (let i = 0; i < 26; i++) g.fillRect((i * 97) % 256, (i * 61) % 256, 2 + (i % 3), 2 + (i % 3)) },
   }
-  const nuvem = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), 120), tmp = new T.Object3D()
+  let mar, sobe, moveis, troncoMapas, portao, gir, marM, bol, portasM, biscs, prens, vent, agua
+  function decorar(fim) {
+    agua = repete(tela(256, 256, MARES[F.tema]), 60, 60); mar = vivo(add(new T.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: agua }), 0, -7, 140)); mar.castShadow = false
+    const boia = new Map(), listrado = (cor) => { if (!boia.has(cor)) boia.set(cor, new T.MeshStandardMaterial({ map: repete(listra(cor, '#ffffff'), 8, 2), roughness: 0.5 })); return boia.get(cor) }
+    // enfeites juntos por cor: poucos desenhos, muita coisa na tela
+    const solta = new Map(), por = (geo, mat, x, y, s, giro) => { const k = geo.uuid + mat.uuid; if (!solta.has(k)) solta.set(k, { geo, mat, l: [] }); solta.get(k).l.push([x, y, -s, giro || 0]) }
+    const G = F.tema === 'doceria' ? [new T.TorusGeometry(2.4, 1.15, 12, 24).rotateX(Math.PI / 2), new T.CapsuleGeometry(1.5, 1.4, 6, 16)] : F.tema === 'espaco' ? [new T.TorusGeometry(4.4, 0.45, 8, 30).rotateX(1.2), new T.SphereGeometry(2.6, 20, 14)] : [new T.TorusGeometry(2.6, 1, 10, 22).rotateX(Math.PI / 2), new T.SphereGeometry(2.4, 18, 12)]
+    const esp = F.tema === 'espaco'
+    for (let i = 0; i * 6.6 < fim + 30; i++) {
+      const x = (i % 2 ? 1 : -1) * (17 + ((i * 37) % 23) + (esp ? 6 : 0)), y = esp ? -3 + (i * 11) % 22 : -6.4, cor = LISTA[i % 6], s = i * 6.6 - 6
+      if (esp) { por(G[1], liso(cor, { roughness: 0.8 }), x, y, s); if (i % 3 === 0) por(G[0], liso(LISTA[(i + 2) % 6]), x, y, s) } else por(G[i % 3 ? 0 : 1], i % 3 ? listrado(cor) : liso(cor), x, y, s)
+    }
+    const balao = new T.SphereGeometry(1, 16, 12).scale(1, 1.2, 1), estrela = new T.OctahedronGeometry(0.8), bengala = new T.TorusGeometry(1.1, 0.32, 10, 20, Math.PI).translate(0, 2.4, 0), haste = new T.CylinderGeometry(0.32, 0.32, 6, 10).translate(1.1, -0.6, 0)
+    for (let i = 0; i * 11.5 < fim + 20; i++) {
+      const x = (i % 2 ? 1 : -1) * (12 + (i * 13) % 12), s = i * 11.5 + 4, cor = LISTA[i % 6]
+      if (F.tema === 'doceria') { por(bengala, listrado('#ff4f7b'), x + Math.sign(x) * 2, 0, s); por(haste, listrado('#ff4f7b'), x + Math.sign(x) * 2, 0, s) } else por(esp ? estrela : balao, esp ? new T.MeshBasicMaterial({ color: '#ffe680' }) : liso(cor, { roughness: 0.25 }), x, 3 + (i * 7) % 9, s)
+    }
+    sobe = []
+    for (const { geo, mat, l } of solta.values()) { const m = vivo(new T.InstancedMesh(geo, mat, l.length)); m.frustumCulled = false; l.forEach(([x, y, z, a], i) => { tmp.position.set(x, y, z); tmp.rotation.set(0, a, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix) }); cena.add(m); sobe.push([m, 0, sobe.length * 1.3]) }
+    if (esp) { const n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.4, y = ((i * 37) % 100) / 100, q = Math.sqrt(1 - y * y); p.set([Math.cos(a) * q * 330, y * 330 - 12, Math.sin(a) * q * 330 - 140], i * 3) } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const e = vivo(new T.Points(g, new T.PointsMaterial({ color: '#ffffff', size: 2.4, sizeAttenuation: false, fog: false }))); e.frustumCulled = false; cena.add(e) } else nuvens()
+  }
+  function nuvens() {
+  const nuvem = vivo(new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: F.tema === 'doceria' ? '#fff3f9' : '#ffffff', fog: false }), 120)); nuvem.frustumCulled = false
   for (let i = 0; i < 120; i++) { const k = Math.floor(i / 4), lado = k % 2 ? 1 : -1; tmp.position.set(lado * (46 + (k * 29) % 60) + (i % 4) * 7 - 10, 6 + (k * 17) % 34 + (i % 2) * 2.4, -(k * 13 - 20)); const q = 4 + (i * 7) % 4; tmp.scale.set(q * 1.4, q, q); tmp.updateMatrix(); nuvem.setMatrixAt(i, tmp.matrix) } cena.add(nuvem)
-  for (let i = 0; i < 26; i++) {   // balões
-    const g = grupo((i % 2 ? 1 : -1) * (12 + (i * 13) % 12), 3 + (i * 7) % 9, i * 11.5 + 4), b = add(new T.SphereGeometry(1, 16, 12).scale(1, 1.2, 1), liso(LISTA[i % 6], { roughness: 0.25 }), 0, 0, 0, g); b.castShadow = false
-    add(new T.CylinderGeometry(0.02, 0.02, 4, 4), liso('#ffffff'), 0, -3, 0, g).castShadow = false; sobe.push([g, g.position.y, i * 1.7])
   }
 
+  function montar(n) {
+    if (cena) { raiz.remove(cena); cena.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose() } }) }
+    mats.clear(); F = FASES[n]; tema = TEMAS[F.tema]; CORES = { ...BASE, ...tema.cores }; LISTA = Object.values(CORES); cena = new T.Group(); raiz.add(cena); api.LISTA = LISTA
+    ceu.material.uniforms.alto.value.set(tema.alto); ceu.material.uniforms.baixo.value.set(tema.baixo); raiz.fog.color.set(tema.nevoa); meia.color.set(tema.luz); meia.groundColor.set(tema.chao); meia.intensity = F.tema === 'espaco' ? 1.7 : 1.9; sol.intensity = F.tema === 'espaco' ? 1.9 : 2.3
+    decorar(F.fim)
   // chão
-  const moveis = []; let troncoMapa
-  for (const c of CHAO) {
+  moveis = []; troncoMapas = []; biscs = []; const pistaMat = new Map()
+  for (const c of F.chao) {
     if (c.k === 'disco') {
       const g = grupo(c.x, c.y, c.s), cor = LISTA[Math.round(c.s) % 6]
+      if (c.roda) {
+        add(new T.CylinderGeometry(c.r, c.r * 0.9, 1.4, 44), [liso(cor), new T.MeshStandardMaterial({ map: tela(512, 512, (q) => { for (let i = 0; i < 12; i++) { q.fillStyle = i % 2 ? '#ffffff' : cor; q.beginPath(); q.moveTo(256, 256); q.arc(256, 256, 256, i * Math.PI / 6, (i + 1) * Math.PI / 6); q.fill() } }), roughness: 0.6 }), liso(cor)], 0, -0.7, 0, g)
+        moveis.push({ c, g, roda: 1 }); continue
+      }
       add(new T.CylinderGeometry(c.r, c.r * 0.86, 1.1, 32), new T.MeshStandardMaterial({ color: cor, roughness: 0.25 }), 0, -0.56, 0, g)
       add(new T.TorusGeometry(c.r - 0.15, 0.24, 10, 32).rotateX(Math.PI / 2), liso('#ffffff'), 0, -0.06, 0, g); add(new T.CylinderGeometry(c.r * 0.5, c.r * 0.5, 0.06, 24), liso('#ffffff'), 0, 0.01, 0, g)
       moveis.push({ c, g, disco: 1 }); continue
     }
+    if (c.some !== undefined) {
+      const g = grupo(c.x, c.y0, (c.s0 + c.s1) / 2), l = c.w
+      add(new RoundedBoxGeometry(l, 0.8, l, 3, 0.25), liso(F.tema === 'doceria' ? '#e3a562' : CORES[c.cor]), 0, -0.4, 0, g); add(new RoundedBoxGeometry(l - 0.7, 0.12, l - 0.7, 2, 0.06), liso(F.tema === 'doceria' ? CORES[c.cor] : '#ffffff'), 0, 0.0, 0, g).castShadow = false
+      biscs.push({ c, g }); continue
+    }
     const d = c.s1 - c.s0, dy = c.y1 - c.y0, comp = Math.hypot(d, dy)
     let m
     if (c.tronco) {
-      troncoMapa = repete(listra(CORES.laranja, '#fff3dc'), 3, 5)
+      const troncoMapa = repete(listra(CORES.laranja, '#fff3dc'), 3, 5); troncoMapas.push([troncoMapa, c])
       m = add(new T.CylinderGeometry(1, 1, d, 28).rotateX(Math.PI / 2).scale(2.3, 1, 1), new T.MeshStandardMaterial({ map: troncoMapa, roughness: 0.55 }), 0, c.y0 - 0.96, (c.s0 + c.s1) / 2)
     } else {
-      const map = repete((c.onda ? pinta : seta)(CORES[c.cor]), c.w / 4, comp / 4)
+      const map = repete((c.onda ? pinta : seta)(CORES[c.cor]), c.w / 4, comp / 4 * (c.leva < 0 ? -1 : 1)); if (c.leva) troncoMapas.push([map, c])
       m = add(new RoundedBoxGeometry(c.w, 1.6, comp + (dy ? 0.6 : 0), 4, 0.35), new T.MeshStandardMaterial({ map, roughness: c.escorrega ? 0.12 : 0.65 }), c.x, (c.y0 + c.y1) / 2 - 0.8 * (d / comp), (c.s0 + c.s1) / 2)
       m.rotation.x = Math.atan2(dy, d)
-      if (c.escorrega || c.nome) for (const l of [-1, 1]) add(new T.CapsuleGeometry(0.4, comp - 0.8, 4, 10).rotateX(Math.PI / 2), liso('#ffffff'), l * (c.w / 2 - 0.1), 0.95, 0, m)
+      if (c.beira) for (const l of [-1, 1]) add(new T.CapsuleGeometry(0.4, comp - 0.8, 4, 10).rotateX(Math.PI / 2), liso('#ffffff'), l * (c.w / 2 - 0.1), 0.95, 0, m)
     }
-    if (c.onda) moveis.push({ c, g: m })
+    vivo(m); if (c.onda) moveis.push({ c, g: m, y: m.position.y })
   }
   // bandeirinhas de cada volta
-  for (const [s, y] of VOLTAS.slice(1)) for (const l of [-1, 1]) { add(new T.CylinderGeometry(0.09, 0.09, 3, 8), liso('#ffffff'), l * 4.6, y + 1.5, s + 0.6); add(new T.ConeGeometry(0.5, 1.2, 3).rotateZ(-l * Math.PI / 2), liso('#ff5fa2'), l * 5.2, y + 2.6, s + 0.6) }
+  for (const [s, y] of F.voltas.slice(1)) for (const l of [-1, 1]) { add(new T.CylinderGeometry(0.09, 0.09, 3, 8), liso('#ffffff'), l * 4.6, y + 1.5, s + 0.6); add(new T.ConeGeometry(0.5, 1.2, 3).rotateZ(-l * Math.PI / 2), liso('#ff5fa2'), l * 5.2, y + 2.6, s + 0.6) }
   // arcos
   function arco(s, y, w, txt, cor) {
     for (const l of [-1, 1]) add(new T.CylinderGeometry(0.7, 0.8, 7, 18), new T.MeshStandardMaterial({ map: repete(listra(cor, '#ffffff'), 3, 4) }), l * w / 2, y + 3.5, s)
-    add(new RoundedBoxGeometry(w + 2.4, 2.5, 1, 3, 0.35), [0, 1, 2, 3, 4, 5].map((i) => i === 4 || i === 5 ? new T.MeshStandardMaterial({ map: letreiro(txt, cor) }) : liso(cor)), 0, y + 7.4, s)
+    add(new RoundedBoxGeometry(w + 2.4, 2.5, 1, 3, 0.35), [0, 1, 2, 3, 4, 5].map((i) => i === 4 || i === 5 ? new T.MeshBasicMaterial({ map: letreiro(txt, cor) }) : liso(cor)), 0, y + 7.4, s)
     for (let i = 0; i < 9; i++) add(new T.SphereGeometry(0.26, 10, 8), new T.MeshBasicMaterial({ color: i % 2 ? '#ffffff' : '#ffe14d' }), (i - 4) * (w / 8.6), y + 8.75, s).castShadow = false
   }
-  const portao = new T.Group(); cena.add(portao)
-  const inicia = (async () => { try { await document.fonts.load('150px "Bagel Fat One"', 'Largada') } catch {} arco(PORTAO + 0.7, 0, 16, 'Gincana', '#ff5fa2'); arco(CHEGADA + 0.8, 2, 16, 'Chegada', '#7a57d1') })()
+  portao = new T.Group(); cena.add(portao)
+  const yf = F.chao.at(-1).y0; arco(PORTAO + 0.7, 0, 16, F.nome, tema.arco[0]); arco(F.chegada + 0.8, yf, 16, 'Chegada', tema.arco[1])
   for (let i = 0; i < 9; i++) add(new RoundedBoxGeometry(1.75, 1.3, 0.35, 3, 0.15), liso(LISTA[i % 6]), (i - 4) * 1.9, 0.75, PORTAO, portao)
-  const xadrez = add(new T.PlaneGeometry(19, 2.4).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: repete(tela(64, 64, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#15233f'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32) }), 9, 1.2) }), 0, 2.02, CHEGADA + 0.9); xadrez.castShadow = false
+  const xadrez = add(new T.PlaneGeometry(19, 2.4).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: repete(tela(64, 64, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#15233f'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32) }), 9, 1.2) }), 0, yf + 0.02, F.chegada + 0.9); xadrez.castShadow = false
 
   // giradores: pirulito no meio e barras listradas
-  const bala = repete(listra('#ff4f7b', '#ffffff'), 2, 7), gir = GIRADORES.map((q) => {
-    const g = grupo(q.x, q.y, q.s); add(new T.CylinderGeometry(0.55, 0.75, 1.3, 18), liso('#ffffff'), 0, 0.65, 0, g); add(new T.SphereGeometry(0.95, 20, 14), new T.MeshStandardMaterial({ map: repete(listra('#ff4f7b', '#ffe9f1'), 6, 3), roughness: 0.2 }), 0, 1.9, 0, g)
-    const b = new T.Group(); g.add(b); for (let i = 0; i < q.n; i++) { const m = add(new T.CapsuleGeometry(0.34, q.l * 2 - 0.6, 6, 14).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({ map: bala, roughness: 0.3 }), 0, 0.6, 0, b); m.rotation.y = (i * Math.PI) / q.n } return b
+  const bala = new T.MeshStandardMaterial({ map: repete(listra(tema.bala, '#ffffff'), 2, 7), roughness: 0.3 }), doce = new T.MeshStandardMaterial({ map: repete(listra(tema.bala, '#ffe9f1'), 6, 3), roughness: 0.2 }); gir = F.giradores.map((q) => {
+    const g = grupo(q.x, q.y, q.s); add(new T.CylinderGeometry(0.55, 0.75, 1.3, 18), liso('#ffffff'), 0, 0.65, 0, g); add(new T.SphereGeometry(0.95, 20, 14), doce, 0, 1.9, 0, g)
+    const b = new T.Group(); g.add(b); for (let i = 0; i < q.n; i++) { const m = add(new T.CapsuleGeometry(0.34, q.l * 2 - 0.6, 6, 14).rotateZ(Math.PI / 2), bala, 0, 0.6, 0, b); m.rotation.y = (i * Math.PI) / q.n } return b
   })
-  const mar = MARTELOS.map((m, i) => {
+  marM = F.martelos.map((m, i) => {
     for (const l of [-1, 1]) add(new T.CylinderGeometry(0.3, 0.4, m.alto + 5, 12), liso('#ffffff'), l * 8.6, m.y + m.alto / 2 - 2.5, m.s); add(new T.CylinderGeometry(0.35, 0.35, 17.6, 12).rotateZ(Math.PI / 2), liso('#ffffff'), 0, m.y + m.alto, m.s)
     const g = grupo(0, m.y + m.alto, m.s), L = m.alto - 1.4; add(new T.CylinderGeometry(0.2, 0.2, L, 10), liso('#ffd23f'), 0, -L / 2, 0, g)
     add(new T.CylinderGeometry(1.2, 1.2, 1.9, 24).rotateZ(Math.PI / 2), liso(LISTA[(i * 2) % 6], { roughness: 0.35 }), 0, -L, 0, g); for (const l of [-1, 1]) add(new T.CylinderGeometry(1.35, 1.35, 0.55, 24).rotateZ(Math.PI / 2), liso('#ffffff'), l * 1.05, -L, 0, g)
     return g
   })
-  const mapaBola = tela(256, 128, (g) => { ['#ff5fa2', '#fff', '#ffd23f', '#fff', '#45bdfb', '#fff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 43, 0, 43, 128) }) }), bol = Array.from({ length: 7 }, () => add(new T.SphereGeometry(BOLAS.r, 24, 16), new T.MeshStandardMaterial({ map: mapaBola, roughness: 0.35 }), 0, -50, 0))
+  const mapaBola = tela(256, 128, (g) => { ['#ff5fa2', '#fff', '#ffd23f', '#fff', '#45bdfb', '#fff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 43, 0, 43, 128) }) }), matBola = new T.MeshStandardMaterial({ map: mapaBola, roughness: 0.35 }), rosca = F.tema === 'doceria'; bol = Array.from({ length: F.bolas.length > 1 ? 11 : 7 }, () => vivo(add(new T.SphereGeometry(1, 24, 16), rosca ? liso('#fff3f7', { roughness: 0.35 }) : matBola, 0, -50, 0))); if (rosca) for (const m of bol) for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1 - (i + 0.5) / 4.5, q = Math.sqrt(1 - y * y); add(new T.CapsuleGeometry(0.06, 0.2, 3, 6).rotateZ(i), liso(LISTA[i % 6]), Math.cos(a) * q, y, Math.sin(a) * q, m).castShadow = false }
 
   // paredes de portas
-  const portasM = [], larg = LARGURA / PORTAS, rosto = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 13, 21, 0, 0, 7); g.fill() } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
-  PAREDES.forEach((s, i) => {
+  portasM = []; const larg = LARGURA / PORTAS, rosto = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 13, 21, 0, 0, 7); g.fill() } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
+  F.paredes.forEach((s, i) => {
     add(new RoundedBoxGeometry(LARGURA + 0.8, 0.9, 1.1, 3, 0.3), liso('#ffffff'), 0, 4.5, s)
     for (let j = 0; j <= PORTAS; j++) add(new T.CylinderGeometry(0.28, 0.28, 4.4, 12), liso('#ffffff'), j * larg - LARGURA / 2, 2.2, s)
-    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? new T.MeshStandardMaterial({ map: rosto(cor) }) : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
+    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? new T.MeshStandardMaterial({ map: rosto(cor) }) : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); vivo(m); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
   })
 
+  // prensas: marshmallows gigantes com carinha
+  const cara = liso('#15233f'); prens = F.prensas.map((q, i) => {
+    const g = grupo(q.x, q.y, q.s), b = new T.Group(); g.add(b); add(new RoundedBoxGeometry(q.w, 2.6, q.w, 4, 0.6), liso(['#fff6fb', '#ffd0e4', '#fff2c4'][i % 3]), 0, 1.3, 0, b); add(new T.CylinderGeometry(0.4, 0.4, 9, 12), liso('#ffffff'), 0, 6.8, 0, b)
+    for (const l of [-1, 1]) add(new T.SphereGeometry(0.2, 12, 10).scale(1, 1.5, 0.4), cara, l * 0.65, 1.6, -q.w / 2 - 0.01, b).castShadow = false; add(new T.TorusGeometry(0.26, 0.07, 8, 16, Math.PI).rotateZ(Math.PI), cara, 0, 1.25, -q.w / 2 - 0.02, b).castShadow = false
+    const alvo = add(new T.PlaneGeometry(q.w, q.w).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ff3d6e', transparent: true, opacity: 0, depthWrite: false }), 0, 0.03, 0, g); alvo.castShadow = false; return { b, alvo }
+  })
+  // ventos: hélice embaixo e risquinhos subindo
+  vent = F.ventos.map((q) => {
+    const s = (q.s0 + q.s1) / 2, h = [-3.6, 3.6].map((d) => { const g = grupo(q.x, q.y - 1.6, s + d); add(new T.TorusGeometry(3.1, 0.45, 10, 28).rotateX(Math.PI / 2), liso('#ffffff'), 0, 0, 0, g); const p = new T.Group(); g.add(p); for (let i = 0; i < 4; i++) add(new RoundedBoxGeometry(5.6, 0.16, 0.9, 2, 0.07), liso(LISTA[i % 6]), 0, 0, 0, p).rotation.y = (i * Math.PI) / 4; return p })
+    const n = 34, m = vivo(new T.InstancedMesh(new T.CapsuleGeometry(0.06, 0.9, 3, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }), n)); m.frustumCulled = false; cena.add(m); return { q, h, m, n, s }
+  })
+  fundir(cena); aquecer(); velho = -1
+  }
+  // manda tudo pra placa de vídeo antes da largada, pra não travar quando cada obstáculo aparece
+  function aquecer() {
+    const volta = []; raiz.traverse((o) => { if (o.isMesh || o.isPoints || o.isGroup) { volta.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false } for (const m of [].concat(o.material || [])) if (m.map) r.initTexture(m.map) })
+    r.compile(raiz, cam); r.render(raiz, cam); for (const [o, v, f] of volta) { o.visible = v; o.frustumCulled = f }
+  }
+
   // confete, gotas e poeira
-  const N = 420, part = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.22, 0.07), new T.MeshBasicMaterial(), N), ps = Array.from({ length: N }, () => ({ v: 0 })), cor = new T.Color(); let ip = 0; part.frustumCulled = false; cena.add(part)
+  const N = 420, part = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.22, 0.07), new T.MeshBasicMaterial(), N), ps = Array.from({ length: N }, () => ({ v: 0 })), cor = new T.Color(); let ip = 0; part.frustumCulled = false; raiz.add(part)
   for (let i = 0; i < N; i++) { part.setColorAt(i, cor.set('#fff')); tmp.scale.setScalar(0); tmp.updateMatrix(); part.setMatrixAt(i, tmp.matrix) }
   function estourar(x, y, s, n, cores, forca = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, f = forca * (0.4 + Math.random()); Object.assign(ps[ip], { x, y, z: -s, vx: Math.cos(a) * f * 0.7, vy: f * (0.7 + Math.random() * 0.7), vz: Math.sin(a) * f * 0.7, v: 0.7 + Math.random() * 0.9, g: Math.random() * 6 }); part.setColorAt(ip, cor.set(cores[i % cores.length])); ip = (ip + 1) % N } part.instanceColor.needsUpdate = true }
-  const alvo = new T.Mesh(new T.RingGeometry(0.38, 0.58, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false })); cena.add(alvo)
+  const alvo = new T.Mesh(new T.RingGeometry(0.38, 0.58, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false })); raiz.add(alvo)
 
-  let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.75), soma = 0, quadros = 0
+  let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.75), soma = 0, quadros = 0, calma = 0, meio = false, par = 0
   function medir() { r.setPixelRatio(qual); r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 74 : 60; cam.updateProjectionMatrix() }
   addEventListener('resize', medir); medir()
   let velho = -1
-  return {
-    cena, cam, estourar, alvo, LISTA, pronto: inicia,
+  const api = {
+    cena: raiz, cam, estourar, alvo, LISTA: [], montar,
     atualizar(t, dt, mundo, aberto, foco) {
       agua.offset.set(t * 0.006, t * 0.004); ceu.position.copy(cam.position)
       for (const [m, y, f] of sobe) { m.position.y = y + Math.sin(t * 1.1 + f) * 0.35 }
-      for (const q of moveis) q.disco ? q.g.scale.y += (1 - q.g.scale.y) * Math.min(1, dt * 9) : (q.g.position.x = q.c.x + desvio(q.c, t))
-      if (troncoMapa) { const e = CHAO.find((c) => c.tronco).esteira; troncoMapa.offset.x = (e.a / e.w) * Math.cos(t * e.w) / 5 }
-      gir.forEach((b, i) => { b.rotation.y = giro(GIRADORES[i], t) }); mar.forEach((g, i) => { g.rotation.z = martelo(MARTELOS[i], t).a })
-      const l = bolas(mundo, t); bol.forEach((m, i) => { const b = l[i]; m.visible = !!b; if (b) { m.position.set(b.x, b.y, -b.s); m.rotation.x = b.s / BOLAS.r; m.scale.setScalar(Math.min(1, (1 - b.u) * 12, b.u * 12 + 0.1)) } })
+      for (const q of moveis) { if (q.disco) q.g.scale.y += (1 - q.g.scale.y) * Math.min(1, dt * 9); else if (q.roda) q.g.rotation.y = q.c.roda * t; else { q.g.position.x = q.c.x + desvio(q.c, t); q.g.position.y = q.y + desvio(q.c, t, 'y') } }
+      for (const [m, c] of troncoMapas) c.leva ? (m.offset.y = (-Math.abs(c.leva) * t / 4) % 1) : (m.offset.x = (c.esteira.a / c.esteira.w) * Math.cos(t * c.esteira.w) / 5)
+      for (const { c, g } of biscs) { const q = mundo.pisados.get(c.some), u = q === undefined ? 99 : t - q; g.visible = u < 1.3 || u > SUMIDO - 0.25; g.position.y = c.y0 - (u > TREME && u < SUMIDO ? (u - TREME) ** 2 * 14 : 0); g.position.x = c.x + (u < TREME ? Math.sin(t * 60) * 0.07 : 0); g.scale.setScalar(u > SUMIDO - 0.25 && u < SUMIDO + 0.2 ? Math.max(0.1, (u - SUMIDO + 0.25) / 0.45) : 1); if (u > SUMIDO - 0.25 && u < SUMIDO + 1) g.position.y = c.y0 }
+      prens.forEach((o, i) => { const q = F.prensas[i], h = prensa(q, t); o.b.visible = q.s > foco.s - 1.8;   // as que ficaram pra trás tapariam a câmera
+        o.b.position.set(h.treme ? Math.sin(t * 55) * 0.08 : 0, h.h, 0); const a = h.h < 0.3 ? 0.86 : h.cai ? 1.12 : 1; o.b.scale.set(1 / Math.sqrt(a), a, 1 / Math.sqrt(a)); o.alvo.material.opacity = h.treme ? 0.45 : h.cai ? 0.6 : 0.1 })
+      for (const v of vent) { v.h.forEach((p, i) => { p.rotation.y = t * (i ? 13 : -13) }); for (let i = 0; i < v.n; i++) { const u = (t * 0.9 + i * 0.37) % 1; tmp.position.set(v.q.x + Math.sin(i * 7.3) * v.q.w * 0.45, v.q.y + u * 13, -(v.s + Math.cos(i * 4.1) * 6.4)); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(Math.sin(u * 3.14)); tmp.updateMatrix(); v.m.setMatrixAt(i, tmp.matrix) } v.m.instanceMatrix.needsUpdate = true }
+      gir.forEach((b, i) => { b.rotation.y = giro(F.giradores[i], t) }); marM.forEach((g, i) => { g.rotation.z = martelo(F.martelos[i], t).a })
+      const l = bolas(mundo, t); bol.forEach((m, i) => { const b = l[i]; m.visible = !!b; if (b) { m.position.set(b.x, b.y, -b.s); m.rotation.set(b.vx ? 0 : b.s / b.r, 0, b.vx ? -b.x / b.r : 0); m.scale.setScalar(b.r * Math.min(1, (1 - b.u) * 12, b.u * 12 + 0.1)) } })
       portao.position.y += ((aberto ? -2.6 : 0) - portao.position.y) * Math.min(1, dt * 12)
       if (velho !== mundo.semente) { velho = mundo.semente; for (const p of portasM) { p.voa = 0; p.m.visible = true; p.m.position.copy(p.casa); p.m.rotation.set(0, 0, 0) } }
       portasM.forEach((p, i) => { if (!mundo.quebradas.has(i) || p.voa > 1.6) return; if (!p.voa) estourar(p.casa.x, 1.5, -p.casa.z, 16, LISTA, 6); p.voa += dt; p.m.position.z -= dt * 9; p.m.position.y = p.casa.y + p.voa * 6 - p.voa * p.voa * 13; p.m.rotation.x -= dt * 7; p.m.rotation.z += dt * (i % 2 ? 3 : -3); if (p.voa > 1.6) p.m.visible = false })
@@ -124,8 +196,10 @@ export function criarCenario(tela3d) {
     },
     quicar(s) { const q = moveis.find((m) => m.disco && Math.abs(m.c.s - s) < 3.5); if (q) q.g.scale.y = 0.45 },
     desenhar(dt) {
-      r.render(cena, cam); soma += dt; quadros++
-      if (soma > 1.5) { const f = quadros / soma; soma = quadros = 0; if (f < 42 && qual > 0.65) { qual = Math.max(0.65, qual * 0.82); if (f < 24) r.shadowMap.enabled && (sol.castShadow = false); medir() } }
+      if (meio) { r.shadowMap.autoUpdate = false; if (par++ % 2) r.shadowMap.needsUpdate = true } r.render(raiz, cam); soma += dt; quadros++; calma -= dt
+      // só mexe na qualidade se ficar lento de verdade, e com intervalo: trocar toda hora também trava
+      if (soma > 2) { const f = quadros / soma; soma = quadros = 0; if (f < 40 && calma < 0 && dt < 0.09) { calma = 4; if (qual > 0.6) { qual = Math.max(0.6, qual * 0.78); medir() } else meio = true } }
     },
   }
+  return api
 }

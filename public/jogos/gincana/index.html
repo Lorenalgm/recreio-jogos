@@ -30,15 +30,19 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 #grito{position:fixed;left:0;right:0;top:32%;text-align:center;pointer-events:none;color:#fff;font-size:clamp(64px,16vw,150px);-webkit-text-stroke:14px var(--tinta);paint-order:stroke fill}
 #grito.p{animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
 #grito.leve{top:17%;font-size:clamp(36px,7vw,64px);-webkit-text-stroke-width:9px}
+#grito.nome{font-size:clamp(44px,10vw,96px)}
 @keyframes pop{from{transform:scale(.2) rotate(-8deg)}}
 #espera,#fim{position:fixed;left:50%;transform:translateX(-50%);background:#fff;border-radius:26px;padding:20px 24px}
-#espera{bottom:22px;display:flex;align-items:center;gap:22px;width:max-content;max-width:calc(100vw - 24px)}
+#espera{bottom:22px;display:flex;align-items:center;gap:22px;width:max-content;max-width:min(640px,calc(100vw - 24px))}
 #espera h1{font-size:38px;color:var(--rosa)}#espera p{margin:6px 0 0;font-size:15px;max-width:34ch}
 #fim{top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;text-align:center}
 #fim h2{font-size:40px;color:var(--rosa);margin-bottom:12px}
 #fim ol{list-style:none;margin:0 0 18px;padding:0;text-align:left}
 #fim li{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:10px}
 #fim li.eu{background:#fff1bd}#fim li b{width:32px;font:400 19px "Bagel Fat One",sans-serif}#fim li i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(21,35,63,.25)}#fim li span{margin-left:auto;font-variant-numeric:tabular-nums}
+.escolhas{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.escolhas button{min-height:44px;padding:0 13px;font-size:14px;background:#eaf3ff;border-radius:12px}.escolhas [aria-pressed=true]{background:var(--tinta);color:#fff}
+#fim .vai{position:sticky;bottom:0}@media(max-height:560px){#fim{padding:12px 20px}#fim h2{font-size:30px;margin-bottom:8px}#fim li{padding:2px 10px}#fim ol{margin-bottom:10px}}
+#fim .escolhas{justify-content:center;margin:0 0 14px}#sub{margin:-4px 0 12px;font-size:15px}
 #som{position:fixed;right:12px;top:12px;font-size:14px;min-height:44px;padding:0 14px}
 #dica{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;pointer-events:none;white-space:nowrap}
 #toque{display:none}
@@ -46,7 +50,7 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 #mancha i{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:#fff}
 #pular{position:fixed;right:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:var(--sol);font:400 24px "Bagel Fat One",sans-serif;padding:0;touch-action:none;box-shadow:0 6px 0 #d79a12}
 @media(pointer:coarse){.jogo #toque{display:block}#dica{display:none!important}}
-@media(max-width:560px){#espera{flex-direction:column;align-items:stretch;text-align:center;gap:12px;width:calc(100vw - 24px)}#topo{padding-right:0;top:64px}}
+@media(max-width:560px){.escolhas{justify-content:center}#espera{flex-direction:column;align-items:stretch;text-align:center;gap:12px;max-height:calc(100% - 80px);overflow:auto;width:calc(100vw - 24px)}#topo{padding-right:0;top:64px}}
 @media(prefers-reduced-motion:reduce){#grito.p{animation:none}}
 </style>
 </head>
@@ -57,8 +61,8 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 <div id="grito" class="gordo" aria-live="polite"></div>
 <div id="dica" hidden>Setas ou WASD pra correr. Espaço pula, espaço de novo no ar dá um peixinho</div>
 <div id="toque"><div id="mancha"><i></i></div><button id="pular">Pular</button></div>
-<section id="espera"><div><h1>Gincana</h1><p id="texto">Enchendo a piscina…</p></div><button class="vai" id="largar" hidden>Largar!</button></section>
-<section id="fim" hidden><h2 id="titulo"></h2><ol id="lista"></ol><button class="vai" id="denovo">De novo!</button></section>
+<section id="espera"><div><h1>Gincana</h1><p id="texto">Enchendo a piscina…</p><div id="escolhas" class="escolhas"></div></div><button class="vai" id="largar" hidden>Largar!</button></section>
+<section id="fim" hidden><h2 id="titulo"></h2><p id="sub"></p><ol id="lista"></ol><div id="escolhas2" class="escolhas"></div><button class="vai" id="denovo">De novo!</button></section>
 <button id="som" aria-pressed="true">Som ligado</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
