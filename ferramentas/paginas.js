@@ -210,6 +210,8 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <p>O site guarda no seu aparelho o nome, a cor, o chapéu, o idioma e algumas preferências dos jogos, pra você não ter que escolher tudo de novo. Pra apagar, limpe os dados do site no navegador.</p>
 <h2>Endereço IP</h2>
 <p>O servidor usa o endereço IP pra limitar o excesso de conexões e impedir que alguém fique tentando adivinhar códigos de sala. Isso fica só na memória. A empresa que hospeda o site também pode registrar acessos por segurança.</p>
+<h2>Contagem de visitas</h2>
+<p>O site usa o Umami pra contar visitas, sem cookies. Ele registra a página, o site de onde você veio, o país, o idioma e o tipo de aparelho, e também o que foi usado: sala criada, jogo aberto, quanto durou, quantas pessoas jogaram e cliques no café. Como em qualquer acesso, o Umami recebe o seu endereço IP. O seu nome, o chat e o código da sala não são enviados.</p>
 <h2>Anúncios e cookies do Google</h2>
 <p>O site usa o Google AdSense. O Google e outras empresas parceiras podem usar cookies pra mostrar anúncios com base nas suas visitas a este e a outros sites, e pra medir se os anúncios funcionam.</p>
 <ul><li>Pra desligar os anúncios personalizados do Google, abra <a href="https://adssettings.google.com">adssettings.google.com</a>.</li><li>Pra ver as opções de outras empresas, abra <a href="https://www.aboutads.info/choices">aboutads.info/choices</a>.</li><li>O Google explica <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR">como usa os dados de sites parceiros</a>.</li></ul>
@@ -229,6 +231,8 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <p>The site saves your name, color, hat, language and a few game preferences on your device so you don't have to choose everything again. To erase them, clear the site's data in your browser.</p>
 <h2>IP address</h2>
 <p>The server uses your IP address to limit excessive connections and stop people from guessing room codes. It is only kept in memory. The company that hosts the site may also log visits for security.</p>
+<h2>Visit counts</h2>
+<p>The site uses Umami to count visits, without cookies. It records the page, the site you came from, your country, language and type of device, and what was used: rooms created, games opened, how long they lasted, how many people played and clicks on the coffee button. As with any request, Umami receives your IP address. Your name, the chat and the room code are not sent.</p>
 <h2>Google ads and cookies</h2>
 <p>The site uses Google AdSense. Google and other partner companies may use cookies to show ads based on your visits to this and other sites, and to measure how ads perform.</p>
 <ul><li>To turn off personalized Google ads, go to <a href="https://adssettings.google.com">adssettings.google.com</a>.</li><li>For choices from other companies, go to <a href="https://www.aboutads.info/choices">aboutads.info/choices</a>.</li><li>Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from partner sites</a>.</li></ul>
@@ -261,7 +265,9 @@ function pagina(id, i, miolo, d, foto, anuncio) {
 <link rel="stylesheet" href="/paginas.css">
 ${anuncio ? `<meta name="google-adsense-account" content="${CLIENTE}">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENTE}" crossorigin="anonymous"></script>
-` : ''}</head>
+` : ''}<script src="/medir.js"></script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="d09a0e9a-6dc7-44c2-a0d0-40dbe1e03755" data-domains="recreio.games,www.recreio.games" data-before-send="antesDeMedir"></script>
+</head>
 <body class="pagina">
 <header><a class="marca" href="${casa}">Recreio Games</a><a class="lingua" lang="${en ? 'pt-BR' : 'en'}" href="/${ROTAS[id][en ? 0 : 1]}">${en ? 'Português' : 'English'}</a></header>
 <main>

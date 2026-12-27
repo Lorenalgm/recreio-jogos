@@ -592,10 +592,26 @@ function abrirJogo(j, sala) {
     t.textContent = $t`${j.nome} abre aqui`; x.textContent = $t('Este jogo ainda não foi ligado ao site. O chat continua funcionando com quem ficou no pátio.'); d.append(t, x); p.append(d);
   }
   mostrarPapo(); quadroJogo ? quadroJogo.focus() : $('volta').focus();
+  comecarMedida(j.id);
 }
+// Medição da partida: quantas pessoas de verdade se juntaram e quanto durou. Bot não conta.
+let partida = null;
+function comecarMedida(jogo) { partida = { jogo, desde: Date.now(), pessoas: 1, grupo: false }; contarUso('jogo-aberto', { jogo }); medirGente(); }
+function medirGente() {
+  if (!partida || !jogando) return;
+  const la = [...gente.values()].filter(p => p.j?.r === jogando.r); partida.pessoas = Math.max(partida.pessoas, la.length + 1);
+  if (!la.length || partida.grupo) return;
+  partida.grupo = true; if (la.every(p => p.j.t > jogando.t)) contarUso('jogo-em-grupo', { jogo: partida.jogo });   // só quem abriu primeiro avisa, pra contar uma vez por grupo
+}
+function acabarMedida() {
+  if (!partida) return; medirGente();
+  const { jogo, desde, pessoas } = partida; partida = null; contarUso('jogo-fechado', { jogo, minutos: Math.round((Date.now() - desde) / 60000), pessoas });
+}
+setInterval(medirGente, 2000);
+addEventListener('pagehide', acabarMedida);
 function fecharJogo() {
   if (!jogando) return;
-  jogando = null; quadroJogo = null; reuniao = false; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
+  acabarMedida(); jogando = null; quadroJogo = null; reuniao = false; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
   publicar({ j: null }); tela.focus();
 }
 addEventListener('message', e => {
@@ -609,7 +625,7 @@ addEventListener('message', e => {
     if (texto) dizer(String(texto).slice(0, 90));
     if (jogando && (Number.isInteger(lugar) || typeof venceu === 'boolean')) {
       const u = { i: novoId(), g: jogando.g, r: jogando.r, l: lugar || 0 }; if (typeof venceu === 'boolean') u.v = venceu;
-      registrar(Diario.resultado(u, eu.n, Date.now())); publicar({ u });
+      registrar(Diario.resultado(u, eu.n, Date.now())); publicar({ u }); contarUso('partida-terminada', { jogo: jogando.g });
     }
   }
 });
@@ -646,10 +662,11 @@ $('b-link').onclick = async () => {
   const link = modo === 'servidor' ? linkDaSala() : turma;         // na prévia do Claude só o código funciona
   let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
   if (!ok) return avisar($t`Copie e mande: ${link}`, 15);
+  contarUso('convite-copiado');
   $('b-link').textContent = $t('Copiado'); setTimeout(rotuloLink, 2000);
 };
 function rotuloLink() { $('b-link').textContent = modo === 'servidor' ? $t('Copiar link') : $t('Copiar código'); }
-$('b-mandar').onclick = () => navigator.share({ title: NOME, text: $t`Entra na minha sala do ${NOME}: ${turma}`, url: linkDaSala() }).catch(() => {});
+$('b-mandar').onclick = () => navigator.share({ title: NOME, text: $t`Entra na minha sala do ${NOME}: ${turma}`, url: linkDaSala() }).then(() => contarUso('convite-compartilhado')).catch(() => {});
 $('b-sair').onclick = () => { if (modo === 'servidor') location.href = location.pathname; else location.reload(); };
 const onde = p => p.j ? $t`jogando ${JOGOS.find(j => j.id === p.j.g).curto || JOGOS.find(j => j.id === p.j.g).nome}` : (z => z?.jogo ? $t`na roda: ${z.jogo.curto || z.jogo.nome}` : p.x > Q.x && p.x < Q.x + Q.w && p.y > Q.y && p.y < Q.y + Q.h ? $t('na quadra') : $t('no pátio'))(zonaDe(p));
 function atualizarGente() {
@@ -670,7 +687,7 @@ function abrirPainel(qual) {
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
-function abrirCafe() { if ($('painel').hidden || $('painel').dataset.qual !== 'cafe') abrirPainel('cafe'); }
+function abrirCafe() { if ($('painel').hidden || $('painel').dataset.qual !== 'cafe') { abrirPainel('cafe'); contarUso('cafe-aberto'); } }
 $('pix').value = window.CAFE.pix; $('cafe').querySelector('.quem').textContent = $t`No banco vai aparecer o nome ${window.CAFE.nome}.`;
 // em inglês, quem ajuda provavelmente não tem Pix
 if ($idioma === 'en') { $('cafe').querySelector('img').hidden = $('b-pix').hidden = $('pix').hidden = true; $('b-bmc').hidden = false; $('b-bmc').href = window.CAFE.link; $('cafe').querySelector('.quem').textContent = $t('Abre o Buy Me a Coffee em outra aba.'); }
@@ -678,6 +695,7 @@ $('pix').onfocus = () => $('pix').select();
 $('b-pix').onclick = async () => {
   const b = $('b-pix'); let ok = true;
   try { await navigator.clipboard.writeText(window.CAFE.pix); } catch { $('pix').focus(); $('pix').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } }
+  if (ok) contarUso('cafe-pix-copiado');
   b.textContent = ok ? $t('Copiado. Cole no app do banco') : $t('Copie o código aqui embaixo'); setTimeout(() => { b.textContent = $t('Copiar código Pix'); }, 4000);
 };
 function tirarBots() { bots.length = 0; publicar({ bt: null }); atualizarGente(); }
@@ -701,6 +719,8 @@ function montarLista() {
     li.append(c, h, p, b); $('lista').append(li);
   }
 }
+
+$('b-bmc').addEventListener('click', () => contarUso('cafe-link'));
 
 /* ---------- entrada ---------- */
 $('nome').value = eu.n;
@@ -729,19 +749,21 @@ for (const b of $('idioma').children) {
 }
 const criarSala = () => tentar(async () => {
   for (;;) { turma = sortearCodigo(); if (!(await publicar.entrar(turma)).length) break; }
-  entrarNoPatio(); if (modo !== 'sozinho') abrirPainel('gente');
+  entrarNoPatio('sala-criada'); if (modo !== 'sozinho') abrirPainel('gente');
 });
 const entrarComCodigo = () => {
   const c = limparCodigo($('codigo').value); $('codigo').value = c;
   if (!c) { if (lerNome()) { errar($t('Digite o código que te mandaram.')); $('codigo').focus(); } return; }
   tentar(async () => {
     turma = c; const la = await publicar.entrar(c);
-    if (la.some(p => p?.n) || vazia === c) return entrarNoPatio();
+    if (la.some(p => p?.n) || vazia === c) return entrarNoPatio('entrou-com-codigo');
     publicar.entrar(null); turma = null; vazia = c; $('b-codigo').textContent = $t('Entrar assim mesmo');
     errar($t`Não tem ninguém na sala ${c} agora. Confira o código.`);
   });
 };
-function entrarNoPatio() {
+function entrarNoPatio(como) {
+  let voltou = false; try { voltou = sessionStorage.recreioSala === turma; sessionStorage.recreioSala = turma; } catch {}
+  if (!voltou) contarUso(como);                               // recarregar a página não conta de novo
   try { localStorage.recreio = JSON.stringify({ n: eu.n, c: eu.c, h: eu.h }); } catch {}
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
   if (modo === 'servidor') try { history.replaceState(null, '', linkDaSala()); } catch {}   // recarregar volta pra mesma sala
@@ -759,7 +781,7 @@ function mostrarConvite() {
   p.textContent = !la.length ? $t('Você recebeu um convite.') : la.length === 1 ? $t`${la[0]} está te esperando.` : la.length < 4 ? $t`${la.slice(0, -1).join(', ')} e ${la.at(-1)} já estão lá.` : $t`${la[0]}, ${la[1]} e mais ${la.length - 2} já estão lá.`;
   b.textContent = $t`Entrar na sala ${turma}`;
 }
-$('entrada').onsubmit = e => { e.preventDefault(); if (!turma) criarSala(); else if (!ocupado && lerNome()) { errar(''); entrarNoPatio(); } };
+$('entrada').onsubmit = e => { e.preventDefault(); if (!turma) criarSala(); else if (!ocupado && lerNome()) { errar(''); entrarNoPatio('entrou-por-convite'); } };
 $('b-codigo').onclick = entrarComCodigo;
 $('codigo').oninput = () => { vazia = null; errar(''); $('b-codigo').textContent = $t('Entrar'); };
 $('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); entrarComCodigo(); } };
