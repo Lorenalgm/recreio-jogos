@@ -193,4 +193,18 @@ window.INGLES = {
   '{0} veio lutar': '{0} came to fight', 'Vida cheia e todas as armas': 'Full health and every weapon', '{0} entrou na arena': '{0} entered the arena', '{0} saiu da partida': '{0} left the game',
   'alguém carregando': 'someone loading', 'Conectando': 'Connecting', 'Começar com {0} pessoas': 'Start with {0} people', 'quem abriu a sala': 'the host', 'Esperando {0} começar': 'Waiting for {0} to start', 'Entrar na arena': 'Enter the arena', 'Com você: {0}': 'With you: {0}',
   'Só você por enquanto. Dá pra entrar com a partida rolando.': 'Just you for now. People can join mid-game.', 'A partida já está no fim. Volte pro pátio e espere a próxima.': 'This game is almost over. Go back to the yard and wait for the next one.', 'Voltar pro pátio': 'Back to the yard',
+  // Arena: grupos, carga, fontes e o céu ao anoitecer
+  '6 flechas e um presente': '6 arrows and a gift',
+  'A água do rio te fez mal. Beba nas fontes': 'River water made you sick. Drink at the fountains',
+  'Ache comida. As árvores cor-de-rosa dão fruta': 'Find food. The pink trees bear fruit',
+  'Beba numa fonte de água limpa': 'Drink from a clean fountain',
+  'Olhe pro céu: quem caiu hoje': 'Look up at the sky: who fell today',
+  'Olhe pro céu: quem caiu à noite': 'Look up at the sky: who fell at night',
+  'Tem comida aqui perto': 'There is food nearby',
+  'Você está com sede. Procure uma fonte': "You're thirsty. Look for a fountain",
+  'beber do rio (faz mal)': 'drink from the river (it makes you sick)',
+  'aljava cheia ({0} flechas)': 'quiver full ({0} arrows)',
+  'só cabem {0} bandagens': 'only {0} bandages fit',
+  'trocar {0} por {1}': 'swap {0} for {1}',
+  'você já tem {0}': 'you already have {0}',
 };
