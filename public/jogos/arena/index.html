@@ -8,269 +8,171 @@
     document.head.appendChild(Object.assign(document.createElement('script'), { src: '/_vercel/insights/script.js', defer: true }));
   }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Josefin+Sans:wght@400;600&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-  /* Layout: jogo em tela cheia; HUD nos cantos; abertura ancorada embaixo à esquerda sobre a arena viva */
+  /* Mesmas letras e cores do pátio do Recreio. Cartão branco = coisa pra ler; azul-escuro = apoio.
+     Amarelo é andar, vermelho é lutar, verde é se cuidar: vale na ajuda, nos botões e nas barras. */
+  @font-face { font-family: "Bagel Fat One"; src: url(../../fontes/bagel.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Onest; src: url(../../fontes/onest.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
-    --ink: #fff7ee;
-    --dim: rgba(255, 240, 225, .72);
-    --gold: #f2c76b;
-    --bloom: #ff7aa8;
-    --dusk: #1d1622;
-    --veil: rgba(26, 16, 28, .74);
-    --line: rgba(255, 236, 210, .26);
-    --vig: 20, 8, 14;
-    --f-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
-    --f-label: 'Josefin Sans', 'Futura', 'Century Gothic', sans-serif;
-    --f-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --acre: #e07a1f;
-    --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-    color-scheme: dark;
+    --tinta: #15233f; --giz: #fff; --suave: #e6eefb; --sol: #ffce2e; --luta: #ff6a4d; --cuida: #45c27a; --agua: #3fb4f0; --pao: #f09a45;
+    --noite: rgba(21,35,63,.72); --cinza: #55627c;
+    --titulo: "Bagel Fat One", Onest, sans-serif; --texto: Onest, system-ui, sans-serif;
+    --e: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
   }
+  * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--dusk); color: var(--ink); font-family: var(--f-body); }
-  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  input, textarea { -webkit-user-select: text; user-select: text; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #7d8fae; color: var(--giz); font: 500 15px/1.4 var(--texto); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
-  #vignette { position: fixed; inset: 0; pointer-events: none; opacity: .3;
-    background: radial-gradient(ellipse at center, transparent 48%, rgba(var(--vig), .85) 100%); }
-  #poison { position: fixed; inset: 0; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse at center, rgba(255,90,160,.05) 30%, rgba(255,60,140,.55) 100%); mix-blend-mode: screen; }
+  #vignette, #poison, #hurt { position: fixed; inset: 0; pointer-events: none; }
+  #vignette { opacity: .3; background: radial-gradient(ellipse at center, transparent 48%, rgba(20,8,14,.85) 100%); }
+  #poison { opacity: 0; background: radial-gradient(ellipse at center, rgba(255,90,160,.05) 30%, rgba(255,60,140,.55) 100%); mix-blend-mode: screen; }
+  #hurt { opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
+  h1, h2 { font-family: var(--titulo); font-weight: 400; line-height: 1; margin: 0; }
+  button { font: inherit; }
+  .go, .ghost { font: 700 17px var(--texto); min-height: 50px; padding: 0 26px; border: 0; border-radius: 14px; cursor: pointer; color: var(--tinta); background: var(--sol); }
+  .ghost { background: var(--giz); } .go:hover { background: #ffdc66; } .ghost:hover { background: var(--suave); } .go:disabled { opacity: .75; cursor: default; }
+  :is(button, a):focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; box-shadow: 0 0 0 5px var(--giz); }
+  kbd { display: inline-block; min-width: 1.7em; text-align: center; font: 700 12px/1 var(--texto); color: var(--tinta); background: var(--giz); border-radius: 5px; padding: 4px 6px; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.28); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--sol); transform-origin: left; }
 
-  .hud { position: fixed; pointer-events: none; font-family: var(--f-mono); text-shadow: 0 1px 10px rgba(0,0,0,.5); }
-  .hud-tl { top: calc(18px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); }
-  .hud-tr { top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(20px + env(safe-area-inset-right, 0px)); text-align: right; }
-  .clock, .big { font: 800 34px/1 var(--f-display); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-  .big small { font: 600 12px var(--f-label); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
-  .sub { font-size: 12px; color: var(--dim); letter-spacing: .06em; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .breath { left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px));
-    display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
-  .bar { width: min(220px, 40vw); height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; transition: background .3s; }
-  .bar i.low { background: #ff5c7a; }
-  .tip { left: 50%; transform: translateX(-50%); bottom: calc(60px + env(safe-area-inset-bottom, 0px)); font-family: var(--f-body);
-    font-size: 13px; color: var(--ink); transition: opacity 1.2s ease; white-space: nowrap; }
-  .count { left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(90px, 18vw, 220px);
-    line-height: 1; color: var(--ink); text-shadow: 0 4px 40px rgba(60,20,30,.5); font-variant-numeric: tabular-nums; text-align: center; }
-  .count small { display: block; font-family: var(--f-label); font-weight: 600; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); margin-top: 6px; }
+  /* ---- menu */
+  .screen { position: fixed; inset: 0; overflow-y: auto; }
+  #intro { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 18px; padding: calc(24px + var(--t)) calc(24px + var(--d)) calc(36px + var(--b)) calc(clamp(24px, 6vw, 84px) + var(--e)); background: linear-gradient(0deg, rgba(21,35,63,.72), rgba(21,35,63,.12) 62%, transparent); }
+  #intro h1 { font-size: clamp(50px, 9vw, 116px); line-height: .92; max-width: 6em; text-shadow: 0 4px 0 rgba(21,35,63,.35); }
+  #intro p { margin: 0; font-size: 18px; max-width: 40rem; text-shadow: 0 1px 6px rgba(21,35,63,.7); } #intro p b { font-weight: 700; } #espera:empty { display: none; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  #intro .pe { font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 20px; } .pe a, .pe button { color: var(--giz); background: none; border: 0; padding: 8px 0; font: 500 14px var(--texto); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  .screen { position: fixed; inset: 0; display: flex; align-items: flex-end;
-    padding: calc(32px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
-    background: linear-gradient(100deg, var(--veil) 0%, rgba(26,16,28,.4) 45%, transparent 72%); box-sizing: border-box; }
-  .panel { max-width: 35rem; display: flex; flex-direction: column; gap: 18px; margin-left: clamp(0px, 4vw, 64px); margin-bottom: clamp(0px, 4vh, 48px); }
-  .eyebrow { font: 600 12px var(--f-label); letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
-  h1 { font-family: var(--f-display); font-weight: 900; font-size: clamp(56px, 8.2vw, 124px); line-height: .84; margin: 0; letter-spacing: .005em; text-transform: uppercase; text-wrap: balance; }
-  h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px var(--gold); }
-  .lede { font-size: 16px; line-height: 1.6; color: var(--dim); margin: 0; max-width: 31rem; }
-  .lede b { color: var(--bloom); font-weight: 600; }
-  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 18px; font-size: 13px; color: var(--dim); margin: 4px 0 0; padding: 0; list-style: none; }
-  .keys li { display: flex; gap: 8px; align-items: center; }
-  kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 11px/1.2 var(--f-mono); color: var(--ink); border: 1px solid rgba(255,236,210,.38); border-bottom-width: 2px; border-radius: 5px; padding: 2px 5px; background: rgba(255,240,225,.09); text-shadow: none; }
-  kbd + kbd { margin-left: 3px; }
-  .go { align-self: flex-start; font: 700 15px var(--f-body); color: #2c1a0c; background: var(--gold); border: 0; border-radius: 999px;
-    padding: 14px 26px; cursor: pointer; letter-spacing: .02em; transition: transform .15s ease, background .2s; }
-  .go:hover { transform: translateY(-1px); background: #ffd88e; }
-  .go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .fine { font-size: 12px; color: var(--dim); margin: 0; opacity: .85; }
-  .touch-only { display: none; }
-  @media (pointer: coarse) { .touch-only { display: block; } .mouse-only { display: none; } }
+  /* ---- ajuda e pausa: a mesma folha */
+  #pause { display: grid; padding: calc(16px + var(--t)) calc(16px + var(--d)) calc(16px + var(--b)) calc(16px + var(--e)); background: rgba(21,35,63,.55); }
+  .folha { margin: auto; width: 100%; max-width: 980px; background: var(--giz); color: var(--tinta); border-radius: 22px; padding: 24px 28px 26px; }
+  .folha header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .folha h2 { font-size: 36px; margin-right: auto; }
+  .folha header button { min-height: 44px; font-size: 15px; padding: 0 18px; } #somBtn { background: var(--suave); }
+  .metas { list-style: none; margin: 18px 0 22px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .metas li { font: 600 14px/1.3 var(--texto); } .metas svg { display: block; width: 46px; height: 46px; margin-bottom: 6px; }
+  .controles { display: grid; grid-template-columns: auto 1fr; gap: 30px; align-items: center; background: var(--suave); border-radius: 16px; padding: 20px 22px; }
+  .teclas { display: grid; gap: 6px; } .teclas > div { display: flex; gap: 6px; }
+  .teclas > div:nth-child(2) { padding-left: 24px; } .teclas > div:nth-child(3) { padding-left: 38px; }
+  .tecla { width: 74px; height: 56px; border-radius: 9px; padding: 6px 8px; background: var(--giz); box-shadow: 0 3px 0 rgba(21,35,63,.2); font: 600 12px/1.1 var(--texto); display: flex; flex-direction: column; justify-content: space-between; }
+  .tecla b { font: 700 16px/1 var(--texto); } .tecla svg { width: 28px; height: 28px; margin: -14px 0 0 auto; }
+  .tecla.anda { background: var(--sol); } .tecla.luta { background: var(--luta); } .tecla.cuida { background: #7ddca4; } .tecla.larga { width: 154px; } .tecla.media { width: 100px; }
+  .rato { display: flex; gap: 18px; align-items: center; } .rato > svg { width: 92px; flex: none; }
+  .rato ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font: 500 14px/1.3 var(--texto); } .rato li::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--k); margin-right: 8px; }
+  .controles p { grid-column: 1 / -1; margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; } .controles p kbd { margin-right: 5px; }
+  .dedos { display: none; }
 
-  #touch .stick { position: fixed; left: calc(28px + env(safe-area-inset-left, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    width: 116px; height: 116px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,240,225,.05); pointer-events: none; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,210,150,.4); }
-  #jumpBtn { position: fixed; right: calc(28px + env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    width: 78px; height: 78px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,240,225,.08); color: var(--ink);
-    font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; }
-  .hud-tr canvas { display: block; width: 140px; height: 140px; margin: 10px 0 0 auto; }
-  .bars { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(4, auto); gap: 6px 12px; align-items: center;
-    font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
-  .bars .bar { width: min(130px, 20vw); } .bar i#sede { background: #6cc4ff; } .bar i#fome { background: #e59a5b; } .bar i.low { background: #ff4f6d !important; }
-  .bar i#hp { background: #6fdc8c; }
-  .bar i#hp.low { background: #ff4f6d; }
-  .weapon { left: 50%; transform: translateX(-50%); bottom: calc(68px + env(safe-area-inset-bottom, 0px)); font-size: 13px; white-space: nowrap; }
-  .tip { bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important; }
-  .prompt { left: 50%; top: 54%; transform: translateX(-50%); font-size: 13px; color: var(--gold); white-space: nowrap; }
-  .prompt[hidden] { display: none; }
-  .prompt { display: flex; align-items: center; gap: 9px; font: 600 15px var(--f-body); color: #fff; background: rgba(29,22,34,.78); border-radius: 10px; padding: 7px 14px 7px 8px; text-shadow: none; }
-  .prompt kbd { font: 700 14px var(--f-body); color: #2c1a0c; background: var(--gold); border: 0; border-radius: 6px; padding: 4px 9px; }
-  #ganhos { position: fixed; left: 50%; bottom: calc(178px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-  .ganho { display: flex; align-items: center; gap: 10px; font: 700 19px var(--f-body); color: #2c1a0c; background: #fff6e4; border-radius: 14px; padding: 6px 18px 6px 8px; box-shadow: 0 6px 22px rgba(20,10,24,.45); white-space: nowrap; animation: ganho 1.9s both; }
-  .ganho svg { width: 40px; height: 40px; }
+  /* ---- na partida */
+  .hud { position: fixed; pointer-events: none; }
+  .hud-tl { top: calc(16px + var(--t)); left: calc(18px + var(--e)); text-shadow: 0 1px 6px rgba(21,35,63,.7); }
+  .clock { font: 400 28px/1 var(--titulo); font-variant-numeric: tabular-nums; } .sub { font-weight: 600; font-size: 14px; margin-top: 3px; }
+  #sun.perto { color: var(--tinta); background: var(--sol); border-radius: 7px; padding: 2px 8px; text-shadow: none; }
+  #feed { left: calc(18px + var(--e)); top: 78px; font: 500 13px/1.6 var(--texto); max-width: min(300px, 40vw); text-shadow: 0 1px 4px rgba(21,35,63,.85); } #feed div:nth-child(n+2) { opacity: .75; } #feed .meu { font-weight: 700; color: var(--sol); }
+  .hud-tr { top: calc(16px + var(--t)); right: calc(18px + var(--d)); display: grid; justify-items: center; gap: 8px; }
+  .hud-tr canvas { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 0 3px var(--giz); }
+  .placar { display: flex; gap: 6px; } .placar span { font: 600 13px/1 var(--texto); background: var(--noite); border-radius: 8px; padding: 6px 9px; } .placar b { font-weight: 800; font-size: 15px; } .placar .meus { background: var(--luta); color: var(--tinta); }
+  #missao { left: 50%; top: calc(14px + var(--t)); transform: translateX(-50%); max-width: min(400px, 44vw); display: grid; grid-template-columns: 38px 1fr; column-gap: 11px; align-items: center; color: var(--tinta); background: var(--giz); border-radius: 14px; padding: 9px 16px 9px 11px; box-shadow: 0 4px 16px rgba(21,35,63,.25); font: 700 15px/1.25 var(--texto); }
+  #missao svg { width: 38px; height: 38px; grid-row: 1 / span 2; } #missao b { font-weight: 700; } #missao b:last-of-type:nth-last-child(1) { grid-row: 1 / span 2; } #missao span { font: 500 13px/1.3 var(--texto); color: var(--cinza); }
+  #missao u { grid-column: 1 / -1; display: block; height: 7px; margin-top: 7px; border-radius: 4px; background: var(--suave); overflow: hidden; } #missao u i { display: block; height: 100%; background: var(--cuida); transform-origin: 0 0; }
+  #missao.nova { animation: nova .5s; } @keyframes nova { 0% { transform: translateX(-50%) scale(.7); } 60% { transform: translateX(-50%) scale(1.07); } } @keyframes novaCel { 0% { transform: scale(.7); } 60% { transform: scale(1.07); } }
+  #aliado { right: calc(18px + var(--d)); top: calc(204px + var(--t)); width: 176px; display: grid; gap: 5px; font: 500 13px/1.3 var(--texto); background: #17643f; border-radius: 12px; padding: 9px 12px; }
+  #aliado b { font-weight: 700; font-size: 15px; } #aliado .bar i { background: #6ff0a4; } #aliado .bar i.low { background: #ff4f6d; } #aliado kbd { font-size: 11px; padding: 3px 5px; } #aliado u { display: block; height: 5px; border-radius: 3px; background: #ff4f6d; }
+  .bars { left: calc(18px + var(--e)); bottom: calc(18px + var(--b)); width: 250px; display: grid; grid-template-columns: repeat(3, 22px 1fr); gap: 9px 6px; align-items: center; background: var(--noite); border-radius: 14px; padding: 11px 13px; }
+  .bars svg { width: 22px; height: 22px; display: block; } .bars .bar:nth-child(2) { grid-column: 2 / -1; height: 14px; border-radius: 7px; } .bars .bar:nth-child(2) i { border-radius: 7px; }
+  .bar i#hp { background: var(--cuida); } .bar i#sede { background: var(--agua); } .bar i#fome { background: var(--pao); } .bar i.low { background: #ff4f6d !important; }
+  .slots { left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--b)); display: flex; gap: 6px; }
+  .slot { position: relative; display: flex; align-items: center; gap: 6px; min-width: 54px; height: 54px; padding: 7px; border-radius: 13px; background: var(--noite); font: 700 14px var(--texto); justify-content: center; }
+  .slot svg { width: 38px; height: 38px; flex: none; } .slot.off { display: none; } .slot.on { background: var(--giz); color: var(--tinta); padding-right: 14px; } .slot b { display: none; } .slot.on b { display: inline; }
+  .slot kbd { position: absolute; left: -4px; top: -7px; font-size: 11px; padding: 3px 5px; min-width: 18px; } .slot.on kbd { background: var(--sol); }
+  .slot small { position: absolute; right: 5px; bottom: 3px; font: 800 13px/1 var(--texto); color: var(--giz); text-shadow: 0 0 3px var(--tinta), 0 0 3px var(--tinta); } .slot.on small { position: static; color: var(--cinza); text-shadow: none; }
+  .slot.cantil { margin-left: 10px; } .slot.estado { background: var(--sol); color: var(--tinta); padding: 0 12px; }
+  .slot.novo { animation: novo .5s 3 alternate; background: var(--sol) !important; } @keyframes novo { to { transform: scale(1.12); } }
+  .cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--giz); box-shadow: 0 0 0 1.5px rgba(21,35,63,.5); }
+  #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 700 34px var(--texto); color: var(--sol); opacity: 0; pointer-events: none; }
+  .prompt { left: 50%; top: 56%; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; font: 600 15px/1.25 var(--texto); color: var(--tinta); background: var(--giz); border-radius: 12px; padding: 7px 15px 7px 7px; white-space: nowrap; }
+  .prompt kbd { flex: none; font-size: 15px; background: var(--sol); padding: 7px 10px; border-radius: 8px; }
+  .tip { left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--b)); font: 600 15px/1.3 var(--texto); background: var(--noite); border-radius: 10px; padding: 7px 14px; opacity: 0; transition: opacity .5s; white-space: nowrap; } .tip:empty { display: none; }
+  #ganhos { position: fixed; left: 50%; bottom: calc(136px + var(--b)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .ganho { display: flex; align-items: center; gap: 10px; font: 700 18px var(--texto); color: var(--tinta); background: var(--giz); border-radius: 14px; padding: 6px 18px 6px 8px; box-shadow: 0 6px 22px rgba(21,35,63,.35); white-space: nowrap; animation: ganho 1.9s both; } .ganho svg { width: 40px; height: 40px; }
   @keyframes ganho { 0% { opacity: 0; transform: translateY(-70px) scale(.5); } 12% { opacity: 1; transform: translateY(-70px) scale(1.18); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(90px) scale(.55); } }
-  .slot.novo { animation: novo .5s 3 alternate; background: var(--gold) !important; color: #2c1a0c !important; opacity: 1 !important; }
-  @keyframes novo { to { transform: scale(1.12); } }
-  @media (prefers-reduced-motion: reduce) { .ganho, .slot.novo { animation: none; } }
+  .count { left: 50%; top: 42%; transform: translate(-50%, -50%); font: 400 clamp(90px, 17vw, 190px)/1 var(--titulo); text-shadow: 0 5px 0 rgba(21,35,63,.45); text-align: center; } .count small { display: block; font: 600 17px var(--texto); text-shadow: 0 1px 6px rgba(21,35,63,.8); }
+  #banner { left: 50%; top: 19%; transform: translateX(-50%); text-align: center; width: min(90vw, 560px); text-shadow: 0 2px 10px rgba(21,35,63,.7); } #banner b { display: block; font: 400 clamp(34px, 5vw, 56px)/1.05 var(--titulo); } #banner span { font: 600 16px/1.35 var(--texto); }
+  #memorial { right: calc(18px + var(--d)); bottom: 24px; text-align: right; white-space: pre-line; font: 500 12px/1.5 var(--texto); max-height: 42vh; overflow: hidden; text-shadow: 0 1px 4px rgba(21,35,63,.85); } #memorial b { display: block; font: 400 21px var(--titulo); }
+  .marca { position: fixed; left: 0; top: 0; text-align: center; font: 700 13px var(--texto); text-shadow: 0 1px 4px rgba(21,35,63,.9); pointer-events: none; white-space: nowrap; } .marca i { display: block; width: 13px; height: 13px; margin: 0 auto 4px; border-radius: 3px; background: var(--m); transform: rotate(45deg); box-shadow: 0 0 0 2.5px var(--giz); }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; font: 700 12px/1.25 var(--texto); text-align: center; white-space: nowrap; padding: 3px 8px 5px; background: var(--noite); border-bottom: 3px solid; border-radius: 7px; } .tag b { display: block; } .tag span { font-weight: 500; font-size: 11px; opacity: .8; }
+  .tag i { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(255,255,255,.25); } .tag u { display: block; height: 100%; border-radius: 2px; background: #6fdc8c; } .tag.al { background: #17643f; border-color: #6ff0a4 !important; font-size: 13px; }
   #vira { position: fixed; top: 0; bottom: 0; width: 70px; opacity: 0; pointer-events: none; transition: opacity .15s; }
-  #vira.e { left: 0; opacity: 1; background: linear-gradient(90deg, rgba(255,216,107,.3), transparent); } #vira.d { right: 0; opacity: 1; background: linear-gradient(-90deg, rgba(255,216,107,.3), transparent); }
-  #missao b { display: block; font-weight: 700; } #missao span { display: block; font-size: 13px; font-weight: 500; }
-  #missao u { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(44,26,12,.22); overflow: hidden; } #missao u i { display: block; height: 100%; background: #2c1a0c; transform-origin: 0 0; }
-  #missao.nova { animation: nova .5s; } @keyframes nova { 0% { transform: translateX(-50%) scale(.7); } 60% { transform: translateX(-50%) scale(1.07); } }
-  .cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,247,238,.85); }
-  #missao { left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: min(420px, 46vw); text-align: center; font: 600 15px/1.35 var(--f-body); color: #2c1a0c; background: var(--gold); border-radius: 10px; padding: 8px 14px; text-shadow: none; }
-  .marca { position: fixed; left: 0; top: 0; text-align: center; font: 600 13px var(--f-body); color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
-  .marca i { display: block; width: 12px; height: 12px; margin: 0 auto 4px; background: var(--m); transform: rotate(45deg); box-shadow: 0 0 0 2px rgba(20,13,24,.6); }
-  #aliado { right: calc(20px + env(safe-area-inset-right, 0px)); top: calc(252px + env(safe-area-inset-top, 0px)); width: 172px; display: grid; gap: 5px; font: 500 12px/1.35 var(--f-body); background: rgba(18,52,34,.82); border-radius: 10px; padding: 9px 12px; color: #dff8e9; text-shadow: none; }
-  #aliado[hidden] { display: none; } #aliado b { font: 700 15px var(--f-body); color: #fff; } #aliado .bar { width: 100%; } #aliado i { background: #6ff0a4; } #aliado i.low { background: #ff4f6d; }
-  #aliado kbd { font: 700 11px var(--f-body); color: #123422; background: #6ff0a4; border: 0; border-radius: 4px; padding: 2px 6px; } #aliado u { display: block; height: 5px; border-radius: 3px; background: #ff4f6d; }
-  .tag.al { background: rgba(24,96,58,.9); border-color: #6ff0a4 !important; font-size: 13px; } .tag.al span { color: #c9f7db; }
-  #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 600 30px var(--f-mono); color: #ffd23f; opacity: 0; pointer-events: none; }
-  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
-  #feed { left: calc(20px + env(safe-area-inset-left, 0px)); top: 90px; font-size: 12px; line-height: 1.8; max-width: min(360px, 55vw); }
-  #banner { left: 50%; top: 19%; transform: translateX(-50%); text-align: center; width: min(90vw, 640px); }
-  #banner b { display: block; font: 900 clamp(40px, 7vw, 76px)/.95 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
-  #banner span { font-size: 13px; color: var(--ink); }
-  #memorial { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: 110px; text-align: right; white-space: pre-line; font-size: 11px; line-height: 1.5; max-height: 52vh; overflow: hidden; }
-  #memorial b { display: block; font: 800 24px var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--gold); }
-  .tag { position: fixed; left: 0; top: 0; pointer-events: none; font: 600 11px var(--f-body); text-align: center; white-space: nowrap; padding: 3px 8px 5px; background: rgba(29,22,34,.66); border-bottom: 2px solid; border-radius: 5px; }
-  .tag b { display: block; } .tag span { color: var(--dim); font-weight: 400; }
-  .tag i { display: block; height: 3px; margin-top: 3px; background: rgba(255,255,255,.2); } .tag u { display: block; height: 100%; background: #6fdc8c; }
-  #spec { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; font: 12px var(--f-mono); text-shadow: 0 1px 8px #000; }
-  #hud.dead :is(.bars, .weapon, .cross, .prompt, .tip, .keycard) { display: none; }
-  #end .row { display: flex; gap: 12px; flex-wrap: wrap; }
-  @media (max-height: 520px) {
-    .screen { overflow-y: auto; align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
-    .panel { gap: 8px; margin-bottom: 0; }
-    h1 { font-size: 48px; } h1 br { display: none; } h1 em { margin-left: .22em; }
-    .lede { font-size: 13px; line-height: 1.45; } .intro-main { gap: 10px; } .tribute q { display: none; } .rules { padding: 14px 16px; }
-    .count { font-size: 80px; } #banner { top: 8%; }
-  }
-  /* abertura: título e tributo à esquerda, regras e controles num painel de vidro à direita */
-  #intro { background: linear-gradient(90deg, rgba(18,11,22,.9) 0%, rgba(18,11,22,.62) 48%, rgba(18,11,22,.3) 100%); overflow-y: auto; }
-  .intro { width: 100%; max-width: 1260px; margin: auto; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
-  .intro-main { display: flex; flex-direction: column; gap: 22px; }
-  .tribute { display: grid; gap: 5px; padding: 4px 0 4px 18px; border-left: 3px solid var(--acre); }
-  .tribute .label, .rules h2, .ctl h3, .keycard h3 { font: 600 11px var(--f-label); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); margin: 0; }
-  .tribute strong { font: 800 clamp(30px, 3.4vw, 44px)/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
-  .tribute .district { font: 600 14px var(--f-body); color: var(--acre); }
-  .tribute q { font: italic 15px/1.5 var(--f-body); color: var(--dim); max-width: 30rem; margin-top: 4px; }
-  .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-  .ghost { font: 600 15px var(--f-body); color: var(--ink); background: transparent; border: 1px solid rgba(255,236,210,.45); border-radius: 999px; padding: 13px 22px; cursor: pointer; transition: background .2s; }
-  .ghost:hover { background: rgba(255,240,225,.1); }
-  .ghost:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .small { font-size: 13px; line-height: 1.5; color: var(--dim); margin: 0; }
-  .rules { background: rgba(20,13,24,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 18px; padding: 24px 26px; display: grid; gap: 16px; }
-  .rules h2 { color: var(--gold); }
-  .rules ol { list-style: none; counter-reset: r; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
-  .rules li { counter-increment: r; display: grid; grid-template-columns: 38px 1fr; column-gap: 8px; align-content: start; }
-  .rules li::before { content: counter(r, decimal-leading-zero); grid-row: span 2; font: 900 28px/1 var(--f-display); color: var(--gold); }
-  .rules li b { font: 700 15px/1.3 var(--f-body); }
-  .rules li span { font-size: 13px; line-height: 1.5; color: var(--dim); }
-  .rules hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
-  .ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .ctl dl, .keycard dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; font-size: 13px; }
-  .ctl dt, .keycard dt { white-space: nowrap; } .ctl dd, .keycard dd { margin: 0; color: var(--dim); }
-  #pause .panel { max-width: 46rem; }
-  @media (max-width: 960px) { .intro { grid-template-columns: 1fr; } .ctl { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .rules ol { grid-template-columns: 1fr; } }
+  #vira.e { left: 0; opacity: 1; background: linear-gradient(90deg, rgba(255,206,46,.35), transparent); } #vira.d { right: 0; opacity: 1; background: linear-gradient(-90deg, rgba(255,206,46,.35), transparent); }
+  #hud.dead :is(.bars, .weapon, .cross, .prompt, .tip) { display: none; }
+  #spec { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; font-weight: 600; } #specInfo { background: var(--noite); border-radius: 10px; padding: 7px 14px; white-space: nowrap; }
 
-  /* atalhos durante o jogo */
-  .keycard { left: calc(20px + env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); font-family: var(--f-body); background: rgba(20,13,24,.55); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
-  .keycard .kc-head { font: 600 12px var(--f-body); color: var(--dim); display: flex; gap: 8px; align-items: center; }
-  .keycard .ctl { display: none; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
-  .keycard.open .ctl { display: grid; }
-  .keycard dl { gap: 4px 10px; font-size: 12px; margin-top: 4px; }
-  .keycard h3 { font-size: 10px; }
-  .slots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font: 600 12px var(--f-body); }
-  .slot { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(20,13,24,.5); border: 1px solid transparent; }
-  .slot.on { border-color: var(--gold); color: var(--gold); }
-  .slot.off { opacity: .32; }
-  .slot small { font: 500 11px var(--f-mono); color: var(--dim); }
-  .slot.med { color: #6fdc8c; }
+  #testPanel { position: fixed; left: calc(18px + var(--e)); top: 190px; width: 226px; display: grid; gap: 4px; padding: 11px; border-radius: 14px; background: var(--noite); font-size: 13px; } #testPanel h3 { margin: 0; font: 700 14px var(--texto); cursor: pointer; } #testPanel p { margin: 0 0 4px; font-size: 12px; }
+  #testPanel button { display: flex; gap: 8px; align-items: center; text-align: left; font: 500 13px var(--texto); color: var(--giz); background: rgba(255,255,255,.1); border: 0; border-radius: 8px; padding: 6px 8px; cursor: pointer; } #testPanel button b { margin-left: auto; font-size: 11px; color: var(--sol); } #testPanel kbd { font-size: 11px; padding: 3px 5px; } #testPanel.fechado > :not(h3) { display: none; } #testPanel.fechado { width: auto; }
 
-  #keycard.open ~ #testPanel { display: none; }
+  /* ---- fim */
+  #end { display: grid; padding: calc(16px + var(--t)) 16px calc(16px + var(--b)); background: rgba(21,35,63,.55); }
+  .result { margin: auto; width: 100%; max-width: 520px; background: var(--giz); color: var(--tinta); border-radius: 22px; padding: 28px; display: grid; gap: 16px; text-align: center; }
+  .result h1 { font-size: clamp(38px, 9vw, 60px); } .result p { margin: 0; } #endText { font-size: 16px; }
+  .result dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--suave); border-radius: 14px; padding: 14px 6px; } .result dl div { display: flex; flex-direction: column-reverse; } .result dt { font-size: 13px; } .result dd { margin: 0; font: 400 30px/1.1 var(--titulo); }
+  .fans { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; } .fans i { height: 10px; border-radius: 5px; background: var(--suave); overflow: hidden; } .fans u { display: block; height: 100%; border-radius: 5px; background: #ff8fb1; }
+  .result .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .result .ghost { background: var(--suave); } .result .row button { font-size: 15px; min-height: 46px; padding: 0 18px; } #shareMsg:empty { display: none; }
 
-  /* modo teste */
-  #testPanel { position: fixed; left: calc(20px + env(safe-area-inset-left, 0px)); top: 230px; display: grid; gap: 6px; width: 230px; padding: 12px; border-radius: 12px; background: rgba(20,13,24,.72); border: 1px dashed #c28bff; font: 13px var(--f-body); }
-  #testPanel h3 { margin: 0 0 2px; font: 600 11px var(--f-label); letter-spacing: .3em; text-transform: uppercase; color: #c28bff; }
-  #testPanel p { margin: 0 0 4px; font-size: 12px; color: var(--dim); }
-  #testPanel button { display: flex; gap: 8px; align-items: center; text-align: left; font: 500 13px var(--f-body); color: var(--ink); background: rgba(255,240,225,.06); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
-  #testPanel button:hover { border-color: var(--line); }
-  #testPanel button b { margin-left: auto; font: 600 11px var(--f-mono); color: #c28bff; }
-  @media (pointer: coarse) { #testPanel { top: 120px; width: 200px; } }
-  #end { align-items: center; justify-content: center; overflow-y: auto; background: rgba(18,11,22,.66); }
-  .result { margin: auto; width: min(100%, 42rem); display: grid; gap: 14px; justify-items: center; text-align: center; }
-  .result h1 { font-size: clamp(46px, 8vw, 84px); } .result h1 br { display: none; } .result h1 em { margin-left: .2em; }
-  .score { width: 100%; box-sizing: border-box; background: rgba(20,13,24,.75); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 16px; padding: 18px 22px; display: grid; gap: 14px; }
-  .score .who { font: 600 11px var(--f-label); letter-spacing: .3em; text-transform: uppercase; color: var(--acre); }
-  .score .place { font: 900 76px/.9 var(--f-display); color: var(--gold); } .score .place small { font: 600 13px var(--f-label); letter-spacing: .24em; text-transform: uppercase; color: var(--dim); margin-left: 8px; }
-  .score dl { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border-block: 1px solid var(--line); padding: 12px 0; }
-  .score dl div { display: flex; flex-direction: column-reverse; gap: 2px; }
-  .score dt { font-size: 11px; color: var(--dim); } .score dd { margin: 0; font: 800 28px/1 var(--f-display); }
-  .score blockquote { margin: 0; font: italic 15px/1.5 var(--f-body); }
-  .score .fans { display: flex; align-items: center; gap: 10px; justify-content: center; font: 600 11px var(--f-label); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
-  .score .fans i { display: block; width: 140px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .score .fans u { display: block; height: 100%; background: var(--bloom); }
-  #end .row { justify-content: center; }
-  @media (max-width: 520px) { .score dl { grid-template-columns: 1fr 1fr; } }
-  @media (max-height: 640px) { .result { gap: 8px; } .result h1 { font-size: 40px; } .result .lede { display: none; } .score { padding: 10px 16px; gap: 8px; } .score .place { font-size: 46px; } .score dl { padding: 6px 0; } .score dd { font-size: 22px; } }
-  /* celular deitado: painel de teste vira uma faixa no topo e o resultado cabe na tela */
-  @media (max-height: 520px) {
-    #testPanel { top: 54px; left: 50%; transform: translateX(-50%); width: max-content; grid-auto-flow: column; gap: 4px; padding: 5px; }
-    #testPanel h3, #testPanel p, #testPanel kbd { display: none; }
-    #testPanel button { display: grid; gap: 0; justify-items: center; text-align: center; max-width: 76px; font-size: 10px; line-height: 1.2; padding: 4px 5px; }
-    #testPanel button b { margin: 0; font-size: 9px; }
-    #end { padding-top: 8px; padding-bottom: 8px; }
-    .result { gap: 6px; } .result h1, #scUntil, .score .who { display: none; }
-    .score { padding: 6px 14px; gap: 4px; } .score .place { font-size: 34px; } .score blockquote { font-size: 13px; }
-    .result .go, .result .ghost { padding: 8px 14px; font-size: 13px; }
-  }
-  /* Celular. Cada coisa tem o seu lugar: relógio e barras no canto de cima à esquerda, radar à direita,
-     direcional e botões embaixo. Em pé os botões fazem 3 fileiras; deitado, 2, pra não chegar no radar. */
-  #touch { --d: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); }
-  #touch .stick { left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(20px + var(--b)); width: 110px; height: 110px; }
-  #touch button { position: fixed; border-radius: 50%; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.6); box-sizing: border-box; padding: 0; touch-action: none; letter-spacing: 0; text-transform: none; font: 700 11px var(--f-body); background: rgba(29,22,34,.5); border: 1.5px solid rgba(255,236,210,.42); right: calc(var(--x) + var(--d)); bottom: calc(var(--y) + var(--b)); width: 52px; height: 52px; }
-  #touch button:active { background: var(--gold); color: #2c1a0c; }
-  #touch #jumpBtn { --x: 14px; --y: 20px; width: 72px; height: 72px; font-size: 14px; }
-  #touch #bHit { --x: 94px; --y: 20px; width: 60px; height: 60px; font-size: 13px; background: rgba(176,58,46,.62); }
-  #touch #bDodge { --x: 162px; --y: 20px; }
-  #touch #bUse { --x: 24px; --y: 102px; } #touch #bThrow { --x: 94px; --y: 90px; } #touch #bCrouch { --x: 162px; --y: 82px; }
-  #touch #bNext { --x: 24px; --y: 164px; } #touch #bHeal { --x: 94px; --y: 152px; } #touch #bAliado { --x: 162px; --y: 144px; }
+  /* ---- botões de toque. Em pé são 3 fileiras; deitado, 2, pra não chegar no radar */
+  #touch .stick { position: fixed; left: calc(14px + var(--e)); bottom: calc(20px + var(--b)); width: 110px; height: 110px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(21,35,63,.25); pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--sol); opacity: .9; }
+  #touch button { position: fixed; right: calc(var(--x) + var(--d)); bottom: calc(var(--y) + var(--b)); width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; color: var(--giz); background: var(--noite); font: 700 11.5px var(--texto); touch-action: none; }
+  #touch button:active { background: var(--giz) !important; color: var(--tinta); }
+  #touch #jumpBtn { --x: 14px; --y: 20px; width: 72px; height: 72px; font-size: 15px; color: var(--tinta); background: var(--sol); }
+  #touch #bHit { --x: 94px; --y: 20px; width: 60px; height: 60px; font-size: 14px; color: var(--tinta); background: var(--luta); }
+  #touch #bDodge { --x: 162px; --y: 20px; } #touch #bUse { --x: 24px; --y: 102px; } #touch #bThrow { --x: 94px; --y: 90px; } #touch #bCrouch { --x: 162px; --y: 82px; }
+  #touch #bNext { --x: 24px; --y: 164px; } #touch #bHeal { --x: 94px; --y: 152px; } #touch #bAliado { --x: 162px; --y: 144px; background: #17643f; }
+  #touch #bAjuda { right: auto; bottom: auto; left: calc(50% - 20px); top: calc(12px + var(--t)); width: 40px; height: 40px; font: 400 21px var(--titulo); }
+
   @media (pointer: coarse) {
-    .hud-tl { top: 10px; left: calc(12px + env(safe-area-inset-left, 0px)); } .hud-tr { top: 10px; right: calc(12px + env(safe-area-inset-right, 0px)); }
-    .clock, .big { font-size: 26px; } .sub { font-size: 11px; } .hud-tr canvas { width: 84px; height: 84px; margin-top: 6px; }
-    .bars { left: calc(12px + env(safe-area-inset-left, 0px)); top: 60px; bottom: auto; transform: none; grid-template-columns: auto 58px; gap: 3px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
-    .bars .bar { width: 58px; height: 5px; }
-    #missao { left: calc(12px + env(safe-area-inset-left, 0px)); top: 156px; transform: none; text-align: left; box-sizing: border-box; max-width: calc(100vw - 164px); font-size: 13px; padding: 6px 10px; }
-    #missao.nova { animation: novaCel .5s; } #missao span { font-size: 12px; }
-    #aliado { top: 156px; right: calc(12px + env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 128px; padding: 6px 9px; } #alTecla { display: none; }
-    #feed { left: calc(12px + env(safe-area-inset-left, 0px)); top: 262px; font-size: 10px; line-height: 1.5; max-width: 52vw; max-height: 60px; overflow: hidden; }
+    .clock { font-size: 22px; } .sub { font-size: 12px; } #sun { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hud-tl, .hud-tr { top: calc(10px + var(--t)); } .hud-tl { left: calc(12px + var(--e)); } .hud-tr { right: calc(14px + var(--d)); gap: 7px; }
+    .hud-tr canvas { width: 88px; height: 88px; } .placar { gap: 4px; } .placar span { font-size: 11px; padding: 5px 7px; } .placar b { font-size: 13px; }
+    .bars, #hud .bars { left: calc(12px + var(--e)); top: 58px; bottom: auto; width: 112px; grid-template-columns: 17px 1fr; gap: 5px 6px; padding: 8px 9px; border-radius: 11px; } .bars svg { width: 17px; height: 17px; } .bars .bar, .bars .bar:nth-child(2) { grid-column: 2; height: 7px; }
+    #missao { left: calc(12px + var(--e)); top: 168px; transform: none; max-width: calc(100vw - 166px); font-size: 13px; padding: 7px 12px 7px 8px; grid-template-columns: 30px 1fr; column-gap: 8px; } #missao svg { width: 30px; height: 30px; } #missao span { font-size: 12px; } #missao.nova { animation-name: novaCel; }
+    #aliado { top: 168px; right: calc(12px + var(--d)); width: 130px; padding: 7px 10px; font-size: 12px; } #alTecla { display: none; }
+    #feed { left: calc(12px + var(--e)); top: 262px; font-size: 11px; line-height: 1.45; max-width: 52vw; max-height: 48px; overflow: hidden; }
     #banner { top: 35%; } #memorial { display: none; }
-    .weapon { left: 12px; right: 12px; bottom: calc(226px + env(safe-area-inset-bottom, 0px)); transform: none; white-space: normal; }
-    .weapon .slot { pointer-events: auto; padding: 6px 11px; } .weapon .slot.off { display: none; }
-    .tip { bottom: calc(366px + env(safe-area-inset-bottom, 0px)) !important; width: calc(100vw - 32px); white-space: normal; text-align: center; }
-    #ganhos { bottom: calc(360px + env(safe-area-inset-bottom, 0px)); } .prompt { max-width: calc(100vw - 48px); box-sizing: border-box; white-space: normal; top: auto; bottom: calc(302px + env(safe-area-inset-bottom, 0px)); width: max-content; } .prompt kbd { flex: none; white-space: nowrap; }
-    #sun { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slots { left: 6px; right: 6px; bottom: calc(224px + var(--b)); transform: none; justify-content: center; flex-wrap: wrap; gap: 4px; } .slot, .slot.on { pointer-events: auto; min-width: 45px; height: 45px; padding: 5px; border-radius: 11px; } .slot svg { width: 32px; height: 32px; } .slot.on b { display: none; } .slot.on small { position: absolute; color: var(--giz); text-shadow: 0 0 3px var(--tinta), 0 0 3px var(--tinta); } .slot.cantil { margin-left: 0; } .slot.estado { font-size: 12px; padding: 0 8px; }
+    .prompt { top: auto; bottom: calc(284px + var(--b)); max-width: calc(100vw - 32px); width: max-content; white-space: normal; } .prompt kbd { font-size: 14px; }
+    .tip { bottom: calc(338px + var(--b)); max-width: calc(100vw - 32px); width: max-content; white-space: normal; text-align: center; font-size: 14px; } #ganhos { bottom: calc(336px + var(--b)); }
+    #testPanel { top: 316px; left: 12px; }
+    .teclado { display: none !important; } .dedos { display: block; } .controles { display: block; padding: 14px; }
+    .tela { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .tela div { position: relative; min-height: 124px; border-radius: 12px; padding: 12px; background: var(--sol); font: 500 13px/1.35 var(--texto); } .tela div + div { background: #b9d8ff; } .tela b { display: block; font: 700 17px/1.2 var(--texto); } .tela svg { position: absolute; right: 10px; bottom: 8px; width: 46px; height: 46px; }
+    .controles .dedos p { display: block; margin: 12px 0 0; }
   }
-  @media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-height: 620px) { #feed { display: none; } }
-  @keyframes novaCel { 0% { transform: scale(.7); } 60% { transform: scale(1.07); } }
+  @media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-height: 640px) { #feed { display: none; } }
   @media (pointer: coarse) and (min-aspect-ratio: 1/1) {
-    #touch .stick { bottom: calc(12px + var(--b)); }
-    #touch #jumpBtn { --y: 12px; } #touch #bHit { --y: 12px; } #touch #bDodge { --y: 12px; } #touch #bCrouch { --x: 220px; --y: 12px; }
-    #touch #bUse { --x: 24px; --y: 90px; } #touch #bThrow { --x: 94px; --y: 78px; } #touch #bHeal { --x: 162px; --y: 70px; } #touch #bNext { --x: 220px; --y: 70px; } #touch #bAliado { --x: 278px; --y: 12px; }
-    .hud-tr canvas { width: 74px; height: 74px; margin-top: 4px; }
-    #missao { left: calc(150px + env(safe-area-inset-left, 0px)); top: 10px; max-width: min(340px, calc(100vw - 410px)); }
-    #aliado { top: 10px; right: calc(112px + env(safe-area-inset-right, 0px)); }
-    #feed { left: calc(150px + env(safe-area-inset-left, 0px)); top: 104px; max-width: 30vw; max-height: 45px; }
-    #banner { top: 34%; } #banner b { font-size: 36px; }
-    .prompt { left: calc(50% - 102px); bottom: calc(106px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 480px); font-size: 13px; }
-    .weapon { left: calc(134px + env(safe-area-inset-left, 0px)); right: calc(338px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-    .weapon.slots { gap: 4px; } .weapon .slot { padding: 4px 9px; font-size: 11px; }
-    .tip { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; } #ganhos { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+    #touch .stick { bottom: calc(12px + var(--b)); } #touch :is(#jumpBtn, #bHit, #bDodge, #bCrouch, #bAliado) { --y: 12px; } #touch #bCrouch { --x: 220px; } #touch #bAliado { --x: 278px; }
+    #touch #bUse { --y: 90px; } #touch #bThrow { --y: 78px; } #touch #bHeal { --x: 162px; --y: 70px; } #touch #bNext { --x: 220px; --y: 70px; }
+    #touch #bAjuda { left: calc(138px + var(--e)); top: 10px; } #sun { max-width: 112px; }
+    .hud-tr canvas { width: 76px; height: 76px; }
+    #missao { left: calc(188px + var(--e)); top: 10px; max-width: min(300px, calc(100vw - 452px)); } #aliado { top: 10px; right: calc(118px + var(--d)); }
+    #feed { left: calc(188px + var(--e)); top: 96px; max-width: 30vw; max-height: 32px; } #banner { top: 36%; } #banner b { font-size: 32px; }
+    .slots { left: calc(130px + var(--e)); right: calc(336px + var(--d)); bottom: calc(12px + var(--b)); } .slot, .slot.on { min-width: 41px; height: 41px; }
+    .prompt { left: calc(50% - 103px); bottom: calc(106px + var(--b)); max-width: calc(100vw - 480px); font-size: 13px; } .tip { bottom: calc(158px + var(--b)); } #ganhos { bottom: calc(152px + var(--b)); }
+    #intro h1 { font-size: 46px; max-width: none; } #intro { gap: 10px; padding-bottom: 18px; } #intro p { font-size: 15px; }
+    .result { max-width: 640px; padding: 16px 20px; gap: 9px; } .result h1 { font-size: 32px; } .result dd { font-size: 24px; } .result dl { padding: 8px; } #testPanel { top: 130px; }
   }
-  .credit b { color: var(--ink); } .credit a { color: var(--gold); text-underline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) { .go, .tip { transition: none; } }
+  @media (max-width: 900px) { .controles { grid-template-columns: 1fr; gap: 20px; } .metas { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .folha { padding: 18px 16px; } .folha h2 { font-size: 30px; } .folha header button { padding: 0 14px; } .folha header:has(#somBtn:not([hidden])) h2 { flex: 1 0 100%; } .folha header:has(#somBtn:not([hidden])) button { flex: 1; } .metas { grid-template-columns: 1fr; gap: 9px; margin: 14px 0 16px; } .metas li { display: flex; align-items: center; gap: 12px; font-size: 15px; } .metas svg { width: 36px; height: 36px; margin: 0; flex: none; } .result { padding: 22px 18px; } .cta { width: 100%; } .cta button { flex: 1 1 auto; } }
+  @media (prefers-reduced-motion: reduce) { .ganho, .slot.novo, #missao.nova { animation: none; } .tip { transition: none; } }
 </style>
 
-<canvas id="c" aria-label="Jogo 3D: sobreviva contra 47 tributos num prado florido"></canvas>
+<canvas id="c" aria-label="A arena, em 3D"></canvas>
 <div id="poison"></div>
 <div id="vignette"></div>
 
 <div id="hurt"></div>
 <div id="hud" hidden>
-  <div class="hud hud-tl"><div class="clock" id="clock">05:41</div><div class="sub" id="sun">dia 1</div></div>
-  <div class="hud hud-tr"><div class="big" id="alive">48 <small>vivos</small></div><div class="sub" id="kills">0 abates</div><canvas id="radar" width="140" height="140"></canvas></div>
-  <div class="bars hud"><span>vida</span><div class="bar"><i id="hp"></i></div><span>água</span><div class="bar"><i id="sede"></i></div><span>fôlego</span><div class="bar"><i id="stam"></i></div><span>comida</span><div class="bar"><i id="fome"></i></div></div>
+  <div class="hud hud-tl"><div class="clock" id="clock">05:41</div><div class="sub" id="sun"></div></div>
+  <div class="hud hud-tr"><canvas id="radar" width="140" height="140" aria-hidden="true"></canvas><div class="placar"><span id="alive"><b>48</b> vivos</span><span id="kills" class="meus" hidden></span></div></div>
+  <div class="bars hud"><svg data-i="vida" aria-label="Vida"></svg><div class="bar"><i id="hp"></i></div><svg data-i="folego" aria-label="Fôlego"></svg><div class="bar"><i id="stam"></i></div><svg data-i="agua" aria-label="Água"></svg><div class="bar"><i id="sede"></i></div><svg data-i="pao" aria-label="Comida"></svg><div class="bar"><i id="fome"></i></div></div>
   <div class="hud" id="missao" role="status" hidden></div>
   <div class="hud" id="aliado" hidden><b id="alNome"></b><div class="bar"><i id="alHp"></i></div><span id="alOrdem"></span><span id="alTecla"></span></div>
   <div class="hud weapon slots" id="weapon"></div>
@@ -281,106 +183,91 @@
   <div id="vira" aria-hidden="true"></div>
   <div class="hud" id="feed"></div>
   <div class="hud" id="banner" hidden></div>
-  <div class="hud" id="memorial" hidden><b>Os caídos de hoje</b><span id="memorialList"></span></div>
+  <div class="hud" id="memorial" hidden><b>Quem caiu hoje</b><span id="memorialList"></span></div>
   <div class="hud tip" id="tip"></div>
   <div class="hud count" id="count" hidden></div>
   <div id="tags"></div>
-  <div class="hud keycard mouse-only" id="keycard"><div class="kc-head"><kbd>H</kbd><span id="kcLabel">esconder atalhos</span></div><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div></div>
   <div id="testPanel" hidden>
     <h3>Modo teste</h3>
-    <p id="tpInfo">fase: banho de sangue</p>
-    <button type="button" data-k="KeyT"><kbd>T</kbd> Pular para a próxima fase<b id="tpNext"></b></button>
+    <p id="tpInfo"></p>
+    <button type="button" data-k="KeyT"><kbd>T</kbd> Próxima fase<b id="tpNext"></b></button>
     <button type="button" data-k="KeyV"><kbd>V</kbd> Velocidade do tempo<b id="tpSpeed">1×</b></button>
     <button type="button" data-k="KeyG"><kbd>G</kbd> Invulnerável<b id="tpGod">sim</b></button>
-    <button type="button" data-k="KeyB"><kbd>B</kbd> Chamar um rival para lutar</button>
-    <button type="button" data-k="KeyJ"><kbd>J</kbd> Vida cheia e todas as armas</button>
-    <button type="button" data-k="KeyK"><kbd>K</kbd> Eliminar o rival mais próximo</button>
+    <button type="button" data-k="KeyB"><kbd>B</kbd> Chamar um rival</button>
+    <button type="button" data-k="KeyJ"><kbd>J</kbd> Vida e armas</button>
+    <button type="button" data-k="KeyK"><kbd>K</kbd> Tirar o rival mais perto</button>
   </div>
 </div>
 
 <div id="touch" hidden>
   <div class="stick" id="stick"><i id="knob"></i></div>
+  <button id="bAjuda" type="button" aria-label="Ajuda e pausa">?</button>
   <button id="jumpBtn" type="button">pular</button>
   <button class="act" id="bHit" type="button">golpe</button>
-  <button class="act" id="bThrow" type="button">atirar</button>
+  <button class="act" id="bThrow" type="button">lançar</button>
   <button class="act" id="bUse" type="button">pegar</button>
   <button class="act" id="bNext" type="button">arma</button>
   <button class="act" id="bHeal" type="button">curar</button>
   <button class="act" id="bAliado" type="button" hidden>aliado</button>
-  <button class="act" id="bDodge" type="button">esquiva</button>
+  <button class="act" id="bDodge" type="button">desvia</button>
   <button class="act" id="bCrouch" type="button">agachar</button>
 </div>
 
-<div id="spec" hidden><span id="specInfo"></span><button class="go" id="skipBtn" type="button">Ver quem vence agora</button></div>
+<div id="spec" hidden><span id="specInfo"></span><button class="go" id="skipBtn" type="button">Pular pro fim</button></div>
 
 <section class="screen" id="intro">
-  <div class="intro">
-    <div class="intro-main">
-      <div class="eyebrow">A Grande Prova · 48 entram, 1 sai</div>
-      <h1>Amanhecer<br><em>na Arena</em></h1>
-      <div class="tribute">
-        <span class="label">Seu tributo</span>
-        <strong>Raimundo Abacate</strong>
-        <span class="district">Distrito Acre (12)</span>
-        <q>Ninguém em Rio Branco apostou um centavo em você. Ótimo: ninguém vai estar te olhando.</q>
-      </div>
-      <div class="cta">
-        <button class="go" id="startBtn" type="button">Subir na plataforma</button>
-        <button class="ghost" id="testBtn" type="button">Modo teste</button>
-      </div>
-      <p class="small">Uma partida leva uns 10 minutos. O modo teste deixa você invulnerável e libera atalhos para pular direto para a noite, a tempestade e o duelo final. Use fones.</p>
-      <p class="small credit">Um jogo de <b>Lorena</b> · <a href="https://github.com/Lorenalgm/clareira-amanhecer" target="_blank" rel="noopener">código no GitHub</a></p>
-    </div>
-    <aside class="rules" aria-label="Regras e controles">
-      <h2>Como sobreviver</h2>
-      <ol>
-        <li><b>Espere o gongo</b><span>Dez segundos de pé na plataforma, cercado pelos outros 47 tributos.</span></li>
-        <li><b>Arme-se ou fuja</b><span>O Relicário, no centro, guarda facas, machados, lanças e arcos. Os mais fortes correm para lá.</span></li>
-        <li><b>A arena também mata</b><span>O pólen das flores vermelhas, a névoa rosa da noite e a tempestade que fecha a borda no fim.</span></li>
-        <li><b>Só um sai vivo</b><span>Siga as missões no alto da tela: cada pessoa recebe as suas, e elas rendem armas, presentes e aliados. Quando der sede, beba do cantil e encha de novo no rio. Lia, também do Acre, topa uma aliança se você chegar sem atacar.</span></li>
-      </ol>
-      <hr>
-      <h2>Controles</h2>
-      <div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div>
-      <p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p>
-    </aside>
+  <h1>Amanhecer na Arena</h1>
+  <p id="quem">Você é <b>Raimundo Abacate</b>, do Acre. Sobreviva aos outros 47.</p>
+  <p id="espera" role="status"></p>
+  <div class="cta">
+    <button class="go" id="startBtn" type="button">Jogar</button>
+    <button class="ghost" id="ajudaBtn" type="button">Como jogar</button>
   </div>
+  <div class="pe"><button id="testBtn" type="button">Modo teste</button><a href="https://github.com/Lorenalgm/clareira-amanhecer" target="_blank" rel="noopener">Feito por Lorena</a></div>
 </section>
 
-<section class="screen" id="pause" hidden>
-  <div class="panel">
-    <div class="eyebrow" id="pauseInfo">pausado</div>
-    <h1>Respire<em>.</em></h1>
-    <div class="rules"><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div><p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p></div>
-    <button class="go" id="resumeBtn" type="button">Voltar à arena</button>
+<section class="screen" id="pause" role="dialog" aria-labelledby="pauseTit" hidden>
+  <div class="folha">
+    <header><h2 id="pauseTit">Como jogar</h2><button class="ghost" id="somBtn" type="button">Desligar o som</button><button class="go" id="resumeBtn" type="button">Voltar</button></header>
+    <ul class="metas">
+      <li><svg data-i="machado"></svg>Pegue uma arma no centro da arena</li>
+      <li><svg data-i="tocha"></svg>Faça as missões e ganhe prêmios</li>
+      <li><svg data-i="agua"></svg>Beba no rio e procure comida</li>
+      <li><svg data-i="bandagem"></svg>Ajude um rival ferido e ele vira aliado</li>
+      <li><svg data-i="raio"></svg>Fuja da tempestade e da bruma rosa</li>
+    </ul>
+    <div class="controles">
+      <div class="teclado teclas">
+        <div><span class="tecla luta"><b>1</b><svg data-i="punhos"></svg></span><span class="tecla luta"><b>2</b><svg data-i="faca"></svg></span><span class="tecla luta"><b>3</b><svg data-i="machado"></svg></span><span class="tecla luta"><b>4</b><svg data-i="lanca"></svg></span><span class="tecla luta"><b>5</b><svg data-i="arco"></svg></span></div>
+        <div><span class="tecla anda"><b>Q</b>desviar</span><span class="tecla anda"><b>W</b>frente</span><span class="tecla cuida"><b>E</b>pegar</span><span class="tecla luta"><b>R</b>golpear</span></div>
+        <div><span class="tecla anda"><b>A</b>esquerda</span><span class="tecla anda"><b>S</b>trás</span><span class="tecla anda"><b>D</b>direita</span><span class="tecla cuida"><b>F</b>curar</span></div>
+        <div><span class="tecla anda media"><b>Shift</b>correr</span><span class="tecla cuida"><b>Z</b>aliado</span><span class="tecla luta"><b>X</b>lançar</span><span class="tecla anda"><b>C</b>agachar</span></div>
+        <div><span class="tecla anda larga"><b>Espaço</b>pular</span></div>
+      </div>
+      <div class="teclado rato">
+        <svg viewBox="0 0 92 140" aria-hidden="true"><rect x="4" y="4" width="84" height="132" rx="42" fill="#fff" stroke="#15233f" stroke-width="4"/><path d="M44 6C22 7 6 24 6 46v12h38z" fill="#ff6a4d"/><path d="M48 6c22 1 38 18 38 40v12H48z" fill="#3fb4f0"/><rect x="38" y="22" width="16" height="28" rx="8" fill="#ffce2e" stroke="#15233f" stroke-width="4"/><rect x="4" y="4" width="84" height="132" rx="42" fill="none" stroke="#15233f" stroke-width="4"/></svg>
+        <ul><li style="--k:#fff">Mexa pra olhar em volta, sem clicar</li><li style="--k:#ff6a4d">Clique pra golpear</li><li style="--k:#3fb4f0">Segure e solte pra lançar</li><li style="--k:#ffce2e">Gire pra trocar de arma</li></ul>
+      </div>
+      <p class="teclado"><span><kbd>H</kbd>abre esta ajuda</span><span><kbd>M</kbd>som</span><span><kbd>←</kbd><kbd>→</kbd>olhar sem mouse</span></p>
+      <div class="dedos"><div class="tela"><div><b>Andar</b>Empurre até o fim pra correr<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#15233f" stroke-width="3"/><circle cx="31" cy="17" r="10" fill="#15233f"/></svg></div><div><b>Olhar</b>Arraste o dedo deste lado<svg viewBox="0 0 48 48" fill="none" stroke="#15233f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 24h36M13 16l-8 8 8 8M35 16l8 8-8 8"/></svg></div></div><p>Toque numa arma pra trocar, no cantil pra beber e na bandagem pra se curar.</p></div>
+    </div>
   </div>
 </section>
 
 <section class="screen" id="end" hidden>
   <div class="result">
-    <div class="eyebrow" id="endEyebrow"></div>
     <h1 id="endTitle"></h1>
-    <p class="lede" id="endText"></p>
-    <div class="score">
-      <div class="who" id="scWho"></div>
-      <div class="place"><span id="scPlace"></span><small>de 48</small></div>
-      <dl>
-        <div><dt>ainda restavam</dt><dd id="scLeft"></dd></div>
-        <div><dt>sobreviveu</dt><dd id="scTime"></dd></div>
-        <div><dt>abates</dt><dd id="scKills"></dd></div>
-        <div><dt>pontos</dt><dd id="scPoints"></dd></div>
-      </dl>
-      <div class="small" id="scUntil"></div>
-      <blockquote id="scVerdict"></blockquote>
-      <div class="fans"><span>torcida</span><i><u id="scFans"></u></i><span id="scFansN"></span></div>
-    </div>
+    <p id="endText"></p>
+    <dl><div><dt>de jogo</dt><dd id="scTime"></dd></div><div><dt id="scKillsT">abates</dt><dd id="scKills"></dd></div><div><dt>pontos</dt><dd id="scPoints"></dd></div></dl>
+    <div class="fans"><span>Torcida</span><i><u id="scFans"></u></i><span id="scFansN"></span></div>
+    <p id="scVerdict"></p>
     <div class="row">
       <button class="go" id="againBtn" type="button">Jogar de novo</button>
-      <button class="ghost" id="watchBtn" type="button">Assistir até o fim</button>
+      <button class="ghost" id="watchBtn" type="button">Assistir o resto</button>
       <button class="ghost" id="shareBtn" type="button">Compartilhar</button>
       <button class="ghost" id="saveBtn" type="button">Salvar imagem</button>
     </div>
-    <p class="small" id="shareMsg" role="status"></p>
+    <p id="shareMsg" role="status"></p>
   </div>
 </section>
 
@@ -1604,7 +1491,7 @@ function updatePlayer(dt) {
   let inPoison = false;
   for (const p of poison) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r * 1.25) { inPoison = true; break; }
   P.poison = THREE.MathUtils.clamp(P.poison + (inPoison ? .7 : -.35) * dt, 0, 1);
-  if (inPoison && poisonWarned <= 0) { showTip('Pólen venenoso! Saia das flores vermelhas'); poisonWarned = 6; audio.cough(); }
+  if (inPoison && poisonWarned <= 0) { showTip('Flor venenosa! Saia das vermelhas'); poisonWarned = 6; audio.cough(); }
   poisonWarned -= dt;
 
   if (running) { P.stamina -= .07 * dt; regenDelay = .9; }
@@ -1803,7 +1690,7 @@ const audio = (() => {
   function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .05); }
   return { init, update, step, breath, cough, tick, gong, zap, bell, swing, hit, hurt, bow, pick, gole, vitoria, rosna, uivo, thunder, anthem, setMuted, get muted() { return muted; } };
 })();
-function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? 'Som desligado · M liga de novo' : 'Som ligado'); }
+function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? 'Som desligado' : 'Som ligado'); }
 
 // ---------------------------------------------------------------- UI
 const $ = (id) => document.getElementById(id);
@@ -1819,7 +1706,7 @@ function begin() {
   if (isTouch) $('touch').hidden = false;
   audio.init();
   if (!MULTI || navigator.userActivation?.isActive) lock();
-  if (MULTI && !isTouch) showTip('Mova o mouse, ou o dedo no mousepad, para olhar', 6);
+  if (MULTI && !isTouch) showTip('Mexa o mouse pra olhar em volta', 6);
   countdown = 10; lastTick = 11; G.on = true;
   if (TEST) startTest();
   countEl.hidden = false;
@@ -1829,26 +1716,31 @@ function updateCountdown(dt) {
   if (countdown <= 0) return;
   countdown -= dt;
   const n = Math.ceil(countdown);
-  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch || MULTI ? '47 tributos à sua volta' : '47 tributos à sua volta · Enter adianta'}</small>`; }
+  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch || MULTI ? 'Prepare-se' : 'Enter começa logo'}</small>`; }
   if (countdown <= 0) {
     countdown = 0; audio.gong();
-    countEl.innerHTML = 'Corra<small>a prova começou</small>';
+    countEl.textContent = 'Corra!';
     setTimeout(() => { countEl.hidden = true; }, 1600);
-    showTip(isTouch ? 'Empurre o controle até o fim para correr' : 'Aperte H para esconder ou mostrar os atalhos', 6);
+    showTip(isTouch ? 'Empurre o direcional até o fim pra correr' : 'H mostra os controles', 6);
   }
 }
+function abrirAjuda(titulo, botao) { $('pauseTit').textContent = titulo; $('resumeBtn').textContent = botao; $('somBtn').textContent = audio.muted ? 'Ligar o som' : 'Desligar o som'; $('somBtn').hidden = !started; pauseEl.hidden = false; pauseEl.scrollTop = 0; $('resumeBtn').focus({ preventScroll: true }); }
 function setPaused(p) {
   paused = p; pauseEl.hidden = !p;
-  if (p) { keys.clear(); PL.aim = false; $('pauseInfo').textContent = `${MULTI ? 'a arena não para' : 'pausado'} · ${fmtTime(gameMin)} · ${aliveTotal()} vivos · ${G.kills} abates`; }
+  if (p) { keys.clear(); PL.aim = false; abrirAjuda(MULTI ? 'Como jogar' : 'Pausa', MULTI ? 'Voltar pro jogo' : 'Continuar'); }
 }
 $('startBtn').addEventListener('click', () => cliqueComecar());
-$('resumeBtn').addEventListener('click', () => { setPaused(false); lock(); });
+$('ajudaBtn').addEventListener('click', () => abrirAjuda('Como jogar', 'Voltar'));
+$('somBtn').addEventListener('click', () => { toggleMute(); $('somBtn').textContent = audio.muted ? 'Ligar o som' : 'Desligar o som'; });
+$('resumeBtn').addEventListener('click', () => { if (!started) { pauseEl.hidden = true; return $('ajudaBtn').focus(); } setPaused(false); if (!isTouch) lock(); });
 
 let hudAcc = 0;
 function updateHUD(dt, el) {
   hudAcc += dt; if (hudAcc < .1) return; hudAcc = 0;
   elClock.textContent = fmtTime(gameMin);
-  elSun.textContent = `dia ${Math.floor(gameMin / 1440) + 1} · ${el > 8 ? 'dia' : el > -2 ? (gameMin % 1440 < 720 ? 'amanhecer' : 'entardecer') : 'noite'}${G.stormR < LIMIT ? ` · tempestade a ${Math.max(0, Math.round(G.stormR - Math.hypot(P.pos.x, P.pos.z)))} m` : ''}`;
+  const tempestade = G.stormR < LIMIT ? Math.round(G.stormR - Math.hypot(P.pos.x, P.pos.z)) : 999, manha = gameMin % 1440 < 720;
+  elSun.textContent = tempestade < 120 ? `Tempestade a ${Math.max(0, tempestade)} m` : el > 8 ? (manha ? 'Manhã' : 'Tarde') : el > -2 ? (manha ? 'Amanhecendo' : 'Anoitecendo') : 'Noite';
+  elSun.classList.toggle('perto', tempestade < 120);
   elStam.style.transform = `scaleX(${P.stamina.toFixed(3)})`;
   elStam.classList.toggle('low', P.exhausted || P.poison > .3);
   if (tipTimer > 0) { tipTimer -= .1; if (tipTimer <= 0) tip.style.opacity = 0; }
@@ -1878,7 +1770,6 @@ const VILLAGES = [
   ['Bahia', '#e0c21c'], ['Pernambuco', '#d8d5cc'], ['Ceará', '#3f7fd1'], ['Pará', '#b5653a'],
   ['Amazonas', '#8a62c9'], ['Goiás', '#d4588c'], ['Amapá', '#2f7a46'], ['Acre', '#e07a1f'],
 ];
-const districtName = (v) => `Distrito ${VILLAGES[v][0]} (${v + 1})`;
 const NAMES = ['Aurélio', 'Brisa', 'Caíque', 'Dalva', 'Otto', 'Mirela', 'Jonas', 'Petra', 'Ícaro', 'Lorna', 'Bento', 'Sabine',
   'Tadeu', 'Noemi', 'Ravi', 'Celina', 'Davi', 'Iolanda', 'Murilo', 'Teca', 'Anselmo', 'Rosa', 'Kauê', 'Yara',
   'Gael', 'Marina', 'Osvaldo', 'Lis', 'Cauã', 'Zilá', 'Heitor', 'Flora', 'Enzo', 'Irene', 'Raul', 'Nara',
@@ -2142,7 +2033,7 @@ function descerPresente(x, z, meu, alt = 34) {
   const balloon = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3fd0c9, emissive: 0x1a6a66, roughness: .4 }));
   balloon.position.y = 2.6; g.add(crate, balloon); g.position.set(x, height(x, z) + alt, z); scene.add(g);
   gifts.push({ g, x, z, supr: alt > 34 }); if (alt > 34) g.scale.setScalar(1.8);
-  if (meu) { G.gifts++; showTip('A plateia gostou de você: um presente está descendo', 6); }
+  if (meu) { G.gifts++; showTip('Presente da plateia caindo perto de você', 6); }
 }
 
 // ---------------------------------------------------------------- arma na mão (visão em 1ª pessoa)
@@ -2172,9 +2063,9 @@ const feedEl = $('feed'), aliveEl = $('alive'), killsEl = $('kills'), hpEl = $('
 const radar = $('radar').getContext('2d');
 const aliveNPCs = () => tributes.reduce((s, n) => s + (n.alive ? 1 : 0), 0);
 const aliveTotal = () => aliveNPCs() + (PL.alive ? 1 : 0);
-function announce(text) {
-  const d = document.createElement('div'); d.textContent = text; feedEl.prepend(d);
-  while (feedEl.children.length > 5) feedEl.lastChild.remove();
+function announce(text, meu) {
+  const d = document.createElement('div'); d.textContent = text; if (meu) d.className = 'meu'; feedEl.prepend(d);
+  while (feedEl.children.length > 4) feedEl.lastChild.remove();
   setTimeout(() => d.remove(), 9000);
 }
 function banner(title, sub, ms = 4500) {
@@ -2201,7 +2092,7 @@ function updateTags() {
     const el = tags[used++]; el.hidden = false; n.etiqueta = performance.now() + 250;
     el.style.transform = `translate(-50%, -100%) translate(${(vA.x * .5 + .5) * innerWidth}px, ${(-vA.y * .5 + .5) * innerHeight}px)`;
     el.children[0].textContent = n.fala && performance.now() < n.falaAte ? n.fala : n.name; el.className = n.ally === PL ? 'tag al' : 'tag';
-    el.children[1].textContent = n.ally === PL ? 'sua aliança' : districtName(n.village);
+    el.children[1].textContent = n.ally === PL ? 'seu aliado' : VILLAGES[n.village][0];
     el.children[2].firstChild.style.width = `${Math.max(0, n.hp)}%`;
     el.style.borderColor = VILLAGES[n.village][1];
   }
@@ -2211,7 +2102,7 @@ function drawRadar() {
   const S = 140, c = S / 2, range = 140, k = c / range, co = Math.cos(P.yaw), si = Math.sin(P.yaw);
   const map = (x, z) => { const dx = x - P.pos.x, dz = z - P.pos.z; return [c + (dx * co - dz * si) * k, c + (dx * si + dz * co) * k]; };
   radar.clearRect(0, 0, S, S);
-  radar.save(); radar.beginPath(); radar.arc(c, c, c - 1, 0, 7); radar.fillStyle = 'rgba(29,22,34,.55)'; radar.fill(); radar.clip();
+  radar.save(); radar.beginPath(); radar.arc(c, c, c - 1, 0, 7); radar.fillStyle = 'rgba(21,35,63,.7)'; radar.fill(); radar.clip();
   if (G.stormR < LIMIT) { const [x, y] = map(0, 0); radar.beginPath(); radar.arc(x, y, G.stormR * k, 0, 7); radar.strokeStyle = '#c28bff'; radar.lineWidth = 2; radar.stroke(); }
   const dot = (x, z, col, r) => { const [a, b] = map(x, z); radar.beginPath(); radar.arc(a, b, r, 0, 7); radar.fillStyle = col; radar.fill(); };
   for (const n of tributes) if (n.alive && (n.ally === PL || G.revela > 0 || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.pessoa ? '#f2c76b' : n.ally === PL ? '#7ee8a8' : '#ff6b7a', 3);
@@ -2272,8 +2163,7 @@ function kill(n, by, how) {
   G.fallen.push(n);
   const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
   audio.bell(d);
-  const who = by ? (by.isPlayer ? 'por você' : `por ${by.name}`) : (how || 'pela arena');
-  announce(`${n.name} (${VILLAGES[n.village][0]}) caiu ${who} · restam ${aliveTotal()}`);
+  announce(by ? (by.isPlayer ? `Você derrubou ${n.name}` : `${by.name} derrubou ${n.name}`) : `${n.name} caiu${how ? ' ' + how : ''}`, by?.isPlayer);
   if (by && by.isPlayer) { G.kills++; G.show += .34; } else if (by?.pessoa) by.show = (by.show || 0) + .34;
   if (n.ally) { if (n.ally === PL) showTip(`${n.name} lutava com você e caiu`, 5); n.ally = false; }
   if (n.pessoa) soltarAliados(n);
@@ -2285,9 +2175,8 @@ function checkEnd() {
   if (PL.alive && npcs === 0) { G.winner = PL; finish(); }
   else if (!PL.alive && npcs <= 1) { G.winner = tributes.find((n) => n.alive) || null; finish(); }
 }
-const clockStats = () => `${Math.floor(G.T / 60)} min ${String(Math.floor(G.T % 60)).padStart(2, '0')} s de arena · ${fmtKm(P.dist)} km · ${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
-function showEnd(eyebrow, title, text, watch) {
-  $('endEyebrow').textContent = eyebrow; $('endTitle').innerHTML = title; $('endText').textContent = text;
+function showEnd(title, text, watch) {
+  $('endTitle').textContent = title; $('endText').textContent = text;
   $('watchBtn').hidden = !watch; fillScore(); hud.classList.add('dead'); hud.hidden = true; $('testPanel').hidden = true; $('end').hidden = false; $('touch').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -2299,63 +2188,53 @@ function takeResult(won) {
   const points = (48 - place) * 100 + kills * 250 + Math.floor(G.M) * 2 + M.total * 120 + (won ? 3000 : 0);
   const day = Math.floor(gameMin / 1440) + 1;
   G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.T / 60)}:${String(Math.floor(G.T % 60)).padStart(2, '0')}`,
-    until: `Aguentou até o dia ${day}, às ${fmtTime(gameMin)}, na fase “${stageAt(G.M).toLowerCase()}”, e andou ${fmtKm(P.dist)} km.`, verdict: verdictFor(won, place, kills), test: TEST };
+    verdict: verdictFor(won, place, kills), test: TEST };
   avisar({ tipo: 'recreio:resultado', lugar: place, texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` });
 }
 function verdictFor(won, place, kills) {
-  if (won) return kills === 0 ? 'A plateia não sabe se aplaude ou se pede o dinheiro de volta: você venceu sem encostar em ninguém.'
-    : kills >= 5 ? `Capa de revista em todo o país. Já tem gente tatuando ${MULTI ? 'o seu nome' : 'um abacate'}.` : `Ninguém viu você chegando. Agora juram que sempre torceram pelo ${VILLAGES[PL.village][0]}.`;
-  if (kills >= 5) return 'A plateia queria mais. As apostas em você quebraram três casas quando você caiu.';
-  if (place <= 5) return kills ? 'Caiu perto demais da glória. Tem gente pedindo revanche no horário nobre.' : 'Passou quase tudo escondido no mato. A plateia te acha um gênio ou um preguiçoso, ainda não decidiu.';
-  if (kills >= 2) return 'Deu um bom espetáculo. Seu nome ficou nos assuntos do dia.';
-  if (place <= 20) return 'A plateia começou a decorar o seu nome bem na hora de esquecer.';
-  if (place <= 40) return 'Os comentaristas falaram de você por onze segundos. Onze.';
-  return `A plateia piscou e perdeu. Alguém perguntou: “que ${MULTI ? HERO : 'abacate'}?”`;
+  if (won) return kills === 0 ? 'Venceu sem encostar em ninguém. A plateia não entendeu nada.' : kills >= 5 ? `Já tem gente tatuando ${MULTI ? 'o seu nome' : 'um abacate'}.` : 'Agora todo mundo diz que apostou em você.';
+  if (kills >= 5) return 'A plateia queria ver mais.';
+  if (place <= 5) return kills ? 'Faltou pouco. Já pediram revanche.' : 'Quase venceu escondido no mato.';
+  if (kills >= 2) return 'Deu trabalho pros rivais.';
+  if (place <= 20) return 'A plateia já estava decorando o seu nome.';
+  if (place <= 40) return 'Você apareceu onze segundos na transmissão.';
+  return `“Quem é ${MULTI ? HERO : 'esse abacate'}?”, perguntou a plateia.`;
 }
 const REPO = 'github.com/Lorenalgm/clareira-amanhecer';
 const resultText = () => { const r = G.result; return [
   `🥑 Amanhecer na Arena${r.test ? ' (modo teste)' : ''}`,
-  `${HERO}, ${districtName(PL.village)}`,
-  r.won ? '🏆 VENCI! Último de pé entre 48.' : `Caí em ${r.place}º de 48 (ainda restavam ${r.left}).`,
-  `Sobrevivi ${r.time} · ${r.kills} ${r.kills === 1 ? 'abate' : 'abates'} · ${r.points} pontos · torcida ${r.fans}%`,
-  `A plateia: ${r.verdict}`,
-  `Um jogo de Lorena: ${REPO}`].join('\n'); };
+  r.won ? '🏆 Venci os outros 47!' : `Fiquei em ${r.place}º de 48.`,
+  `${r.time} de jogo, ${r.kills} ${r.kills === 1 ? 'abate' : 'abates'}, ${r.points} pontos`,
+  r.verdict,
+  REPO].join('\n'); };
 function fillScore() {
   const r = G.result;
-  $('scWho').textContent = `${HERO} · ${districtName(PL.village)}${r.test ? ' · modo teste' : ''}`;
-  $('scPlace').textContent = `${r.place}º`; $('scLeft').textContent = r.left; $('scTime').textContent = r.time;
-  $('scKills').textContent = r.kills; $('scPoints').textContent = r.points.toLocaleString('pt-BR');
-  $('scUntil').textContent = r.until; $('scVerdict').textContent = r.verdict;
+  $('scTime').textContent = r.time;
+  $('scKills').textContent = r.kills; $('scKillsT').textContent = r.kills === 1 ? 'abate' : 'abates'; $('scPoints').textContent = r.points.toLocaleString('pt-BR');
+  $('scVerdict').textContent = r.verdict;
   $('scFans').style.width = `${r.fans}%`; $('scFansN').textContent = `${r.fans}%`; $('shareMsg').textContent = '';
 }
 // cartão em imagem (formato vertical, bom para story)
 function scoreImage() {
   const r = G.result, W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#3a2144'); bg.addColorStop(.6, '#1d1622'); bg.addColorStop(1, '#14301c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#f2c76b'; g.lineWidth = 6; g.strokeRect(40, 40, W - 80, H - 80); g.textAlign = 'center';
-  const text = (t, y, size, color, family = 'Big Shoulders Display', weight = 900) => { g.fillStyle = color; g.font = `${weight} ${size}px "${family}", sans-serif`; g.fillText(t, W / 2, y, W - 140); };
-  const wrap = (t, y, size) => { g.font = `italic 400 ${size}px Figtree, sans-serif`; let line = ''; for (const w of t.split(' ')) { if (g.measureText(`${line} ${w}`).width > W - 200 && line) { text2(line, y, size); line = w; y += size * 1.4; } else line = line ? `${line} ${w}` : w; } text2(line, y, size); };
-  const text2 = (t, y, size) => { g.fillStyle = '#fff7ee'; g.font = `italic 400 ${size}px Figtree, sans-serif`; g.fillText(t, W / 2, y); };
-  text('AMANHECER NA ARENA', 160, 84, '#fff7ee');
-  text(`${HERO}  ·  ${districtName(PL.village)}`.toUpperCase(), 225, 34, '#e07a1f', 'Josefin Sans', 600);
-  text(r.won ? '1º' : `${r.place}º`, 540, 320, '#f2c76b');
-  text(r.won ? 'VENCEDOR ENTRE 48' : `DE 48 · AINDA RESTAVAM ${r.left}`, 615, 40, '#fff7ee', 'Josefin Sans', 600);
-  [[r.time, 'sobreviveu'], [String(r.kills), 'abates'], [r.points.toLocaleString('pt-BR'), 'pontos']].forEach(([v, l], i) => {
-    const x = 220 + i * 320; g.fillStyle = '#fff7ee'; g.font = '800 80px "Big Shoulders Display", sans-serif'; g.fillText(v, x, 770, 290); g.fillStyle = '#b9aab4'; g.font = '400 30px Figtree, sans-serif'; g.fillText(l, x, 815);
+  bg.addColorStop(0, '#2e78d2'); bg.addColorStop(.62, '#ff9f7a'); bg.addColorStop(1, '#ffce2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.textAlign = 'center';
+  const text = (t, y, size, color, titulo) => { g.fillStyle = color; g.font = titulo ? `400 ${size}px "Bagel Fat One", sans-serif` : `600 ${size}px Onest, sans-serif`; g.fillText(t, W / 2, y, W - 160); };
+  text('Amanhecer na Arena', 190, 92, '#fff', 1);
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(80, 270, W - 160, 860, 60); g.fill();
+  text(HERO, 370, 46, '#15233f'); text(`${r.place}º`, 640, 300, '#ef5a40', 1); text(r.won ? 'Venceu os outros 47' : 'de 48', 715, 44, '#15233f');
+  [[r.time, 'de jogo'], [String(r.kills), r.kills === 1 ? 'abate' : 'abates'], [r.points.toLocaleString('pt-BR'), 'pontos']].forEach(([v, l], i) => {
+    const x = 250 + i * 290; g.fillStyle = '#15233f'; g.font = '400 78px "Bagel Fat One", sans-serif'; g.fillText(v, x, 875, 270); g.font = '500 32px Onest, sans-serif'; g.fillText(l, x, 922);
   });
-  text('O QUE A PLATEIA ACHOU', 920, 30, '#ff7aa8', 'Josefin Sans', 600);
-  wrap(r.verdict, 985, 40);
-  text(`torcida ${r.fans}%`, 1200, 40, '#ff7aa8', 'Josefin Sans', 600);
-  text(`um jogo de Lorena · ${REPO}`, 1288, 24, '#b9aab4', 'Figtree', 400);
-  if (r.test) text('jogado no modo teste', 1248, 28, '#c28bff', 'Josefin Sans', 600);
+  text(r.verdict, 1045, 38, '#15233f');
+  text(r.test ? 'Modo teste' : REPO, 1240, 32, '#15233f');
   return cv;
 }
 const imageBlob = () => new Promise((res) => scoreImage().toBlob(res, 'image/png'));
 async function saveImage() {
   const url = URL.createObjectURL(await imageBlob()), a = document.createElement('a');
   a.href = url; a.download = `amanhecer-na-arena-${G.result.place}o-lugar.png`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000); $('shareMsg').textContent = 'Imagem salva nos seus downloads.';
+  setTimeout(() => URL.revokeObjectURL(url), 5000); $('shareMsg').textContent = 'Imagem salva.';
 }
 async function share() {
   const text = resultText();
@@ -2365,8 +2244,8 @@ async function share() {
       await navigator.share(navigator.canShare?.({ files: [file] }) ? { text, files: [file] } : { text });
       return;
     }
-    await navigator.clipboard.writeText(text); $('shareMsg').textContent = 'Resultado copiado. É só colar onde quiser.';
-  } catch (e) { if (e.name !== 'AbortError') $('shareMsg').textContent = 'Não deu para compartilhar daqui. Use “Salvar imagem”.'; }
+    await navigator.clipboard.writeText(text); $('shareMsg').textContent = 'Resultado copiado.';
+  } catch (e) { if (e.name !== 'AbortError') $('shareMsg').textContent = 'Não deu pra compartilhar. Tente salvar a imagem.'; }
 }
 
 function playerDies(by) {
@@ -2376,7 +2255,7 @@ function playerDies(by) {
   rede.corpo = [P.pos.x, P.pos.z, height(P.pos.x, P.pos.z)];
   PL.alive = false; G.dead = true; G.deathT = 0; G.flash = 1; PL.aim = false; PL.crouch = false; keys.clear();
   G.place = aliveNPCs() + 1; audio.bell(0);
-  announce(`${HERO} caiu${by ? ' por ' + by.name : ''}`);
+  announce(by ? `${by.name} derrubou você` : 'Você caiu', true);
   for (const n of tributes) if (n.target === PL) { n.target = null; n.state = 'idle'; n.think = 0; }
   soltarAliados(PL);
   hud.classList.add('dead'); $('touch').hidden = true;
@@ -2385,7 +2264,7 @@ function playerDies(by) {
   // deixa a queda acontecer na tela antes do resumo
   setTimeout(() => {
     if (G.over || G.watching) return;
-    showEnd(`você caiu em ${G.place}º de 48`, 'Fim da<br><em>linha</em>', `${by?.fera ? 'Um bestante te alcançou. Da próxima vez, corra pra água.' : by ? `${by.name}, do ${districtName(by.village)}, levou a melhor.` : 'A arena venceu você.'}`, true);
+    showEnd(`${G.place}º de 48`, by?.fera ? 'Um bestante te pegou. Eles não entram na água.' : by ? `${by.name} derrubou você.` : 'A arena derrubou você.', true);
   }, 2600);
 }
 function deathCam(dt) {
@@ -2401,12 +2280,12 @@ function finish() {
   if (conduz()) { mandarRetrato(); mandar({ t: 'fim', g: global(G.winner) }); }
   G.over = true; G.spectate = null; audio.anthem();
   if (G.winner === PL) {
-    const extra = [...G.achievements]; if (G.kills === 0) extra.push('Mãos limpas');
-    showEnd('último sobrevivente da arena', 'Você<br><em>venceu</em>', `${HERO}, do ${districtName(PL.village)}, é quem sai vivo.${PL.village === 11 ? ' O Acre existe, e agora todo mundo sabe.' : ''}${extra.length ? ' Conquistas: ' + extra.join(', ') + '.' : ''}`, false);
+    const extra = [...G.achievements]; if (G.kills === 0) extra.push('Venceu sem derrubar ninguém');
+    showEnd('Você venceu!', extra.length ? `Conquistas: ${extra.join(', ')}.` : 'Dos 48, só sobrou você.', false);
     releaseLanterns(60);
   } else {
     const w = G.winner;
-    showEnd(`você caiu em ${G.place}º de 48`, w ? `${w.name}<br><em>venceu</em>` : 'Ninguém<br><em>venceu</em>', w ? `O último sobrevivente é do ${districtName(w.village)}.` : clockStats(), false);
+    showEnd(w ? `${w.name} venceu` : 'Ninguém venceu', `Você ficou em ${G.place}º de 48.`, false);
   }
 }
 
@@ -2444,7 +2323,7 @@ function attack() {
 function throwWeapon() {
   if (!canAct() || PL.cd > 0) return;
   const t = PL.weapon;
-  if (t === 'punhos') return showTip('Você precisa de uma arma para arremessar');
+  if (t === 'punhos') return showTip('Você não tem o que lançar');
   if (t === 'arco') { if (PL.arrows <= 0) return showTip('Sem flechas'); PL.arrows--; audio.bow(); }
   else { if (!PL.inv[t]) return; PL.inv[t]--; audio.swing(); }
   const w = WEAPONS[t];
@@ -2459,7 +2338,7 @@ function heal() {
   if (!canAct()) return;
   if (!PL.meds) return showTip('Você não tem bandagens');
   if (PL.hp >= 100) return showTip('Sua vida já está cheia');
-  PL.meds--; if (conduz()) PL.hp = Math.min(100, PL.hp + 45); else paraConduz({ t: 'curar' }); audio.step(1.2, true); showTip('Ferimentos cuidados');
+  PL.meds--; if (conduz()) PL.hp = Math.min(100, PL.hp + 45); else paraConduz({ t: 'curar' }); audio.step(1.2, true); showTip('Curado');
 }
 function dodge() {
   if (!canAct() || PL.dodge > -.5 || P.stamina < .15) return;
@@ -2489,6 +2368,11 @@ function pegarItem(p) {
 // pegou: o item voa até você, solta faísca, aparece grande na tela e acende o espaço dele na barra
 let ultimoAlvo = null; const voando = [];
 const ICONE = {
+  punhos: '<path d="M10 24c0-6 3-10 8-10h15c5 0 7 3 7 8v8c0 7-5 12-12 12h-7c-7 0-11-5-11-11z" fill="#eebb93"/><path d="M18 14v11M25.500 14v11M33 14.500V25M10 27h13c4 0 5 5 1 6h-6" stroke="#a8663f" stroke-width="2.600"/>',
+  cantil: '<rect x="18" y="4" width="12" height="8" rx="2" fill="#8a5f3c"/><rect x="9" y="11" width="30" height="33" rx="12" fill="#4fa7dc"/><path d="M9 26h30" stroke="#8a5f3c" stroke-width="5"/><path d="M16 19c1-3 3-4 5-4" stroke="#d8f3ff" stroke-width="3"/>',
+  vida: '<path d="M24 42C9 32 4 25 4 17 4 6 18 3 24 13 30 3 44 6 44 17c0 8-5 15-20 25z" fill="#ff5a6e"/>',
+  folego: '<path d="M28 3L9 27h12l-3 18 21-26H26z" fill="#ffce2e"/>',
+  raio: '<path d="M13 30a10 10 0 0 1 0-19 13 13 0 0 1 24 2 9 9 0 0 1-1 17z" fill="#8f7bd6"/><path d="M26 21l-9 13h7l-3 11 11-15h-7l4-9z" fill="#ffce2e" stroke="#15233f" stroke-width="1.500"/>',
   faca: '<path d="M30 5c6 9 5 20-2 29l-7-4z" fill="#9db0c4"/><path d="M17 27l13 8" stroke="#c79a4b" stroke-width="4"/><path d="M22 33l-8 11" stroke="#7a5236" stroke-width="6"/>',
   machado: '<path d="M16 44L30 9" stroke="#9a6b43" stroke-width="5"/><path d="M27 8c8-4 14 0 15 9-5-2-10-1-18 3z" fill="#9db0c4"/>',
   lanca: '<path d="M9 42L33 15" stroke="#b08250" stroke-width="4"/><path d="M41 6l-3 14-11-9z" fill="#9db0c4"/><path d="M29 14l6 6" stroke="#2f9d8f" stroke-width="4"/>',
@@ -2505,6 +2389,8 @@ const ICONE = {
   olho: '<path d="M4 24c8-14 32-14 40 0-8 14-32 14-40 0z" fill="#f7f3ea"/><circle cx="24" cy="24" r="8" fill="#2f9d8f"/>',
 };
 const NOME_GANHO = { ...ITEM_NAME, erva: 'erva', agua: 'água', tocha: 'tocha acesa', broche: 'broche', olho: 'rivais no radar' };
+const icone = (k) => `<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[k] || ''}</svg>`;
+for (const e of document.querySelectorAll('svg[data-i]')) { e.setAttribute('viewBox', '0 0 48 48'); e.setAttribute('fill', 'none'); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round'); e.innerHTML = ICONE[e.dataset.i]; }
 function celebrar(t, n = 1, de = null, texto = '') {
   const el = document.createElement('div'); el.className = 'ganho';
   el.innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[t] || ''}</svg><b></b>`;
@@ -2643,7 +2529,7 @@ function mandarAliado() {
   const e = naMira(); if (e) return pedir({ q: 'ordem', v: global(al), o: 'ataca', a: global(e) });
   al.ordem = al.ordem === 'fica' ? 'segue' : 'fica'; pedir({ q: 'ordem', v: global(al), o: al.ordem });
 }
-function romper() { const al = meuAliado(); if (!al) return; pedir({ q: 'romper', v: global(al) }); al.ally = false; banner('Aliança desfeita', `${al.name} segue sozinho a partir daqui`, 3500); }
+function romper() { const al = meuAliado(); if (!al) return; pedir({ q: 'romper', v: global(al) }); al.ally = false; banner('Aliança desfeita', `${al.name} voltou a ser rival`, 3500); }
 const pes = new THREE.Mesh(new THREE.RingGeometry(.55, .74, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ff0a4, transparent: true, opacity: .85, depthWrite: false })); pes.visible = false; scene.add(pes);
 const setaAl = new THREE.Mesh(new THREE.OctahedronGeometry(.17).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: 0x6ff0a4 })); setaAl.visible = false; scene.add(setaAl);
 let cintoDe = -1;
@@ -2699,7 +2585,7 @@ function novaFera(x, z, id = proxFera) {
 }
 const ferasVivas = () => feras.filter((f) => f.alive), feraPerto = (n, raio) => { let b = null, bd = raio; for (const f of feras) if (f.alive) { const d = dist2d(f, n); if (d < bd) { bd = d; b = f; } } return b; };
 const naAgua = (e) => height(e.x, e.z) < WATER - .15 && e.z < CLIFF_Z;
-function avisarOnda(k) { G.onda = Math.max(G.onda || 0, k + 1); audio.uivo(); G.shake = Math.max(G.shake, .12); banner(k === 2 ? 'Os últimos bestantes' : 'Bestantes soltos', k ? 'Eles voltaram, e são mais. Entre na água pra despistar.' : 'Feras de pedra e brasa farejam os vivos. Elas não entram na água.', 6500); }
+function avisarOnda(k) { G.onda = Math.max(G.onda || 0, k + 1); audio.uivo(); G.shake = Math.max(G.shake, .12); banner('Bestantes!', k ? 'Voltaram, e agora são mais. Corra pra água.' : 'Eles atacam quem estiver perto. Corra pra água, lá eles não entram.', 6500); }
 function soltarFeras(k) {
   avisarOnda(k); mandar({ t: 'onda', k });
   const f = focos(), n = Math.min(8, ONDAS[k][1] + f.length - 1), R = Math.max(18, G.stormR - 12);
@@ -2841,12 +2727,12 @@ function director(dt) {
   storm.visible = G.stormR < LIMIT; storm.scale.set(G.stormR, 1, G.stormR);
   if (G.sec >= 1 && !conduz()) {
     G.sec = 0;
-    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { G.flash = .6; showTip('A tempestade está te alcançando: vá para o centro', 1.5); }
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { G.flash = .6; showTip('Você está na tempestade. Vá pro centro!', 1.5); }
   }
   if (G.sec >= 1) {
     G.sec -= 1;
     for (const n of tributes) if (n.alive && Math.hypot(n.x, n.z) > G.stormR) damage(n, 4, null, true);
-    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { damage(PL, 4, null, true); G.flash = .6; showTip('A tempestade está te alcançando: vá para o centro', 1.5); }
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { damage(PL, 4, null, true); G.flash = .6; showTip('Você está na tempestade. Vá pro centro!', 1.5); }
     // mortes longe da sua vista mantêm o ritmo dos jogos
     const extra = aliveTotal() - interp(TARGET, G.M);
     if (extra >= 1 && G.M > 8 && grng() < Math.min(.8, extra * .12)) {
@@ -2871,7 +2757,7 @@ function director(dt) {
       if (n) {
         if (dist2d(n, alvo) > 90) { const a = grng() * 6.283; const x = alvo.x + Math.cos(a) * 55, z = alvo.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
         n.state = 'move'; goTo(n, alvo.x, alvo.z, 4.5); n.think = 12;
-        if (alvo === PL) showTip('Algo se mexe no capim. Alguém está vindo', 4);
+        if (alvo === PL) showTip('Tem alguém vindo pelo capim', 4);
       }
     }
   }
@@ -2883,11 +2769,11 @@ function director(dt) {
   // anoitecer: homenagem aos caídos
   if (G.dusk === 0 && G.M > 455) {
     G.dusk = 1; audio.anthem(); releaseLanterns(Math.min(60, G.fallen.length));
-    $('memorialList').textContent = G.fallen.map((n) => `${n.name} · ${VILLAGES[n.village][0]}`).join('\n');
+    $('memorialList').textContent = G.fallen.map((n) => `${n.name}, ${VILLAGES[n.village][0]}`).join('\n');
     $('memorial').hidden = false; setTimeout(() => { $('memorial').hidden = true; }, 14000);
   }
   // noite: bruma rosada
-  if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner('A bruma', 'Uma névoa rosada desce da montanha. Não respire.'); }
+  if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner('Bruma rosa', 'Está descendo da montanha e tira vida. Vá pro outro lado.'); }
   if (haze.on) {
     const dx = P.pos.x - haze.x, dz = P.pos.z - haze.z, d = Math.hypot(dx, dz) || 1;
     if (conduz()) { const f = focos()[0], fx = f.x - haze.x, fz = f.z - haze.z, fd = Math.hypot(fx, fz) || 1; haze.x += fx / fd * 2.4 * dt; haze.z += fz / fd * 2.4 * dt; }
@@ -2897,9 +2783,9 @@ function director(dt) {
     if (aliveTotal() > interp(TARGET, G.M)) for (const n of tributes) if (n.alive && !n.pessoa && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3 * dt, null, true);
     if (G.M > 800) { haze.on = false; haze.sprites.forEach((s) => { s.visible = false; }); }
   }
-  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('A caçada', 'A tempestade começou a vir da borda. Fique longe dela.'); }
-  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A tempestade aperta', 'Sobrou pouco chão. Todo mundo vai se encontrar.'); audio.thunder(); }
-  if (G.stage === 2 && G.M > 900) { G.stage = 3; banner('Última alvorada', 'Só um verá o sol nascer inteiro.'); audio.thunder(); }
+  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('Tempestade', 'Ela vem da borda e vai fechando. Vá pro centro.'); }
+  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A arena encolheu', 'Os rivais estão mais perto de você.'); audio.thunder(); }
+  if (G.stage === 2 && G.M > 900) { G.stage = 3; banner('Reta final', 'Está quase amanhecendo. Fique no centro.'); audio.thunder(); }
   if (G.stage === 3) G.shake = Math.max(G.shake, .03);
 }
 
@@ -2928,14 +2814,14 @@ function updateGameUI(dt) {
   hurtEl.style.opacity = !PL.alive && !G.watching ? Math.min(.85, .4 + G.deathT * .2).toFixed(3) : Math.max(G.flash, PL.alive && PL.hp < 30 ? .35 + .15 * Math.sin(fogU.uTime.value * 6) : 0).toFixed(3);
   updateTags(); desenharMarcas();
   uiAcc += dt; if (uiAcc < .12) return; uiAcc = 0;
-  aliveEl.innerHTML = `${aliveTotal()} <small>vivos</small>`;
-  killsEl.textContent = `${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
+  aliveEl.innerHTML = `<b>${aliveTotal()}</b> vivos`;
+  killsEl.hidden = !G.kills; killsEl.innerHTML = `<b>${G.kills}</b> ${G.kills === 1 ? 'abate' : 'abates'}`;
   hpEl.style.transform = `scaleX(${(PL.hp / 100).toFixed(3)})`; hpEl.classList.toggle('low', PL.hp < 35);
   const novo = (k) => G.novo === k && performance.now() < G.novoAte ? ' novo' : '';
   const slots = WORDER.map((w, i) => {
     const has = w === 'punhos' || PL.inv[w] > 0, n = w === 'arco' ? (has ? PL.arrows : '') : w !== 'punhos' && PL.inv[w] > 1 ? PL.inv[w] : '';
-    return `<span data-w="${w}" class="slot${w === PL.weapon ? ' on' : ''}${has ? '' : ' off'}${novo(w)}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}${WEAPONS[w].nome}${n !== '' ? `<small>${n}</small>` : ''}</span>`;
-  }).join('') + `<span data-w="cantil" class="slot cantil${novo('cantil')}">cantil<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span data-w="med" class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}bandagem<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot on">agachado</span>' : '');
+    return `<span data-w="${w}" class="slot${w === PL.weapon ? ' on' : ''}${has ? '' : ' off'}${novo(w)}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}${icone(w)}<b>${WEAPONS[w].nome}</b>${n !== '' ? `<small>${n}</small>` : ''}</span>`;
+  }).join('') + `<span data-w="cantil" class="slot cantil${novo('cantil')}">${icone('cantil')}<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span data-w="med" class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}${icone('bandagem')}<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot estado">Agachado</span>' : '');
   if (slots !== weaponEl.dataset.s) { weaponEl.dataset.s = slots; weaponEl.innerHTML = slots; }
   if (TEST) updateTestPanel();
   const u = canAct() && usoAgora();
@@ -2972,7 +2858,7 @@ function spectate(dt) {
   if (camera.position.distanceTo(specPos) > 60) camera.position.copy(specPos); else camera.position.lerp(specPos, 1 - Math.exp(-3 * dt));
   camera.lookAt(n.x, n.y + 1.1, n.z);
   P.pos.set(n.x, n.y + EYE, n.z);   // o mundo ao redor (capim, sombras) segue quem está em cena
-  $('specInfo').textContent = `assistindo ${n.name} · ${districtName(n.village)} · ${aliveNPCs()} vivos`;
+  $('specInfo').textContent = `Assistindo ${n.name}, ${aliveNPCs()} vivos`;
 }
 
 // ---------------------------------------------------------------- sede, fome e missões
@@ -3042,7 +2928,7 @@ const nomeCurto = (n) => `${n.name}, ${DE[n.village]}`;
 const MISSOES = {
   arma: {
     pode: () => PL.weapon === 'punhos' && WORDER.every((w) => w === 'punhos' || !PL.inv[w]),
-    texto: () => pickups.some((p) => p.type === minhaArma()[0] && dentroDaTempestade(p)) ? `Pegue ${minhaArma()[1]}` : 'Ache uma arma', vale: 'chance de sobreviver', feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
+    texto: () => pickups.some((p) => p.type === minhaArma()[0] && dentroDaTempestade(p)) ? `Pegue ${minhaArma()[1]}` : 'Ache uma arma', feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
     alvo: () => pertoDeMim(pickups.filter((p) => p.type === minhaArma()[0] && dentroDaTempestade(p))) || pertoDeMim(pickups.filter((p) => RANK[p.type] && dentroDaTempestade(p))),
   },
   agua: { pode: () => corpo.sede < .5 && !corpo.cantil, texto: 'Beba água e encha o cantil', cor: '#6cc4ff', feito: () => corpo.sede > .9, alvo: margem },
@@ -3050,13 +2936,13 @@ const MISSOES = {
   bau: {
     pode: () => RUINAS.some((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40),
     comeca(m) { const l = RUINAS.filter((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40).sort((a, b) => distEu(a) - distEu(b)); m.local = l[Math.floor(Math.random() * Math.min(2, l.length))]; bau.position.set(m.local.x, height(m.local.x, m.local.z), m.local.z); bau.visible = true; },
-    texto: 'Abra o baú escondido nas ruínas', vale: 'uma arma, pão, flechas e bandagem', alvo: (m) => m.local, fim() { bau.visible = false; },
+    texto: 'Abra o baú escondido nas ruínas', vale: 'arma, comida e bandagem', alvo: (m) => m.local, fim() { bau.visible = false; },
     uso: (m) => distEu(m.local) < 3.2 && { texto: 'abrir o baú', fn() { m.local.aberta = true; celebrar('broche', 1, m.local, 'Baú aberto'); pedir({ q: 'bau', x: m.local.x, z: m.local.z }); audio.pick(); cumprir('Baú aberto'); } },
   },
   alianca: {
     pode: () => !meuAliado() && G.M > 45 && G.M < 760 && aliveTotal() > 8 && pickups.some((p) => p.type === 'bandagem'),
     comeca() { pedir({ q: 'ferido' }); }, vale: 'um aliado',
-    texto: (m) => !m.quem ? 'Alguém está pedindo ajuda por perto' : PL.meds ? `Leve a bandagem até ${nomeCurto(m.quem)}, e vocês viram aliados` : `${nomeCurto(m.quem)}, topa uma aliança em troca de uma bandagem. Ache uma`,
+    texto: (m) => !m.quem ? 'Tem alguém pedindo ajuda' : PL.meds ? `Leve a bandagem pra ${nomeCurto(m.quem)}` : `Ache uma bandagem pra ${nomeCurto(m.quem)}`,
     alvo: (m) => !m.quem ? null : PL.meds ? m.quem : pertoDeMim(pickups.filter((p) => p.type === 'bandagem' && dentroDaTempestade(p))) || m.quem,
     falhou: (m) => m.quem && (!m.quem.alive || m.quem.hostile) && 'Não deu tempo de ajudar', cor: '#7ee8a8',
     uso: (m) => m.quem && distEu(m.quem) < 3.5 && { texto: PL.meds ? `ajudar ${m.quem.name}` : `${m.quem.name} precisa de uma bandagem`, fn() { if (!PL.meds) return showTip('Você precisa achar uma bandagem', 3); PL.meds--; pedir({ q: 'ajudar', v: global(m.quem) }); } },
@@ -3068,35 +2954,35 @@ const MISSOES = {
     feito: (m) => !m.quem.alive && G.kills > m.kills, falhou: (m) => !m.quem.alive && 'Alguém chegou antes de você', premio() { pedir({ q: 'premio' }); },
   },
   ervas: {
-    pode: () => lugares(4, 15, 60, 10).length === 4, prazo: 150, fimTexto: 'Você fez 2 bandagens com as ervas', vale: '2 bandagens', cor: '#8fe07a',
+    pode: () => lugares(4, 15, 60, 10).length === 4, prazo: 150, fimTexto: 'Você ganhou 2 bandagens', vale: '2 bandagens', cor: '#8fe07a',
     comeca(m) { m.l = lugares(4, 15, 60, 10).map((p) => marco('erva', p)); }, texto: 'Colha 4 ervas de cura', parte: (m) => contar(m) / 4,
     alvo: falta, feito: (m) => contar(m) === m.l.length, fim: limparMarcos, premio() { PL.meds += 2; celebrar('bandagem', 2); },
     uso: (m) => { const o = falta(m); return o && distEu(o) < 2.8 && { texto: 'colher a erva', fn() { o.feito = true; o.g.visible = false; celebrar('erva', 1, o, `Erva ${contar(m)} de ${m.l.length}`); } }; },
   },
   tochas: {
-    pode: () => lugares(3, 25, 95, 30).length === 3, prazo: 170, fimTexto: 'A arena inteira viu o seu fogo', vale: 'um presente da plateia', cor: '#ffa03d',
+    pode: () => lugares(3, 25, 95, 30).length === 3, prazo: 170, fimTexto: 'As 3 tochas estão acesas', vale: 'um presente da plateia', cor: '#ffa03d',
     comeca(m) { m.l = lugares(3, 25, 95, 30).map((p) => marco('tocha', p)); }, texto: 'Acenda as 3 tochas', parte: (m) => contar(m) / 3,
     alvo: falta, feito: (m) => contar(m) === m.l.length, fim: limparMarcos, premio() { pedir({ q: 'premio' }); },
     uso: (m) => { const o = falta(m); return o && distEu(o) < 3 && { texto: 'acender a tocha', fn() { o.feito = true; o.f.visible = false; o.g.userData.chama.visible = true; petals.burst(o.x, height(o.x, o.z) + 2, o.z, '#ff9b3d', 30); celebrar('tocha', 1, null, `Tocha ${contar(m)} de ${m.l.length}`); } }; },
   },
   mirante: {
-    pode: () => lugares(1, 50, 130).length > 0, prazo: 130, fimTexto: 'Todos os rivais por perto aparecem no radar', vale: 'ver os rivais no radar por 40 s', cor: '#9fd8ff',
+    pode: () => lugares(1, 50, 130).length > 0, prazo: 130, fimTexto: 'Os rivais aparecem no radar', vale: 'rivais no radar por 40 s', cor: '#9fd8ff',
     comeca(m) { const p = lugares(14, 50, 130, 8).sort((a, b) => height(b.x, b.z) - height(a.x, a.z))[0]; m.local = { ...p, r: 5 }; m.precisa = 5; marco('chegada', m.local); },
     texto: (m) => m.dentro ? `Olhe em volta: ${segundos(m)}` : 'Suba até o mirante', parte: (m) => (m.fica || 0) / 5, alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 5, fim: limparMarcos, premio() { G.revela = 40; celebrar('olho', 1, null, 'Rivais no radar por 40 s'); },
   },
   roubo: {
-    pode: () => G.M > 45 && tributes.some(presa), prazo: 120, fimTexto: 'Ninguém percebeu', vale: 'pão e bandagem', cor: '#efc04f',
-    comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; }, texto: (m) => `Roube o broche de ${nomeCurto(m.quem)}. Chegue por trás, agachado`,
+    pode: () => G.M > 45 && tributes.some(presa), prazo: 120, fimTexto: 'Broche na mão', vale: 'pão e bandagem', cor: '#efc04f',
+    comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; }, texto: (m) => `Roube o broche de ${nomeCurto(m.quem)}, por trás e agachado`,
     alvo: (m) => m.quem, falhou: (m) => !m.quem.alive && 'O broche se perdeu na luta', premio() { ganhar('pao'); PL.meds++; celebrar('bandagem', 1); },
-    uso(m) { const n = m.quem, d = distEu(n); if (d > 2.8) return null; const costas = ((P.pos.x - n.x) * Math.sin(n.yaw) + (P.pos.z - n.z) * Math.cos(n.yaw)) / (d || 1) < .25; return { texto: costas ? 'pegar o broche' : 'dê a volta e chegue por trás', fn() { if (!costas) return; celebrar('broche', 1, n); cumprir('Ninguém percebeu'); } }; },
+    uso(m) { const n = m.quem, d = distEu(n); if (d > 2.8) return null; const costas = ((P.pos.x - n.x) * Math.sin(n.yaw) + (P.pos.z - n.z) * Math.cos(n.yaw)) / (d || 1) < .25; return { texto: costas ? 'pegar o broche' : 'dê a volta e chegue por trás', fn() { if (!costas) return; celebrar('broche', 1, n); cumprir('Broche na mão'); } }; },
   },
   fera: {
-    pode: () => PL.weapon !== 'punhos' && ferasVivas().length > 0, comeca(m) { m.n = G.feras || 0; }, texto: 'Derrube um bestante', vale: 'um presente da plateia', cor: '#ff6a3a', fimTexto: 'A plateia ficou de pé',
+    pode: () => PL.weapon !== 'punhos' && ferasVivas().length > 0, comeca(m) { m.n = G.feras || 0; }, texto: 'Derrube um bestante', vale: 'um presente da plateia', cor: '#ff6a3a', fimTexto: 'Bestante derrubado',
     alvo: () => pertoDeMim(ferasVivas()), feito: (m) => (G.feras || 0) > m.n, falhou: () => !ferasVivas().length && 'Os bestantes foram embora', premio() { pedir({ q: 'premio' }); },
   },
   resistir: {
     pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: 'Você segurou o Relicário', vale: '10 flechas e um presente', cor: '#ff8fb0',
-    comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? `Fique no Relicário: ${segundos(m)}` : 'Vá até o Relicário e aguente 20 segundos', parte: (m) => (m.fica || 0) / 20,
+    comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? `Fique no Relicário: ${segundos(m)}` : 'Fique 20 segundos no Relicário', parte: (m) => (m.fica || 0) / 20,
     alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 20, fim: limparMarcos, premio() { PL.arrows += 10; celebrar('flechas', 10); pedir({ q: 'premio' }); },
   },
 };
@@ -3127,7 +3013,7 @@ function cuidarMissoes(dt) {
   if (corpo.acc > 2) {
     corpo.acc = 0;
     const d = (corpo.sede <= 0 ? 3 : 0) + (corpo.fome <= 0 ? 2 : 0);
-    if (d) { showTip(corpo.sede <= 0 ? 'Você está desidratado. Procure água' : 'Você está fraco de fome', 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
+    if (d) { showTip(corpo.sede <= 0 ? 'Você está com sede. Procure o rio' : 'Você está fraco de fome', 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
   }
   const m = M.atual, c = m && MISSOES[m.k];
   if (!m) { M.espera -= dt; if (M.espera <= 0) { const k = escolherMissao(); if (k) comecarMissao(k); else M.espera = 4; } return; }
@@ -3173,17 +3059,17 @@ function resposta(d) {
   if (d.q === 'ferido' && m?.k === 'alianca') m.quem = v;
   if (d.q === 'ninguem' && m?.k === 'alianca') encerrarMissao(2);
   if (d.q === 'recusou') { PL.meds++; showTip('Não aceitou a aliança', 3); if (m?.k === 'alianca') encerrarMissao(5); }
-  if (d.q === 'aliou' && v) { v.ally = PL; v.ordem = 'segue'; audio.vitoria(); banner(`${v.name} é sua aliança`, isTouch ? 'Está de verde e anda com você. O botão aliado dá ordens.' : 'Está de verde e anda com você. Aperte Z pra dar ordens.', 5500); mostrarFala(v, 4); G.achievements.add('Ninguém solta a mão'); if (m?.k === 'alianca') { encerrarMissao(7); M.feitas.alianca = (M.feitas.alianca || 0) + 1; M.total++; } }
+  if (d.q === 'aliou' && v) { v.ally = PL; v.ordem = 'segue'; audio.vitoria(); banner('Aliança feita!', `${v.name} vai com você, de verde. ${isTouch ? 'O botão aliado' : 'A tecla Z'} dá ordens.`, 5500); mostrarFala(v, 4); G.achievements.add('Fez um aliado'); if (m?.k === 'alianca') { encerrarMissao(7); M.feitas.alianca = (M.feitas.alianca || 0) + 1; M.total++; } }
   if (d.q === 'fala' && v) mostrarFala(v, d.f);
-  if (d.q === 'fera') { G.feras = (G.feras || 0) + 1; G.show += .25; G.achievements.add('Domou a noite'); celebrar('fera', 1, null, 'Bestante derrubado'); }
+  if (d.q === 'fera') { G.feras = (G.feras || 0) + 1; G.show += .25; G.achievements.add('Derrubou um bestante'); celebrar('fera', 1, null, 'Bestante derrubado'); }
   if (d.q === 'adeus' && v) { v.ally = false; despedida(v); }
 }
-const despedida = (a) => banner(`${a.name} vai embora`, '“Só um sai daqui. Não quero que seja um de nós a decidir isso.”', 6000);
+const despedida = (a) => banner('Fim da aliança', `${a.name} foi embora: só um pode vencer`, 6000);
 function soltarAliados(dono) { for (const n of tributes) if (n.ally === dono) { n.ally = false; n.think = 0; } }
 
 // suprimentos: caem num ponto que todo mundo vê, e os rivais também vão atrás
 const supr = { prox: 55, atual: null };
-function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip('Suprimentos caindo. Todo mundo está vendo', 5); audio.gong(); }
+function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip('Suprimentos caindo. Os rivais também viram', 5); audio.gong(); }
 function cuidarSuprimentos(dt) {
   if (supr.atual && (supr.atual.t += dt) > 60) supr.atual = null;
   if (!conduz() || (supr.prox -= dt) > 0 || G.M > 960) return;
@@ -3222,10 +3108,11 @@ function desenharMarcas() {
     el.children[1].textContent = `${nome}${Math.round(d)} m`;
   });
 }
+const ICONE_MISSAO = { arma: 'faca', agua: 'agua', comida: 'pao', bau: 'broche', alianca: 'bandagem', cacada: 'machado', ervas: 'erva', tochas: 'tocha', mirante: 'olho', roubo: 'broche', fera: 'fera', resistir: 'arco' };
 function uiMissoes() {
   const m = M.atual, el = $('missao'), t = !canAct() || !m ? '' : typeof MISSOES[m.k].texto === 'function' ? MISSOES[m.k].texto(m) : MISSOES[m.k].texto;
   el.hidden = !t; const c = m && MISSOES[m.k], ch = t && `${t}|${c.vale || ''}|${!!c.parte}`;
-  if (t && el.dataset.t !== ch) { el.dataset.t = ch; el.innerHTML = `<b></b>${c.vale ? '<span></span>' : ''}${c.parte ? '<u><i></i></u>' : ''}`; el.firstChild.textContent = t; if (c.vale) el.children[1].textContent = `Vale ${c.vale}`; if (el.dataset.k !== m.k + M.total) { el.dataset.k = m.k + M.total; el.classList.remove('nova'); void el.offsetWidth; el.classList.add('nova'); } }
+  if (t && el.dataset.t !== ch) { el.dataset.t = ch; el.innerHTML = `${icone(ICONE_MISSAO[m.k])}<b></b>${c.vale ? '<span></span>' : ''}${c.parte ? '<u><i></i></u>' : ''}`; el.children[1].textContent = t; if (c.vale) el.children[2].textContent = `Prêmio: ${c.vale}`; if (el.dataset.k !== m.k + M.total) { el.dataset.k = m.k + M.total; el.classList.remove('nova'); void el.offsetWidth; el.classList.add('nova'); } }
   if (t && c.parte) el.querySelector('i').style.transform = `scaleX(${Math.min(1, c.parte(m)).toFixed(3)})`;
   $('sede').style.transform = `scaleX(${corpo.sede.toFixed(3)})`; $('sede').classList.toggle('low', corpo.sede < .25);
   $('fome').style.transform = `scaleX(${corpo.fome.toFixed(3)})`; $('fome').classList.toggle('low', corpo.fome < .25);
@@ -3260,6 +3147,7 @@ canvas.addEventListener('wheel', (e) => {
   mousepadAte = agora + 400; lookDX -= e.deltaX * 1.5; lookDY -= e.deltaY * 1.2;
 }, { passive: false });
 addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && !started && !pauseEl.hidden) return $('resumeBtn').click();
   if (!started || e.repeat) return;
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyR') attack();
@@ -3270,7 +3158,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') dodge();
   if (e.code === 'KeyC') PL.crouch = !PL.crouch;
   const n = /^Digit([1-5])$/.exec(e.code); if (n) selectWeapon(WORDER[n[1] - 1]);
-  if (e.code === 'KeyH') toggleKeys();
+  if (e.code === 'KeyH' && !G.dead && !G.over) { setPaused(!paused); if (!paused) lock(); else if (document.pointerLockElement) document.exitPointerLock(); }
   if (TEST) testKey(e.code);
 });
 for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', interact], ['bHeal', heal], ['bNext', () => cycleWeapon(1)], ['bDodge', dodge], ['bAliado', mandarAliado], ['bCrouch', () => { PL.crouch = !PL.crouch; }]])
@@ -3280,21 +3168,13 @@ weaponEl.addEventListener('touchstart', (e) => {
   const w = e.target.closest('[data-w]')?.dataset.w; e.preventDefault(); if (!w || !canAct()) return;
   if (w === 'med') heal(); else if (w === 'cantil') { if (corpo.cantil) beber(false); } else selectWeapon(w);
 }, { passive: false });
-// atalhos na tela: abertos no começo, H esconde ou mostra
-const keycard = $('keycard');
-let keysTouched = false;
-function toggleKeys(open) {
-  if (open === undefined) keysTouched = true;
-  const o = keycard.classList.toggle('open', open ?? !keycard.classList.contains('open'));
-  $('kcLabel').textContent = o ? 'esconder atalhos' : 'atalhos';
-}
-toggleKeys(true);
-setTimeout(() => { if (!keysTouched) toggleKeys(false); }, 75000);
+$('bAjuda').addEventListener('touchstart', (e) => { e.preventDefault(); if (G.on && !G.dead && !G.over) setPaused(true); }, { passive: false });
+$('testPanel').querySelector('h3').addEventListener('click', () => $('testPanel').classList.toggle('fechado')); if (isTouch) $('testPanel').classList.add('fechado');
 
 // modo teste: pular fases, acelerar o tempo, ficar invulnerável
-const STAGES = [[0, 'Banho de sangue'], [110, 'A caçada'], [452, 'Entardecer e homenagem'], [545, 'Noite e névoa rosa'], [600, 'Tempestade aperta'], [900, 'Última alvorada'], [1040, 'Duelo final']];
+const STAGES = [[0, 'Largada'], [110, 'Tempestade'], [452, 'Entardecer'], [545, 'Bruma rosa'], [600, 'Arena menor'], [900, 'Reta final'], [1040, 'Duelo final']];
 const stageAt = (m) => STAGES.filter(([t]) => t <= m).pop()[1];
-function startTest() { G.god = true; $('testPanel').hidden = false; toggleKeys(false); }
+function startTest() { G.god = true; $('testPanel').hidden = false; }
 function fastForward(to) {
   if (countdown > 0) { countdown = 0; audio.gong(); countEl.hidden = true; }
   const god = G.god; G.god = true;
@@ -3307,7 +3187,7 @@ function testKey(code) {
     const next = STAGES.find(([t]) => t > G.M + 1);
     if (!next || G.over) return showTip('Já é a última fase');
     tst.busy = true; showTip(`Avançando até: ${next[1]}…`, 3);
-    setTimeout(() => { fastForward(next[0]); tst.busy = false; showTip(`Agora: ${next[1]} · ${aliveTotal()} vivos`, 4); }, 60);
+    setTimeout(() => { fastForward(next[0]); tst.busy = false; showTip(`Agora: ${next[1]}`, 4); }, 60);
   }
   if (code === 'KeyV') { tst.speed = tst.speed === 1 ? 4 : tst.speed === 4 ? 10 : 1; showTip(`Tempo ${tst.speed}×`); }
   if (code === 'KeyG') { G.god = !G.god; showTip(G.god ? 'Invulnerável' : 'Vulnerável: agora vale'); }
@@ -3326,7 +3206,7 @@ function testKey(code) {
 }
 function updateTestPanel() {
   const next = STAGES.find(([t]) => t > G.M + 1);
-  $('tpInfo').textContent = `agora: ${stageAt(G.M).toLowerCase()} · ${fmtTime(gameMin)}`;
+  $('tpInfo').textContent = `Agora: ${stageAt(G.M).toLowerCase()}`;
   $('tpNext').textContent = next ? next[1].toLowerCase() : '—';
   $('tpSpeed').textContent = `${tst.speed}×`;
   $('tpGod').textContent = G.god ? 'sim' : 'não';
@@ -3486,7 +3366,7 @@ function tiqueRede(dt) {
 function mudouGente() {
   if (!rede.comecou) return atualizarEspera();
   for (const n of tributes) if (n.pessoa && !rede.gente.includes(n.pessoa)) {
-    announce(`${n.name} saiu. A arena assumiu o corpo.`);
+    announce(`${n.name} saiu da partida`);
     delete rede.vagas[global(n)]; n.pessoa = null; n.target = null; n.state = 'idle'; n.think = .5; n.windup = 0; soltarAliados(n);
   }
   if (conduz() && !rede.eraConduz) for (const n of tributes) { n.windup = 0; n.cd = .5; n.think = Math.random() * .5; if (n.weapon === 'arco' && !n.arrows) n.arrows = 5; }
@@ -3500,8 +3380,8 @@ function atualizarEspera() {
   const nomes = rede.gente.filter((id) => id !== rede.eu).map((id) => rede.prontos.get(id) || 'alguém carregando');
   if (!rede.eu) { b.disabled = true; b.textContent = 'Conectando'; return; }
   b.disabled = rede.pronto && !conduz();
-  b.textContent = conduz() ? (n > 1 ? `Começar com ${n} pessoas` : 'Começar sem esperar') : rede.pronto ? `Esperando ${rede.prontos.get(condutor()) || 'quem abriu a sala'} começar` : 'Entrar na arena';
-  esperando.textContent = nomes.length ? `Com você: ${nomes.join(', ')}` : 'Só você por aqui. Quem entrar depois assume o corpo de um rival.';
+  b.textContent = conduz() ? (n > 1 ? `Começar com ${n} pessoas` : 'Começar') : rede.pronto ? `Esperando ${rede.prontos.get(condutor()) || 'quem abriu a sala'} começar` : 'Entrar na arena';
+  esperando.textContent = nomes.length ? `Com você: ${nomes.join(', ')}` : 'Só você por enquanto. Dá pra entrar com a partida rolando.';
 }
 
 const receber = {
@@ -3562,8 +3442,7 @@ if (MULTI) {
   // com a aba escondida o navegador para de desenhar; quem conduz continua a partida mesmo assim
   relogio(() => { if (document.hidden && started && !G.over && conduz()) { if (countdown > 0) updateCountdown(.1); updateGame(.1); tiqueRede(.1); } }, 100);
   $('testBtn').hidden = true; $('againBtn').textContent = 'Voltar pro pátio'; $('skipBtn').hidden = true;
-  document.querySelector('.tribute strong').textContent = NOME; document.querySelector('.tribute .district').id = 'espera'; document.querySelector('.tribute q').textContent = 'Seus amigos também estão entre os 48. Só um sai.';
-  document.querySelector('.cta + .small').textContent = 'Uma partida leva uns 10 minutos. Use fones.';
+  $('quem').innerHTML = 'Você é <b></b>. Sobreviva aos outros 47.'; $('quem').querySelector('b').textContent = NOME;
   atualizarEspera();
   ouvir((eu, gente) => {
     const novoEu = rede.eu !== eu, novos = gente.filter((id) => !rede.gente.includes(id) && id !== eu);
