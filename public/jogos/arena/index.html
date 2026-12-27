@@ -98,7 +98,6 @@
   @keyframes ganho { 0% { opacity: 0; transform: translateY(-70px) scale(.5); } 12% { opacity: 1; transform: translateY(-70px) scale(1.18); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(90px) scale(.55); } }
   .count { left: 50%; top: 42%; transform: translate(-50%, -50%); font: 400 clamp(90px, 17vw, 190px)/1 var(--titulo); text-shadow: 0 5px 0 rgba(21,35,63,.45); text-align: center; } .count small { display: block; font: 600 17px var(--texto); text-shadow: 0 1px 6px rgba(21,35,63,.8); }
   #banner { left: 50%; top: 19%; transform: translateX(-50%); text-align: center; width: min(90vw, 560px); text-shadow: 0 2px 10px rgba(21,35,63,.7); } #banner b { display: block; font: 400 clamp(34px, 5vw, 56px)/1.05 var(--titulo); } #banner span { font: 600 16px/1.35 var(--texto); }
-  #memorial { right: calc(18px + var(--d)); bottom: 24px; text-align: right; white-space: pre-line; font: 500 12px/1.5 var(--texto); max-height: 42vh; overflow: hidden; text-shadow: 0 1px 4px rgba(21,35,63,.85); } #memorial b { display: block; font: 400 21px var(--titulo); }
   .marca { position: fixed; left: 0; top: 0; text-align: center; font: 700 13px var(--texto); text-shadow: 0 1px 4px rgba(21,35,63,.9); pointer-events: none; white-space: nowrap; } .marca i { display: block; width: 13px; height: 13px; margin: 0 auto 4px; border-radius: 3px; background: var(--m); transform: rotate(45deg); box-shadow: 0 0 0 2.5px var(--giz); }
   .tag { position: fixed; left: 0; top: 0; pointer-events: none; font: 700 12px/1.25 var(--texto); text-align: center; white-space: nowrap; padding: 3px 8px 5px; background: var(--noite); border-bottom: 3px solid; border-radius: 7px; } .tag b { display: block; } .tag span { font-weight: 500; font-size: 11px; opacity: .8; }
   .tag i { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(255,255,255,.25); } .tag u { display: block; height: 100%; border-radius: 2px; background: #6fdc8c; } .tag.al { background: #17643f; border-color: #6ff0a4 !important; font-size: 13px; }
@@ -137,7 +136,7 @@
     #missao { left: calc(12px + var(--e)); top: 168px; transform: none; max-width: calc(100vw - 166px); font-size: 13px; padding: 7px 12px 7px 8px; grid-template-columns: 30px 1fr; column-gap: 8px; } #missao svg { width: 30px; height: 30px; } #missao span { font-size: 12px; } #missao.nova { animation-name: novaCel; }
     #aliado { top: 168px; right: calc(12px + var(--d)); width: 130px; padding: 7px 10px; font-size: 12px; } #alTecla { display: none; }
     #feed { left: calc(12px + var(--e)); top: 262px; font-size: 11px; line-height: 1.45; max-width: 52vw; max-height: 48px; overflow: hidden; }
-    #banner { top: 35%; } #memorial { display: none; }
+    #banner { top: 35%; }
     .slots { left: 6px; right: 6px; bottom: calc(224px + var(--b)); transform: none; justify-content: center; flex-wrap: wrap; gap: 4px; } .slot, .slot.on { pointer-events: auto; min-width: 45px; height: 45px; padding: 5px; border-radius: 11px; } .slot svg { width: 32px; height: 32px; } .slot.on b { display: none; } .slot.on small { position: absolute; color: var(--giz); text-shadow: 0 0 3px var(--tinta), 0 0 3px var(--tinta); } .slot.cantil { margin-left: 0; } .slot.estado { font-size: 12px; padding: 0 8px; }
     .prompt { top: auto; bottom: calc(284px + var(--b)); max-width: calc(100vw - 32px); width: max-content; white-space: normal; } .prompt kbd { font-size: 14px; }
     .tip { bottom: calc(338px + var(--b)); max-width: calc(100vw - 32px); width: max-content; white-space: normal; text-align: center; font-size: 14px; } #ganhos { bottom: calc(336px + var(--b)); }
@@ -183,7 +182,6 @@
   <div id="vira" aria-hidden="true"></div>
   <div class="hud" id="feed"></div>
   <div class="hud" id="banner" hidden></div>
-  <div class="hud" id="memorial" hidden><b>Quem caiu hoje</b><span id="memorialList"></span></div>
   <div class="hud tip" id="tip"></div>
   <div class="hud count" id="count" hidden></div>
   <div id="tags"></div>
@@ -232,7 +230,7 @@
     <ul class="metas">
       <li><svg data-i="machado"></svg>Pegue uma arma no centro da arena</li>
       <li><svg data-i="tocha"></svg>Faça as missões e ganhe prêmios</li>
-      <li><svg data-i="agua"></svg>Beba no rio e procure comida</li>
+      <li><svg data-i="agua"></svg>Beba só nas fontes. A água do rio faz mal</li>
       <li><svg data-i="bandagem"></svg>Ajude um rival ferido e ele vira aliado</li>
       <li><svg data-i="raio"></svg>Fuja da tempestade e da bruma rosa</li>
     </ul>
@@ -687,6 +685,15 @@ function collide(pos) {
       if (d < m && d > 1e-4) { pos.x = x + dx / d * m; pos.z = z + dz / d * m; }
     }
   }
+}
+
+function temObstaculo(x, z) {
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const list = grid.get(`${cx + i},${cz + j}`); if (!list) continue;
+    for (const [ox, oz, r] of list) if (Math.hypot(x - ox, z - oz) < r + .4) return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------- Relicário: arcos de cobre em volta de um cristal
@@ -1829,17 +1836,17 @@ function addPickup(type, x, z, id = proxItem) {
 }
 function takePickup(p) { if (started && MULTI && conduz()) mandar({ t: 'some', i: p.id }); p.gone = true; scene.remove(p.g); pickups.splice(pickups.indexOf(p), 1); }
 {
-  const near = ['machado', 'lanca', 'arco', 'faca', 'faca', 'machado', 'lanca', 'flechas', 'faca', 'bandagem', 'arco', 'faca', 'lanca', 'flechas', 'machado', 'faca', 'pao', 'bandagem', 'faca', 'lanca'];
+  const near = ['machado', 'lanca', 'faca', 'arco', 'faca', 'bandagem', 'machado', 'faca', 'lanca', 'flechas', 'arco', 'faca', 'lanca', 'faca'];
   near.forEach((t, i) => { const a = (i / near.length) * 6.283, r = 7.5 + (i % 3) * 2.6; addPickup(t, Math.cos(a) * r, Math.sin(a) * r); });
-  const far = ['pao', 'pao', 'bandagem', 'faca', 'flechas', 'pao', 'lanca', 'bandagem', 'arco', 'machado'];
-  for (let i = 0; i < 70; i++) {
+  const far = ['bandagem', 'faca', 'pao', 'flechas', 'bandagem', 'lanca', 'faca', 'pao', 'arco', 'bandagem', 'machado', 'flechas'];
+  for (let i = 0; i < 36; i++) {
     for (let t = 0; t < 30; t++) {
       const x = (rng() - .5) * 560, z = (rng() - .5) * 540;
       if (Math.hypot(x, z) < 60 || meadowDist(x, z) > 290 || height(x, z) < WATER + .5) continue;
       addPickup(far[i % far.length], x, z); break;
     }
   }
-  blossoms.forEach(([x, z], i) => { if (i % 3 < 2) addPickup('fruta', x + 1.6, z + 1.1); });   // frutas ao pé das árvores floridas
+  blossoms.forEach(([x, z], i) => { if (i % 5 === 0) addPickup('fruta', x + 1.6, z + 1.1); });   // frutas ao pé das árvores floridas
 }
 
 // ---------------------------------------------------------------- tributos: corpos instanciados
@@ -1900,8 +1907,9 @@ function drawTributes(dt) {
     }
     n.gait += n.speed * dt * 2.1; n.anim += dt;
     const amp = Math.min(1, n.speed / 6), sw = Math.sin(n.gait) * (.35 + amp * .65) * (n.speed > .2 ? 1 : 0);
-    const fall = n.alive ? 0 : smooth(0, .6, n.deadT), lean = n.alive ? amp * .22 : 0;
-    const bob = n.alive ? Math.abs(Math.cos(n.gait)) * .07 * amp : 0;
+    const fall = n.alive ? 0 : smooth(0, .6, n.deadT), lean = n.alive ? amp * .22 + (n.baixo || 0) * .35 : 0;
+    n.baixo = lerp(n.baixo || 0, n.alive && n.crouch ? 1 : 0, 1 - Math.exp(-9 * dt));
+    const bob = (n.alive ? Math.abs(Math.cos(n.gait)) * .07 * amp : 0) - n.baixo * .42;
     mBase.compose(vA.set(n.x, n.y + bob + fall * .18 - smooth(9, 14, n.deadT) * .7, n.z), qA.setFromEuler(eA.set(-fall * Math.PI / 2, n.yaw, 0, 'YXZ')), vS.set(n.scale, n.scale, n.scale));
     const breathe = Math.sin(n.anim * 2) * .008;
     setPart(body.torso, i, 0, .9 + breathe, 0, lean);
@@ -2019,6 +2027,64 @@ function releaseLanterns(count) {
   }
 }
 
+// de noite, o rosto de quem caiu é projetado no céu, um por vez, com um facho de luz que sai do chão
+const holo = { fila: [], visto: 0, t: 0, pag: -1, a: 0, u: { uMap: { value: null }, uT: { value: 0 }, uK: { value: 0 }, uTroca: { value: 0 } } };
+{
+  const c = document.createElement('canvas'); c.width = 768; c.height = 1024; holo.g = c.getContext('2d'); holo.u.uMap.value = holo.tex = new THREE.CanvasTexture(c);
+  holo.m = new THREE.Mesh(new THREE.PlaneGeometry(75, 125).translate(0, 62.5, 0), new THREE.ShaderMaterial({
+    uniforms: holo.u, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D uMap; uniform float uT, uK, uTroca; varying vec2 vU;
+      float h(float n){ return fract(sin(n * 91.7) * 43758.5); }
+      vec4 cor(vec2 u){ return u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1. ? vec4(0.) : texture2D(uMap, u); }
+      void main(){
+        // a imagem ocupa a parte de cima; embaixo é só o facho
+        vec2 p = vec2(vU.x, (vU.y - .2) / .8);
+        float faixa = floor(p.y * 38.), falha = step(.93, h(faixa + floor(uT * 11.))) * .025 + uTroca * .22 * step(.45, h(faixa + floor(uT * 24.)));
+        p.x += falha * (h(faixa * 3.1 + floor(uT * 15.)) - .5) * 2. + sin(p.y * 90. + uT * 3.) * .0012;
+        vec4 a = cor(p), e = cor(p + vec2(.004, 0.)), d = cor(p - vec2(.004, 0.));
+        float luz = dot(a.rgb, vec3(.35, .5, .15)), borda = clamp(e.a + d.a - a.a * 2. + abs(e.a - d.a), 0., 1.);
+        vec3 c = mix(vec3(.18, .62, 1.) * (.12 + luz * 1.25), a.rgb, .28) * a.a;
+        c += vec3(.1, .35, .5) * abs(e.r - d.b) * a.a + vec3(.35, .85, 1.) * borda * .5;
+        c *= .62 + .38 * smoothstep(-.3, .5, sin(p.y * 620. - uT * 5.));
+        c *= 1. + .35 * smoothstep(.06, 0., abs(fract(p.y + uT * .16) - .5));          // risco claro que desce
+        // facho: nasce num ponto do chão e abre até o rosto
+        float y = clamp(vU.y / .62, 0., 1.), larg = mix(.012, .40, y), x = abs(vU.x - .5) / larg;
+        float f = smoothstep(1., .55, x) * (.16 + .5 * (1. - y) * (1. - y)) * smoothstep(1.25, .5, vU.y / .62);
+        f *= .75 + .25 * sin((vU.x - .5) / larg * 9. + sin(uT * .7) * 2.);
+        c += vec3(.25, .68, 1.) * f * .55;
+        c += vec3(.12, .4, .7) * .22 * smoothstep(.55, .0, distance(vec2(vU.x, vU.y * 1.35), vec2(.5, .88)));       // brilho em volta
+        gl_FragColor = vec4(c * uK * (.93 + .07 * sin(uT * 37.)) * (1. - .35 * step(.97, h(floor(uT * 14.)))), 1.);
+      }` }));
+  holo.m.visible = false; holo.m.frustumCulled = false; holo.m.renderOrder = 6; scene.add(holo.m);
+}
+function desenharHolo(n) {
+  const g = holo.g, cor = new THREE.Color(), de = (m, padrao) => n.isPlayer ? padrao : '#' + (m.getColorAt(n.i, cor), cor.getHexString());
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 768, 1024); g.save(); g.translate(384, 330); g.scale(2.75, 2.75);
+  g.fillStyle = VILLAGES[n.village][1]; g.beginPath(); g.ellipse(0, 172, 112, 82, 0, 0, 7); g.fill();
+  const pele = de(body.head, '#d9a577'), cabelo = de(body.hair, '#17100c');
+  g.fillStyle = pele; g.fillRect(-24, 52, 48, 54); g.fillStyle = 'rgba(10,20,50,.35)'; g.fillRect(-24, 66, 48, 14);
+  g.fillStyle = pele; g.beginPath(); g.ellipse(0, -4, 70, 84, 0, 0, 7); g.fill();
+  g.fillStyle = cabelo; g.beginPath(); g.ellipse(0, -36, 73, 62, 0, Math.PI * .97, Math.PI * 2.03); g.quadraticCurveTo(30, -60, -20, -52); g.quadraticCurveTo(-58, -48, -73, -30); g.fill();
+  g.fillStyle = '#0b1630'; for (const k of [-27, 27]) { g.beginPath(); g.ellipse(k, 2, 6.5, 8.5, 0, 0, 7); g.fill(); g.fillRect(k - 12, -20, 24, 4); }
+  g.strokeStyle = '#0b1630'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-15, 42); g.lineTo(15, 42); g.stroke(); g.restore();
+  // o peito some aos poucos, e o nome fica embaixo
+  g.globalCompositeOperation = 'destination-out'; const v = g.createLinearGradient(0, 640, 0, 800); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); g.fillStyle = v; g.fillRect(0, 640, 768, 400); g.globalCompositeOperation = 'source-over';
+  g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = '400 118px "Bagel Fat One", sans-serif'; g.fillText(n.name, 384, 890, 740); g.font = '600 58px Onest, sans-serif'; g.fillText(DE[n.village], 384, 972, 740);
+  holo.tex.needsUpdate = true;
+}
+function mostrarNoCeu(texto) {
+  holo.fila = G.fallen.slice(holo.visto); holo.visto = G.fallen.length; if (!holo.fila.length) return false;
+  camera.getWorldDirection(vS); holo.a = Math.atan2(vS.x, vS.z); holo.t = 0; holo.pag = -1; showTip(texto, 6); return true;
+}
+function animarHolo(dt) {
+  if (!holo.fila.length) return; const D = holo.fila.length > 12 ? 1.5 : 2.2, fim = holo.fila.length * D + .6, m = holo.m; holo.t += dt;
+  if (holo.t >= fim) { holo.fila = []; m.visible = false; return; }
+  const pag = Math.min(holo.fila.length - 1, Math.floor(holo.t / D)), k = holo.t - pag * D; if (pag !== holo.pag) { holo.pag = pag; desenharHolo(holo.fila[pag]); }
+  m.visible = true; holo.u.uT.value = holo.t; holo.u.uK.value = Math.min(1, holo.t / .7, (fim - holo.t) / .6); holo.u.uTroca.value = Math.max(0, 1 - k / .28, pag < holo.fila.length - 1 ? 1 - (D - k) / .12 : 0);
+  m.position.set(camera.position.x + Math.sin(holo.a) * 125, camera.position.y - 14, camera.position.z + Math.cos(holo.a) * 125); m.rotation.y = holo.a + Math.PI;
+}
+
 const haze = { on: false, x: 300, z: -80, r: 38, sprites: [] };
 {
   const mat = new THREE.SpriteMaterial({ map: mistTex, color: 0xff5fae, transparent: true, opacity: .42, depthWrite: false });
@@ -2110,6 +2176,7 @@ function drawRadar() {
   const dot = (x, z, col, r) => { const [a, b] = map(x, z); radar.beginPath(); radar.arc(a, b, r, 0, 7); radar.fillStyle = col; radar.fill(); };
   for (const n of tributes) if (n.alive && (n.ally === PL || G.revela > 0 || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.pessoa ? '#f2c76b' : n.ally === PL ? '#7ee8a8' : '#ff6b7a', 3);
   for (const f of feras) if (f.alive) dot(f.x, f.z, '#ff5a2a', 4.5);
+  for (const f of FONTES) { dot(f.x, f.z, '#ffffff', 5); dot(f.x, f.z, '#3fb4f0', 3.5); }
   for (const g of gifts) dot(g.x, g.z, '#3fd0c9', 4);
   for (const [p, , cor] of marcas()) { let [x, y] = map(p.x, p.z); const d = Math.hypot(x - c, y - c); if (d > c - 7) { x = c + (x - c) / d * (c - 7); y = c + (y - c) / d * (c - 7); } radar.save(); radar.translate(x, y); radar.rotate(.785); radar.fillStyle = cor; radar.fillRect(-4, -4, 8, 8); radar.restore(); }
   // marco central preso à borda quando distante
@@ -2153,7 +2220,7 @@ function damage(v, amount, by, silent) {
   if (!silent) {
     petals.burst(v.x, v.y + 1.25, v.z, '#e5233f');
     if (Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 30) audio.hit();
-    if (by && by !== v) { v.target = by; v.state = v.hp < 35 && v.courage < .75 ? 'flee' : 'fight'; v.think = .5; }
+    if (by && by !== v) { v.bateu = by; v.bateuT = G.T; v.vai = null; v.think = Math.min(v.think, .12 + (1 - v.skill) * .25); }   // quem decide se briga ou corre é o think
   }
   if (v.hp <= 0) kill(v, by);
 }
@@ -2162,7 +2229,7 @@ function kill(n, by, how) {
   if (!n.alive) return;
   if (conduz()) mandar({ t: 'caiu', v: global(n), b: global(by), h: how });
   n.alive = false; n.hp = 0; n.deadT = 0; n.speed = 0;
-  if (n.weapon !== 'punhos' && conduz()) addPickup(n.weapon, n.x + .7, n.z);
+  if (n.weapon !== 'punhos' && conduz() && (n.pessoa || Math.random() < .55)) addPickup(n.weapon, n.x + .7, n.z);   // às vezes a arma quebra na queda
   G.fallen.push(n);
   const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
   audio.bell(d);
@@ -2257,7 +2324,7 @@ function playerDies(by) {
   if (by?.pessoa) by.show = (by.show || 0) + .34;
   rede.corpo = [P.pos.x, P.pos.z, height(P.pos.x, P.pos.z)];
   PL.alive = false; G.dead = true; G.deathT = 0; G.flash = 1; PL.aim = false; PL.crouch = false; keys.clear();
-  G.place = aliveNPCs() + 1; audio.bell(0);
+  G.place = aliveNPCs() + 1; audio.bell(0); G.fallen.push(PL);
   announce(by ? $t`${by.name} derrubou você` : $t('Você caiu'), true);
   for (const n of tributes) if (n.target === PL) { n.target = null; n.state = 'idle'; n.think = 0; }
   soltarAliados(PL);
@@ -2362,11 +2429,20 @@ function interact() {
   if (!canAct()) return;
   const u = usoAgora(); if (u) u.fn();
 }
+const CABE = { armas: 2, flechas: 12, bandagem: 3 };
+const armasComigo = () => WORDER.reduce((k, w) => k + (w === 'punhos' ? 0 : PL.inv[w]), 0);
+// com as duas mãos cheias, a arma que está em uso fica no chão no lugar da nova
+const vaiLargar = (t) => RANK[t] === undefined || armasComigo() < CABE.armas ? null : PL.weapon !== 'punhos' ? PL.weapon : WORDER.find((w) => w !== 'punhos' && PL.inv[w]);
+const naoCabe = (t) => t === 'flechas' && PL.arrows >= CABE.flechas ? $t`aljava cheia (${CABE.flechas} flechas)` : t === 'bandagem' && PL.meds >= CABE.bandagem ? $t`só cabem ${CABE.bandagem} bandagens` : vaiLargar(t) === t ? $t`você já tem ${$t(ITEM_NAME[t])}` : '';
+let largando = null;
 function pegarItem(p) {
+  if (naoCabe(p.type)) return;
   if (p.type === 'pao' && PL.hp >= 100 && corpo.fome > .85 || p.type === 'fruta' && corpo.fome > .9) return showTip($t('Você não está com fome agora'));
   ultimoAlvo = { type: p.type, x: p.x, z: p.z, t: performance.now() };
-  if (!conduz()) return paraConduz({ t: 'pegar', i: p.id });
-  ganhar(p.type); takePickup(p);
+  largando = vaiLargar(p.type);
+  if (!conduz()) return paraConduz({ t: 'pegar', i: p.id, l: largando });
+  if (largando) addPickup(largando, p.x, p.z);
+  ganhar(p.type, largando); takePickup(p);
 }
 // pegou: o item voa até você, solta faísca, aparece grande na tela e acende o espaço dele na barra
 let ultimoAlvo = null; const voando = [];
@@ -2408,12 +2484,13 @@ function atualizarVoando(dt) {
     const k = v.t * v.t; camera.getWorldDirection(vS); v.m.position.set(lerp(v.x, camera.position.x + vS.x * .5, k), lerp(v.y, camera.position.y - .45, k) + Math.sin(v.t * 3.14) * .5, lerp(v.z, camera.position.z + vS.z * .5, k)); v.m.rotation.y += dt * 14; v.m.scale.setScalar(1 - k * .75);
   }
 }
-function ganhar(t) {
+function ganhar(t, larga) {
+  if (larga && PL.inv[larga]) { PL.inv[larga]--; if (!PL.inv[PL.weapon]) PL.weapon = 'punhos'; }
   if (t === 'pao') { if (conduz()) PL.hp = Math.min(100, PL.hp + 20); P.stamina = 1; corpo.fome = Math.min(1, corpo.fome + .6); }
   else if (t === 'fruta') { corpo.fome = Math.min(1, corpo.fome + .35); corpo.sede = Math.min(1, corpo.sede + .1); }
-  else if (t === 'bandagem') PL.meds++;
-  else if (t === 'flechas') PL.arrows += 5;
-  else { const better = RANK[t] > RANK[PL.weapon]; PL.inv[t]++; if (t === 'arco') PL.arrows += 6; if (better) selectWeapon(t); }
+  else if (t === 'bandagem') PL.meds = Math.min(CABE.bandagem, PL.meds + 1);
+  else if (t === 'flechas') PL.arrows = Math.min(CABE.flechas, PL.arrows + 5);
+  else { const better = RANK[t] > RANK[PL.weapon]; PL.inv[t]++; if (t === 'arco') PL.arrows = Math.max(PL.arrows, 6); if (better) selectWeapon(t); }
   const de = ultimoAlvo && performance.now() - ultimoAlvo.t < 3000 && ultimoAlvo.type === t ? ultimoAlvo : null; ultimoAlvo = null;
   celebrar(t, t === 'flechas' ? 5 : 1, de);
 }
@@ -2421,15 +2498,18 @@ function ganhar(t) {
 // ---------------------------------------------------------------- inteligência dos tributos
 const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const nightF = () => smooth(2, -6, sunElevation(gameMin));
+const doBando = (a, b) => a.pack && b.pack && a.village === b.village;   // cada estado forte é um grupo de 4
+const genteEm = (x, z, r, menos) => tributes.reduce((s, e) => s + (e !== menos && e.alive && Math.hypot(e.x - x, e.z - z) < r ? 1 : 0), 0);
 function hostileTo(n, e) {
   if (e === n || !e.alive) return false;
   if (n.ally) return e !== n.ally && e.ally !== n.ally && (n.alvo === e || n.ally.agressor === e && G.T - n.ally.agrediu < 12 || !humano(e) && (e.target === n.ally || e.target === n || e.hostile && !e.ally));
   if (humano(e)) return true;
   if (e.ally) return !n.pack || aliveTotal() < 40;
-  return !(n.pack && e.pack && aliveTotal() > 12);
+  return !(doBando(n, e) && aliveTotal() > 6);
 }
 function canSee(n, e) {
   const d = dist2d(n, e), dark = 1 - nightF() * .55;
+  if (n.bateu === e && G.T - n.bateuT < 4 && d < 90) return true;   // levou golpe ou flecha: sabe de onde veio
   let range = 34 * dark;
   const passo = e.isPlayer ? P.hs : e.speed;
   if (humano(e)) {
@@ -2445,56 +2525,132 @@ function canSee(n, e) {
 const showdown = () => G.M > 1000 || (G.M > 400 && aliveTotal() <= 3);   // no confronto final ninguém consegue se esconder
 const power = (e) => (e.hp / 100) * (1 + RANK[e.weapon] * .35) * (humano(e) ? 1.1 : .6 + e.skill);
 function goTo(n, x, z, speed) { n.tx = x; n.tz = z; n.want = speed; }
+const andar = (n, x, z, v) => { n.state = 'move'; n.target = null; goTo(n, x, z, v); };
+// quanto vale a arma na mão: arco sem flecha é só um pedaço de pau
+const valorArma = (n) => n.weapon === 'arco' && n.arrows <= 0 ? .5 : RANK[n.weapon];
+// o item mais perto que serve. Se um rival já vai chegar antes nele, procura outro
+function acharItem(n, serve, raio) {
+  let b = null, bd = raio;
+  for (const q of pickups) {
+    if (!serve(q)) continue; const d = dist2d(n, q); if (d >= bd || !dentroDaTempestade(q, 12)) continue;
+    if (n.desiste === q && G.T < n.desisteAte || q.quem && q.quem !== n && q.quem.alive && G.T - q.quemT < 1.5 && dist2d(q.quem, q) < d) continue;
+    bd = d; b = q;
+  }
+  if (b) { b.quem = n; b.quemT = G.T; if (n.busca !== b) { n.busca = b; n.buscaT = G.T; } else if (G.T - n.buscaT > 5 + bd / 2) { n.desiste = b; n.desisteAte = G.T + 25; n.busca = null; return null; } }
+  return b;
+}
+const pegar = (n, serve, raio, v) => { const q = acharItem(n, serve, raio); if (q) andar(n, q.x, q.z, v); return !!q; };
+const curaDe = (q) => q.type === 'bandagem' || q.type === 'pao';
+const lugarRuim = (x, z) => blocked(x, z) || Math.hypot(x, z) > G.stormR - Math.min(12, G.stormR * .3) || haze.on && Math.hypot(x - haze.x, z - haze.z) < haze.r + 8;
+// foge para o lado mais livre: longe de quem ataca, dos outros rivais, da tempestade e da água funda
+function fugir(n, t) {
+  n.state = 'flee'; n.target = t; n.crouch = false;
+  if (t.fera) {   // bestante não entra na água
+    let b = null, bd = 45; for (const p of AGUA) { const d = dist2d(n, p); if (d < bd && d < dist2d(t, p) + 4) { bd = d; b = p; } }
+    if (b) return goTo(n, b.x, b.z, bd < 1.5 ? 0 : 6.8);
+  }
+  const longe = Math.atan2(n.x - t.x, n.z - t.z); let melhor = -1e9, ang = longe;
+  const cura = n.hp < 60 ? acharItem(n, curaDe, 45) : null, rumoCura = cura ? Math.atan2(cura.x - n.x, cura.z - n.z) : 0;
+  const perigos = tributes.filter((e) => e !== n && e !== t && e.alive && hostileTo(n, e) && dist2d(n, e) < 26);
+  for (let k = 0; k < 12; k++) {
+    const a = longe + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5236, sx = Math.sin(a), sz = Math.cos(a);
+    let v = Math.cos(a - longe) * 2 + (n.fugaA === undefined ? 0 : Math.cos(a - n.fugaA) * .7);
+    for (const d of [6, 14, 24]) if (lugarRuim(n.x + sx * d, n.z + sz * d)) v -= 24 / d;
+    for (const e of perigos) v -= Math.max(0, (sx * (e.x - n.x) + sz * (e.z - n.z)) / (dist2d(n, e) || 1)) * 1.2;
+    if (cura) v += Math.cos(a - rumoCura) * .8;
+    if (v > melhor) { melhor = v; ang = a; }
+  }
+  n.fugaA = ang; goTo(n, n.x + Math.sin(ang) * 14, n.z + Math.cos(ang) * 14, 6.6);
+}
+// atrás de um tronco ou de uma coluna, do lado de fora do centro
+function acharEsconderijo(n) {
+  const cx = Math.floor(n.x / CELL), cz = Math.floor(n.z / CELL); let b = null, bv = 1e9;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const [x, z, r] of grid.get(`${cx + i},${cz + j}`) || []) {
+    if (r > 3) continue; const c = Math.hypot(x, z) || 1, p = { x: x + x / c * (r + .9), z: z + z / c * (r + .9) };
+    if (lugarRuim(p.x, p.z) || naAgua(p) || temObstaculo(p.x, p.z) || tributes.some((e) => e !== n && e.alive && dist2d(e, p) < 5)) continue;
+    const v = dist2d(n, p) - r * 5 + grng() * 6; if (v < bv) { bv = v; b = p; }
+  }
+  return b;
+}
+function passear(n) {
+  if (grng() < .12) { const p = FONTES[Math.floor(grng() * FONTES.length)]; if (dentroDaTempestade(p) && dist2d(n, p) < 130 && genteEm(p.x, p.z, 25, n) < 2) { const a = grng() * 6.283, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3; if (!lugarRuim(x, z)) return andar(n, x, z, 3.4); } }
+  const R = Math.min(220, Math.max(6, G.stormR - 30));
+  for (let k = 0; k < 8; k++) {   // de preferência por perto, em vez de atravessar o mapa toda hora
+    const a = grng() * 6.283, r = 25 + grng() * 70; let x = n.x + Math.sin(a) * r, z = n.z + Math.cos(a) * r; const c = Math.hypot(x, z); if (c > R) { x *= R / c; z *= R / c; }
+    if (!lugarRuim(x, z) && !temObstaculo(x, z) && (k > 5 || genteEm(x, z, 30, n) < 3)) return andar(n, x, z, grng() < .25 ? 5.2 : 2.8);   // prefere lugar vazio
+  }
+  andar(n, n.x * .6, n.z * .6, 3);
+}
 function think(n) {
+  n.crouch = false;
   if (n.espera > 0) { n.target = null; n.state = 'hide'; return goTo(n, n.x, n.z, 0); }
   const center = Math.hypot(n.x, n.z);
-  if (center > G.stormR - 8) { n.state = 'move'; n.target = null; const k = Math.max(0, G.stormR - 25) / (center || 1); return goTo(n, n.x * k, n.z * k, 6.5); }
-  if (haze.on) {
-    const dx = n.x - haze.x, dz = n.z - haze.z, d = Math.hypot(dx, dz) || 1;
-    if (d < haze.r + 6) { n.state = 'move'; n.target = null; return goTo(n, n.x + dx / d * 30, n.z + dz / d * 30, 6.5); }
-  }
   let enemy = null, bd = 1e9;
   for (const e of [PL, ...tributes]) {
     if (!hostileTo(n, e)) continue;
-    const d = dist2d(n, e) * (humano(e) ? .9 : 1);
-    if (humano(e) && G.M < 30 && d > 3.5 && !n.hostile) continue;
+    const real = dist2d(n, e), d = real * (humano(e) ? .9 : 1) - (e === n.target ? 4 : 0);   // não fica trocando de alvo
+    if (humano(e) && G.M < 30 && real > 3.5 && !n.hostile) continue;
     if (d < bd && (showdown() || canSee(n, e))) { bd = d; enemy = e; }
   }
-  // corrida inicial atrás de armas
+  if (enemy) bd = dist2d(n, enemy);
   if (n.ally) return pensarAliado(n, enemy, bd);
+  if (center > G.stormR - Math.min(8, G.stormR * .2) && !(enemy && bd < 5 && center < G.stormR - 1)) { const k = Math.max(G.stormR * .6, G.stormR - 25) / (center || 1); return andar(n, n.x * k, n.z * k, 6.8); }
+  if (haze.on) {
+    const dx = n.x - haze.x, dz = n.z - haze.z, d = Math.hypot(dx, dz) || 1;
+    if (d < haze.r + 6) return andar(n, n.x + dx / d * 30, n.z + dz / d * 30, 6.5);
+  }
   const fr = feraPerto(n, 13);
-  if (fr) { n.target = fr; n.state = n.courage > .55 && n.hp > 45 ? 'fight' : 'flee'; return; }
-  if (n.rush && n.weapon === 'punhos' && G.M < 45 && !(enemy && bd < 3.5)) {
-    let p = null, pd = 1e9;
-    for (const q of pickups) if (RANK[q.type] !== undefined) { const d = dist2d(n, q); if (d < pd) { pd = d; p = q; } }
-    if (p) { n.state = 'move'; n.target = null; return goTo(n, p.x, p.z, 7.5); }
-  }
+  if (fr) { if (n.courage > .55 && n.hp > 45 && !naAgua(n)) { n.target = fr; n.state = 'fight'; } else fugir(n, fr); return; }
+  // o bando avisa os seus: um viu, os que estão perto vão junto
+  if (!enemy && n.pack && G.M > 30) for (const e of tributes) if (e !== n && doBando(n, e) && e.alive && !e.ally && e.state === 'fight' && e.target?.alive && !e.target.fera && hostileTo(n, e.target) && dist2d(n, e) < 28) { enemy = e.target; bd = dist2d(n, enemy); break; }
+  // corrida inicial atrás de armas
+  if (n.rush && n.weapon === 'punhos' && G.M < 45 && !(enemy && bd < 3.5) && pegar(n, (q) => RANK[q.type] !== undefined, 900, 7.5)) return;
   if (enemy) {
-    n.target = enemy;
-    const stronger = power(n) * (.7 + n.aggr) > power(enemy) * .9;
-    const opening = G.M < 6 || (!n.rush && G.M < 90);
-    if (n.hp < 32 && bd > 2.5 && n.courage < .85 && !showdown()) n.state = 'flee';
-    else if (opening && bd > 4) n.state = 'flee';
-    else if (stronger && n.aggr > .3 || bd < 4 || G.M > 900 || showdown()) n.state = 'fight';
-    else n.state = bd < 18 ? 'flee' : 'move';
-    if (n.state !== 'move') return;
+    n.visto = { e: enemy, x: enemy.x, z: enemy.z, t: G.T };
+    const junto = n.pack ? tributes.filter((e) => e !== n && doBando(n, e) && e.alive && !e.ally && dist2d(e, n) < 16).length : 0;
+    const forca = power(n) * (valorArma(n) < RANK[n.weapon] ? .7 : 1) * (.7 + n.aggr) * (1 + Math.min(3, junto) * .35), stronger = forca > power(enemy) * .9;
+    const opening = G.M < 6 || (!n.rush && G.M < 90), final = G.M > 900 || showdown(), mexeu = n.bateu === enemy && G.T - n.bateuT < 6;
+    let luta;
+    if (n.hp < 32 && n.courage < .85 && !final) luta = bd <= 2.5;
+    else if (opening && !mexeu) luta = bd <= 4;
+    else luta = stronger && n.aggr > .3 || bd < 4 || final || mexeu && (n.courage > .45 || stronger);
+    // já tem três em cima do mesmo alvo: não vira multidão
+    const cheio = bd > 3.5 && tributes.filter((e) => e !== n && e.alive && !e.ally && e.state === 'fight' && e.target === enemy && dist2d(e, enemy) < bd).length >= 3;
+    if (cheio) { luta = false; n.luta = false; }
+    // decidiu, segue por uns segundos: não fica indo e voltando
+    if (luta !== n.luta && G.T < (n.firme || 0) && n.target === enemy && !(luta && bd < 2.6) && !(n.hp < 32 && !luta)) luta = n.luta;
+    if (luta !== n.luta || n.target !== enemy) { n.luta = luta; n.firme = G.T + 2.5; }
+    if (luta) { n.vai = null; n.target = enemy; n.state = 'fight'; return; }
+    if (bd < 20 || mexeu || n.state === 'flee' && bd < 28) { n.vai = null; return fugir(n, enemy); }
+  } else if (n.state === 'flee' && n.target?.alive && G.T - (n.visto?.t || -99) < 2.5) return fugir(n, n.target);
+  n.target = null; n.fugaA = undefined;
+  // ferido cuida de si antes de tudo
+  if (n.hp < 60 && pegar(n, curaDe, 75, 5.2)) return;
+  // perdeu de vista: vai conferir onde viu pela última vez
+  const v = n.visto;
+  if (v && n.luta && v.e.alive && n.hp > 40 && G.T - v.t < 9) {
+    if (dist2d(n, v) > 2.5) return andar(n, v.x, v.z, 5.2);
+    if (!v.olhou) { v.olhou = 1; const w = velDe(v.e), l = Math.hypot(w.x, w.z); if (l > 2) { v.x += w.x / l * 14; v.z += w.z / l * 14; return andar(n, v.x, v.z, 4.5); } }
+    n.state = 'procura'; goTo(n, n.x, n.z, 0); return;
   }
-  n.target = null;
-  // saqueia o que estiver por perto
-  for (const q of pickups) if (RANK[q.type] > RANK[n.weapon] && dist2d(n, q) < (n.weapon === 'punhos' ? 70 : 20)) { n.state = 'move'; return goTo(n, q.x, q.z, 4.5); }
-  if (G.M < 40 && !n.rush) { const k = 1 + 120 / (center || 1); n.state = 'move'; return goTo(n, n.x * k, n.z * k, 7); }
-  if (nightF() > .6 && !n.pack) { n.state = 'hide'; return goTo(n, n.x, n.z, 0); }
+  n.visto = null;
+  // arma melhor por perto, e flecha para quem tem arco
+  if (pegar(n, (q) => RANK[q.type] > valorArma(n) || q.type === 'flechas' && n.weapon === 'arco' && n.arrows < 5, valorArma(n) < 1 ? 80 : 28, 4.8)) return;
+  if (G.M < 40 && !n.rush) { const k = 1 + 120 / (center || 1); return andar(n, n.x * k, n.z * k, 7); }
+  if (n.vai) { if (G.T < n.vai.ate && dist2d(n, n.vai) > 4) return andar(n, n.vai.x, n.vai.z, n.vai.v); n.vai = null; }
+  // de noite, ou machucado, os mais medrosos se escondem agachados e trocam de lugar de vez em quando
+  if (!n.pack && G.M < 880 && (nightF() > .6 && n.courage < .5 || n.hp < 40)) {
+    if (!n.toca || G.T > n.tocaAte || lugarRuim(n.toca.x, n.toca.z)) { n.toca = acharEsconderijo(n); n.tocaAte = G.T + 25 + grng() * 30; }
+    if (n.toca) { if (dist2d(n, n.toca) > 1.2) return andar(n, n.toca.x, n.toca.z, 3.4); n.state = 'hide'; n.crouch = true; return goTo(n, n.x, n.z, 0); }
+  }
   if (n.pack) {
-    const leader = tributes.find((t) => t.pack && t.alive);
-    if (leader && leader !== n) { n.state = 'move'; return goTo(n, leader.x + ((n.i % 4) - 1.5) * 2.5, leader.z + (Math.floor(n.i / 4) - 1) * 3, dist2d(n, leader) > 12 ? 7 : 3.5); }
-    if (G.M > 100 && G.quiet > 15 && grng() < .5) { const f = focos(), a = f[Math.floor(grng() * f.length)]; n.state = 'move'; return goTo(n, a.x + (grng() - .5) * 60, a.z + (grng() - .5) * 60, 4); }
+    const leader = tributes.find((t) => doBando(n, t) && t.alive && !t.ally);
+    if (leader && leader !== n) { const d = dist2d(n, leader), x = leader.x + ((n.i % 4) - 1.5) * 3.5, z = leader.z + (n.i % 2 ? 3 : -2); return andar(n, x, z, d > 12 ? 7 : Math.hypot(x - n.x, z - n.z) > 2 ? 3.8 : leader.speed); }
+    if (G.M > 100 && G.quiet > 15 && n.village === Math.floor(G.T / 40) % 3 && grng() < .5) { const f = focos(), a = f[Math.floor(grng() * f.length)], x = a.x + (grng() - .5) * 60, z = a.z + (grng() - .5) * 60; if (!lugarRuim(x, z)) return andar(n, x, z, 4); }
   }
-  if (n.state !== 'move' || Math.hypot(n.tx - n.x, n.tz - n.z) < 3) {
-    if (grng() < .3) { const p = AGUA[Math.floor(grng() * AGUA.length)]; if (p && dentroDaTempestade(p) && dist2d(n, p) < 160) { n.state = 'move'; return goTo(n, p.x + (grng() < .5 ? -9 : 9), p.z, 3.2); } }
-    const a = grng() * 6.283, r = G.M > 850 ? grng() * 20 : 30 + grng() * 190;
-    n.state = 'move'; goTo(n, Math.cos(a) * r, Math.sin(a) * r * .85, grng() < .2 ? 5.5 : 2.4);
-  }
+  if (n.state !== 'move' || Math.hypot(n.tx - n.x, n.tz - n.z) < 3 || lugarRuim(n.tx, n.tz) || G.T > (n.passeio || 0)) { n.passeio = G.T + 30; passear(n); }
 }
+const velDe = (e) => e.isPlayer ? P.vel : { x: Math.sin(e.yaw) * (e.speed || 0), z: Math.cos(e.yaw) * (e.speed || 0) };
 const blocked = (x, z) => height(x, z) < WATER - .9 || z > CLIFF_Z - 6 || Math.hypot(x, z) > LIMIT - 6 || poison.some((p) => Math.hypot(p.x - x, p.z - z) < p.r);
 // ---------------------------------------------------------------- aliança
 // ordem: 'segue' anda com você, 'fica' guarda o lugar. `alvo` é quem você mandou atacar.
@@ -2651,34 +2807,52 @@ const lerFeras = (l) => {
 };
 const contarFeras = () => feras.length ? feras.map((f) => [f.id, dec(f.x), dec(f.z), dec(f.yaw), f.alive ? Math.max(1, Math.ceil(f.hp)) : 0, f.bote > 0 ? 1 : f.pulo > 0 ? 2 : 0, dec(f.speed)]) : 0;
 
+// escolhe por onde passar: reto se der, senão contorna pelo lado mais livre e mantém esse lado
+function desviar(n, a, d) {
+  const custo = (b) => {
+    const sx = Math.sin(b), sz = Math.cos(b); let c = 0;
+    for (const k of [1.1, 2.6]) { if (k > d + .3) break; const x = n.x + sx * k, z = n.z + sz * k; if (temObstaculo(x, z)) c += 4 / k; else if (blocked(x, z)) c += height(x, z) < WATER - .9 ? (n.ally ? 0 : .12) : 5 / k; }
+    return c;
+  };
+  if (custo(a) < .01) return a;
+  let m = 1e9, r = a;
+  for (const o of [0, .45, -.45, .9, -.9, 1.4, -1.4, 2, -2]) { const c = custo(a + o) + Math.abs(o) * .55 + (n.lado && o * n.lado < 0 && G.T < n.ladoAte ? .7 : 0); if (c < m) { m = c; r = a + o; } }
+  if (r !== a) { n.lado = Math.sign(r - a); n.ladoAte = G.T + 1.6; }
+  return r;
+}
+const virar = (n, a, dt, v = 9) => { n.yaw += Math.atan2(Math.sin(a - n.yaw), Math.cos(a - n.yaw)) * Math.min(1, dt * v); };
 function updateNPC(n, dt) {
   if (n.espera > 0) n.espera -= dt;
   n.think -= dt; n.cd -= dt; n.detour -= dt;
-  if (n.think <= 0) { n.think = .3 + grng() * .3; think(n); }
-  const w = WEAPONS[n.weapon], t = n.target;
-  let speed = n.want || 0;
-  if (t && (!t.alive)) { n.target = null; n.state = 'idle'; n.think = 0; }
-  if (n.state === 'fight' && n.target) {
-    const d = dist2d(n, n.target), ranged = n.weapon === 'arco' && n.arrows > 0 && d > 7 && d < 34;
-    if (ranged) {
-      speed = 0; n.yaw = Math.atan2(t.x - n.x, t.z - n.z);
+  if (n.think <= 0) { n.think = .25 + grng() * .25; think(n); }
+  if (n.target && !n.target.alive) { n.target = null; n.state = 'idle'; n.think = 0; n.visto = null; }
+  const w = WEAPONS[n.weapon], t = n.target; let speed = n.want || 0, olhar = null;
+  if (n.state === 'fight' && t) {
+    const d = dist2d(n, t), flechas = n.weapon === 'arco' && n.arrows > 0, mira = Math.atan2(t.x - n.x, t.z - n.z), lado = n.i % 2 ? 1 : -1;
+    if (flechas && d > 4.5 && d < 36) {
+      // arqueiro: mira onde o alvo vai estar, anda de lado e recua se chegarem perto
+      olhar = mira; n.tx = t.x; n.tz = t.z; speed = 0;
+      if (d < 10) { goTo(n, n.x * 2 - t.x, n.z * 2 - t.z, 0); speed = 4; } else if (n.cd > .5) { const s = Math.sin(G.T * .9 + n.i) > 0 ? 1 : -1; n.tx = n.x + Math.cos(mira) * s * 4; n.tz = n.z - Math.sin(mira) * s * 4; speed = 1.8; }
       if (n.cd <= 0) {
         n.cd = 2.2 + grng(); n.arrows--;
-        const err = (1.15 - n.skill) * d * .09, fly = d / 40;
-        launch(n, 'arco', n.x, n.y + 1.45, n.z, t.x - n.x + (grng() - .5) * err, t.y + 1.1 - n.y - 1.45 + 3 * fly * fly + (grng() - .5) * err * .4, t.z - n.z + (grng() - .5) * err, 40, humano(t) ? 17 : 24);
-        if (d < 40) audio.bow();
+        const err = (1.15 - n.skill) * d * .09, fly = d / 40, v = velDe(t), q = fly * n.skill * .8;
+        launch(n, 'arco', n.x, n.y + 1.45, n.z, t.x + v.x * q - n.x + (grng() - .5) * err, t.y + 1.1 - n.y - 1.45 + 3 * fly * fly + (grng() - .5) * err * .4, t.z + v.z * q - n.z + (grng() - .5) * err, 40, humano(t) ? 17 : 24);
+        if (dist2d(n, PL) < 40) audio.bow();
       }
-    } else {
-      n.tx = t.x; n.tz = t.z; speed = d > w.range * .8 ? 4.6 + n.skill * 2 : 0;
-      if (d <= w.range + .2) {
-        n.yaw = Math.atan2(t.x - n.x, t.z - n.z);
-        if (n.cd <= 0 && n.windup <= 0 && G.M > 2 && (!humano(t) || G.M - (t.lastSwing ?? -9) > .7)) { n.windup = .42; t.lastSwing = G.M; }
-      }
-    }
-  } else if (n.state === 'flee' && n.target) {
-    n.tx = n.x * 2 - t.x; n.tz = n.z * 2 - t.z; speed = 6.4;
-    if (dist2d(n, t) > 34) { n.state = 'idle'; n.target = null; n.think = 0; }
-  }
+    } else if (d > w.range * .85) {
+      // corre para onde o alvo está indo; contra quem atira, vem em zigue-zague
+      const v = velDe(t), q = Math.min(.8, d / 12) * n.skill, a = Math.atan2(t.x + v.x * q - n.x, t.z + v.z * q - n.z) + (t.weapon === 'arco' && d > 7 ? Math.sin(G.T * 2.4 + n.i) * .6 : 0);
+      n.tx = n.x + Math.sin(a) * d; n.tz = n.z + Math.cos(a) * d; speed = 4.8 + n.skill * 2.2;
+      if (n.cd > .35 && d < w.range + 1.5) speed = 1.5;   // acabou de bater: espera o golpe voltar antes de colar
+    } else if (n.cd > .25 && n.windup <= 0) {
+      // entre um golpe e outro, roda em volta em vez de ficar plantado
+      const dentro = d < 1.5 ? .9 : 0; olhar = mira;
+      n.tx = n.x + Math.cos(mira) * lado * 3 - Math.sin(mira) * dentro * 3; n.tz = n.z - Math.sin(mira) * lado * 3 - Math.cos(mira) * dentro * 3; speed = 1.6 + n.skill * 1.2;
+    } else speed = 0;
+    if (d < 6) olhar = mira;
+    if (d <= w.range + .2 && !(flechas && d > 4.5) && n.cd <= 0 && n.windup <= 0 && G.M > 2 && Math.abs(t.y - n.y) < 1.8 && (!humano(t) || G.M - (t.lastSwing ?? -9) > .7)) { n.windup = .42; if (humano(t)) t.lastSwing = G.M; }
+  } else if (n.state === 'flee' && t && dist2d(n, t) > 36 && !(n.bateu === t && G.T - n.bateuT < 4)) { n.state = 'idle'; n.target = null; n.think = 0; }
+  else if (n.state === 'procura') olhar = n.yaw + 1.3 * dt * 9;   // olha em volta
   if (n.windup > 0) {
     n.windup -= dt; speed *= .25;
     if (n.windup <= 0) {
@@ -2691,28 +2865,37 @@ function updateNPC(n, dt) {
   }
   const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
   if (d < .6) speed = 0;
-  if (n.ally && speed > 6 && height(n.x, n.z) < WATER - 1) speed = 6;   // nada atrás de você
+  if (speed > 0 && height(n.x, n.z) < WATER - .9) speed = Math.min(speed, n.ally ? 6 : 3.8);   // nadando
   if (n.ally && speed > 0 && n.state !== 'fight') speed = Math.min(speed, d / dt);
   if (speed > 0) {
     let a = Math.atan2(dx, dz);
     if (n.detour > 0) a += n.turn;
-    else if (!n.ally && blocked(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3)) { n.turn = blocked(n.x + Math.sin(a + 1.4) * 3, n.z + Math.cos(a + 1.4) * 3) ? -1.4 : 1.4; n.detour = .9; a += n.turn; }
-    n.yaw = a;
-    const before = { x: n.x, z: n.z };
+    else if ((n.passo = (n.passo || 0) - dt) <= 0) { n.passo = .1 + n.i % 4 * .02; n.desvio = desviar(n, a, d) - a; }
+    if (n.detour <= 0) a += n.desvio || 0;
+    if (olhar === null) virar(n, a, dt);
+    const bx = n.x, bz = n.z;
     n.x += Math.sin(a) * speed * dt; n.z += Math.cos(a) * speed * dt;
     collide(n);
     if (n.z > CLIFF_Z - 4) n.z = CLIFF_Z - 4;
-    if (Math.hypot(n.x - before.x, n.z - before.z) < speed * dt * .35 && n.detour <= 0) { n.turn = grng() < .5 ? 1.5 : -1.5; n.detour = .6; }
+    n.travado = Math.hypot(n.x - bx, n.z - bz) < speed * dt * .35 ? (n.travado || 0) + dt : 0;
+    if (n.travado > .25 && n.detour <= 0) { n.travado = 0; n.turn = (n.lado = -(n.lado || 1)) * 1.7; n.detour = .7; }
+  }
+  if (olhar !== null) virar(n, olhar, dt, n.state === 'procura' ? 1 : 12);
+  // ninguém fica dentro de ninguém
+  for (const o of n.espera > 0 ? [] : [PL, ...tributes]) {
+    if (o === n || !o.alive) continue; const ex = n.x - o.x, ez = n.z - o.z; if (ex > 1 || ex < -1 || ez > 1 || ez < -1) continue;
+    const e = Math.hypot(ex, ez); if (e < .95) { const f = Math.min(.95 - e, dt * 4), g = e || 1; n.x += (e ? ex / g : Math.sin(n.i)) * f; n.z += (e ? ez / g : Math.cos(n.i)) * f; }
   }
   n.speed = speed;
   n.y = Math.max(height(n.x, n.z), WATER - 1.1);
-  if (n.weapon === 'punhos' || speed > 0) {
-    for (const q of pickups) {
-      if (dist2d(n, q) > 1.4) continue;
-      if (RANK[q.type] > RANK[n.weapon]) { if (n.weapon !== 'punhos') addPickup(n.weapon, n.x + 1.6, n.z); n.weapon = q.type; if (q.type === 'arco') n.arrows = 8; takePickup(q); }
-      else if ((q.type === 'bandagem' || q.type === 'pao') && n.hp < 60) { n.hp += 35; takePickup(q); }
-      break;
-    }
+  if (n.espera > 0) return;
+  for (const q of pickups) {
+    if (dist2d(n, q) > 1.4) continue;
+    if (RANK[q.type] > valorArma(n)) { if (n.weapon !== 'punhos') addPickup(n.weapon, n.x + 1.6, n.z); n.weapon = q.type; if (q.type === 'arco') n.arrows = 8; takePickup(q); }
+    else if (q.type === 'flechas' && n.weapon === 'arco' && n.arrows < 5) { n.arrows += 6; takePickup(q); }
+    else if (curaDe(q) && n.hp < 60) { n.hp = Math.min(100, n.hp + 35); takePickup(q); }
+    else continue;
+    break;
   }
 }
 
@@ -2759,7 +2942,7 @@ function director(dt) {
       const n = pool[0];
       if (n) {
         if (dist2d(n, alvo) > 90) { const a = grng() * 6.283; const x = alvo.x + Math.cos(a) * 55, z = alvo.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
-        n.state = 'move'; goTo(n, alvo.x, alvo.z, 4.5); n.think = 12;
+        n.vai = { x: alvo.x, z: alvo.z, v: 4.5, ate: G.T + 14 }; n.think = 0;
         if (alvo === PL) showTip($t('Tem alguém vindo pelo capim'), 4);
       }
     }
@@ -2770,11 +2953,11 @@ function director(dt) {
   }
 
   // anoitecer: homenagem aos caídos
-  if (G.dusk === 0 && G.M > 455) {
+  if (G.dusk === 0 && G.M > 512) {   // já escuro, pra luz da projeção aparecer
     G.dusk = 1; audio.anthem(); releaseLanterns(Math.min(60, G.fallen.length));
-    $('memorialList').textContent = G.fallen.map((n) => `${n.name}, ${VILLAGES[n.village][0]}`).join('\n');
-    $('memorial').hidden = false; setTimeout(() => { $('memorial').hidden = true; }, 14000);
+    mostrarNoCeu($t('Olhe pro céu: quem caiu hoje'));
   }
+  if (G.dusk === 1 && G.M > 805) { G.dusk = 2; if (mostrarNoCeu($t('Olhe pro céu: quem caiu à noite'))) audio.anthem(); }
   // noite: bruma rosada
   if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner($t('Bruma rosa'), $t('Está descendo da montanha e tira vida. Vá pro outro lado.')); }
   if (haze.on) {
@@ -2793,7 +2976,7 @@ function director(dt) {
 }
 
 function updateEffects(dt) {
-  petals.update(dt); atualizarVoando(dt); animarMarcos(dt);
+  petals.update(dt); atualizarVoando(dt); animarMarcos(dt); animarHolo(dt);
   for (const p of pickups) if (Math.abs(p.x - camera.position.x) < 70 && Math.abs(p.z - camera.position.z) < 70) p.m.rotation.y += dt * 1.4;
   for (let i = lanterns.length - 1; i >= 0; i--) { const l = lanterns[i]; l.userData.t += dt; l.position.y += l.userData.v * dt; l.position.x += Math.sin(l.userData.t * .5 + i) * dt; if (l.userData.t > 40) { scene.remove(l); lanterns.splice(i, 1); } }
   for (let i = gifts.length - 1; i >= 0; i--) {
@@ -2802,8 +2985,9 @@ function updateEffects(dt) {
     if (g.g.position.y <= height(g.x, g.z) + .5) {
       scene.remove(g.g); gifts.splice(i, 1);
       if (!conduz()) continue;
-      addPickup('bandagem', g.x, g.z); addPickup(PL.inv.machado ? 'arco' : 'machado', g.x + 1.3, g.z);
-      if (g.supr) { addPickup('bandagem', g.x, g.z + 1.6); addPickup('flechas', g.x, g.z - 1.6); addPickup('lanca', g.x + 1.8, g.z + 1.6); } addPickup('pao', g.x - 1.3, g.z);
+      const arma = ['machado', 'lanca', 'arco'][Math.floor(Math.random() * 3)];
+      if (g.supr) ['bandagem', arma, 'pao', 'flechas'].forEach((t, k) => addPickup(t, g.x + Math.cos(k * 1.57) * 1.4, g.z + Math.sin(k * 1.57) * 1.4));
+      else { addPickup('bandagem', g.x, g.z); addPickup(Math.random() < .5 ? 'pao' : arma, g.x + 1.3, g.z); }
     }
   }
   const nf = nightF();
@@ -2828,7 +3012,7 @@ function updateGameUI(dt) {
   if (slots !== weaponEl.dataset.s) { weaponEl.dataset.s = slots; weaponEl.innerHTML = slots; }
   if (TEST) updateTestPanel();
   const u = canAct() && usoAgora();
-  const pt = u ? u.texto : ''; if (promptEl.dataset.t !== pt) { promptEl.dataset.t = pt; promptEl.hidden = !pt; promptEl.innerHTML = pt ? `<kbd>${isTouch ? $t('pegar') : 'E'}</kbd><span></span>` : ''; if (pt) promptEl.lastChild.textContent = pt; }
+  const pt = u ? u.texto : ''; if (promptEl.dataset.t !== pt) { promptEl.dataset.t = pt; promptEl.hidden = !pt; promptEl.innerHTML = pt ? `${u.aviso ? '' : `<kbd>${isTouch ? $t('pegar') : 'E'}</kbd>`}<span></span>` : ''; if (pt) promptEl.lastChild.textContent = pt; }
   uiMissoes(); uiAliado();
   if (MULTI) $('skipBtn').hidden = !conduz() || haPessoaViva();
   drawRadar();
@@ -2873,24 +3057,31 @@ for (let a = 0; a < 6.28; a += .5) { const x = POND.x + Math.cos(a) * 26, z = PO
 const RUINAS = [[-150, -70], [70, -165], [-60, -190], [205, 95], [-215, 85], [40, 210]].map(([x, z]) => ({ x, z }));
 const distEu = (p) => Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
 const pertoDeMim = (l) => l.reduce((m, p) => (!m || distEu(p) < distEu(m) ? p : m), null);
-// a margem mais perto, e não o meio do rio
-let margemT = -9, margemP = null;
-function margem() {
-  if (Math.abs(fogU.uTime.value - margemT) < .7) return margemP; margemT = fogU.uTime.value;
-  const p = pertoDeMim(AGUA.filter((q) => dentroDaTempestade(q, 5))); if (!p) return margemP = null;
-  const d = distEu(p) || 1; let q = p; for (let k = 0; k < Math.min(d, 40); k++) { q = { x: p.x + (P.pos.x - p.x) / d * k, z: p.z + (P.pos.z - p.z) / d * k }; if (height(q.x, q.z) > WATER + .25) break; } return margemP = q;
+// só a água das fontes é boa. A do rio e a do lago matam a sede, mas fazem mal
+const FONTES = [];
+{
+  const pedra = sunFog(new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: .85, flatShading: true, envMapIntensity: .5 })), agua = new THREE.MeshBasicMaterial({ color: 0x4fc8ff }), luz = new THREE.MeshBasicMaterial({ color: 0x6cd0ff, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const base = mergeGeometries([new THREE.CylinderGeometry(1.25, 1.4, .8, 10, 1, true).translate(0, .4, 0), new THREE.CylinderGeometry(1, 1, .8, 10, 1, true).scale(-1, 1, 1).translate(0, .4, 0), new THREE.RingGeometry(1, 1.25, 10).rotateX(-Math.PI / 2).translate(0, .8, 0), new THREE.CylinderGeometry(.2, .28, 1.9, 8).translate(0, .95, 0), new THREE.CylinderGeometry(.55, .25, .3, 10).translate(0, 1.95, 0)]);
+  const bebe = mergeGeometries([new THREE.CircleGeometry(1.02, 16).rotateX(-Math.PI / 2).translate(0, .62, 0), new THREE.CircleGeometry(.5, 12).rotateX(-Math.PI / 2).translate(0, 2.12, 0), ...[0, 1, 2, 3].map((k) => new THREE.CylinderGeometry(.05, .08, 1.4, 5).translate(Math.cos(k * 1.57) * .6, 1.35, Math.sin(k * 1.57) * .6))]);
+  for (const [fx, fz] of [[-32, 34], [95, -120], [-125, -10], [40, 130], [-70, -150], [215, 40], [-190, 170]]) for (let k = 0; k < 200; k++) {   // o lugar firme mais perto de cada ponto
+    const a = k * 2.4, r = Math.sqrt(k) * 2.5, x = fx + Math.cos(a) * r, z = fz + Math.sin(a) * r, y = height(x, z);
+    if (y < WATER + 1.2 || blocked(x, z) || temObstaculo(x, z) || [0, 1.57, 3.14, 4.71].some((q) => Math.abs(height(x + Math.cos(q) * 2, z + Math.sin(q) * 2) - y) > .7 || temObstaculo(x + Math.cos(q) * 2.2, z + Math.sin(q) * 2.2)) || poison.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 8)) continue;
+    const g = new THREE.Group(), m = new THREE.Mesh(base, pedra), f = new THREE.Mesh(new THREE.CylinderGeometry(.3, .6, 20, 12, 1, true).translate(0, 12, 0), luz); m.castShadow = m.receiveShadow = true;
+    g.add(m, new THREE.Mesh(bebe, agua), f); g.position.set(x, y - .1, z); scene.add(g); addCollider(x, z, 1.35); FONTES.push({ x, z, y }); break;
+  }
 }
+const fontePerto = () => pertoDeMim(FONTES.filter((f) => dentroDaTempestade(f, 5)));
 // círculos na água: passos, mergulho, goles
 const ondas = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.userData.t = 9; scene.add(m); return m; });
 let proxOnda = 0;
 function ondinha(x, z, raio = 1.6) { const m = ondas[proxOnda++ % 8]; m.position.set(x, WATER + .04, z); m.userData.t = 0; m.userData.r = raio; m.visible = true; }
 function atualizarOndas(dt) { for (const m of ondas) if (m.visible) { const k = m.userData.t += dt / 1.3; m.scale.setScalar(.2 + m.userData.r * Math.sqrt(k)); m.material.opacity = .5 * (1 - k); if (k >= 1) m.visible = false; } }
-function beber(rio) { if (corpo.gole > 0) return; corpo.gole = 1.2; corpo.goles = 0; corpo.golePra = Math.min(1, corpo.sede + (rio ? 1 : .55)); corpo.rio = rio; }
+function beber(de) { if (corpo.gole > 0) return; corpo.gole = 1.2; corpo.goles = 0; corpo.golePra = Math.min(1, corpo.sede + (de === 'fonte' ? 1 : de === 'rio' ? .45 : .55)); corpo.de = de; corpo.rio = de === 'rio'; }
 function cuidarGole(dt) {
   if (corpo.gole <= 0) return; corpo.gole -= dt; corpo.sede = Math.max(corpo.sede, lerp(corpo.golePra, corpo.sede, Math.exp(-3.5 * dt)));
   const n = Math.floor((1.2 - corpo.gole) / .38);
-  if (n > corpo.goles && n <= 3) { corpo.goles = n; audio.gole(); const fx = P.pos.x - Math.sin(P.yaw) * 1.1, fz = P.pos.z - Math.cos(P.yaw) * 1.1; if (corpo.rio) { ondinha(fx, fz, 1.4); petals.burst(fx, WATER + .3, fz, '#bfeaff', 9); } }
-  if (corpo.gole <= 0) { corpo.sede = corpo.golePra; if (corpo.rio) corpo.cantil = 2; else corpo.cantil--; celebrar('agua', 1, null, corpo.rio ? $t('Sede zerada, cantil cheio') : corpo.cantil ? $t('Bebeu do cantil. Resta 1 gole') : $t('Bebeu do cantil. Acabou')); }
+  if (n > corpo.goles && n <= 3) { corpo.goles = n; audio.gole(); const fx = P.pos.x - Math.sin(P.yaw) * 1.1, fz = P.pos.z - Math.cos(P.yaw) * 1.1; if (corpo.rio) { ondinha(fx, fz, 1.4); petals.burst(fx, WATER + .3, fz, '#9fd06a', 9); if (conduz()) damage(PL, 5, null, true); else pedir({ q: 'fraqueza', d: 5 }); G.flash = .5; } else if (corpo.de === 'fonte') petals.burst(fx, P.pos.y - .7, fz, '#bfeaff', 9); }
+  if (corpo.gole <= 0) { corpo.sede = corpo.golePra; if (corpo.rio) return showTip($t('A água do rio te fez mal. Beba nas fontes'), 4); if (corpo.de === 'fonte') corpo.cantil = 2; else corpo.cantil--; celebrar('agua', 1, null, corpo.de === 'fonte' ? $t('Sede zerada, cantil cheio') : corpo.cantil ? $t('Bebeu do cantil. Resta 1 gole') : $t('Bebeu do cantil. Acabou')); }
 }
 const naBeira = () => height(P.pos.x, P.pos.z) < WATER + 1.1 && P.pos.z < CLIFF_Z;
 const dentroDaTempestade = (p, folga = 25) => Math.hypot(p.x, p.z) < G.stormR - folga;
@@ -2928,14 +3119,15 @@ const falta = (m) => pertoDeMim(m.l.filter((o) => !o.feito)), contar = (m) => m.
 const segundos = (m) => `${Math.max(0, Math.ceil(m.precisa - (m.fica || 0)))} s`;
 const DE = [$t('do Distrito Federal'), $t('de São Paulo'), $t('do Rio de Janeiro'), $t('de Minas Gerais'), $t('da Bahia'), $t('de Pernambuco'), $t('do Ceará'), $t('do Pará'), $t('do Amazonas'), $t('de Goiás'), $t('do Amapá'), $t('do Acre')];
 const nomeCurto = (n) => `${n.name}, ${DE[n.village]}`;
+const comidaPerto = () => { const p = pertoDeMim(pickups.filter((q) => (q.type === 'pao' || q.type === 'fruta') && dentroDaTempestade(q, 5))); return p && distEu(p) < 40 ? p : null; };   // de longe é preciso procurar
 const MISSOES = {
   arma: {
     pode: () => PL.weapon === 'punhos' && WORDER.every((w) => w === 'punhos' || !PL.inv[w]),
     texto: () => pickups.some((p) => p.type === minhaArma()[0] && dentroDaTempestade(p)) ? $t`Pegue ${minhaArma()[1]}` : $t('Ache uma arma'), feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
     alvo: () => pertoDeMim(pickups.filter((p) => p.type === minhaArma()[0] && dentroDaTempestade(p))) || pertoDeMim(pickups.filter((p) => RANK[p.type] && dentroDaTempestade(p))),
   },
-  agua: { pode: () => corpo.sede < .5 && !corpo.cantil, texto: $t('Beba água e encha o cantil'), cor: '#6cc4ff', feito: () => corpo.sede > .9, alvo: margem },
-  comida: { pode: () => corpo.fome < .5, texto: $t('Ache comida'), feito: () => corpo.fome > .55, alvo: () => pertoDeMim(pickups.filter((p) => (p.type === 'pao' || p.type === 'fruta') && dentroDaTempestade(p, 5))) },
+  agua: { pode: () => corpo.sede < .5 && !corpo.cantil, texto: $t('Beba numa fonte de água limpa'), cor: '#6cc4ff', feito: () => corpo.sede > .9, alvo: fontePerto },
+  comida: { pode: () => corpo.fome < .5, procura: true, texto: () => comidaPerto() ? $t('Tem comida aqui perto') : $t('Ache comida. As árvores cor-de-rosa dão fruta'), feito: () => corpo.fome > .55, alvo: comidaPerto },
   bau: {
     pode: () => RUINAS.some((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40),
     comeca(m) { const l = RUINAS.filter((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40).sort((a, b) => distEu(a) - distEu(b)); m.local = l[Math.floor(Math.random() * Math.min(2, l.length))]; bau.position.set(m.local.x, height(m.local.x, m.local.z), m.local.z); bau.visible = true; },
@@ -2984,9 +3176,9 @@ const MISSOES = {
     alvo: () => pertoDeMim(ferasVivas()), feito: (m) => (G.feras || 0) > m.n, falhou: () => !ferasVivas().length && $t('Os bestantes foram embora'), premio() { pedir({ q: 'premio' }); },
   },
   resistir: {
-    pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: $t('Você segurou o Relicário'), vale: $t('10 flechas e um presente'), cor: '#ff8fb0',
+    pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: $t('Você segurou o Relicário'), vale: $t('6 flechas e um presente'), cor: '#ff8fb0',
     comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? $t`Fique no Relicário: ${segundos(m)}` : $t('Fique 20 segundos no Relicário'), parte: (m) => (m.fica || 0) / 20,
-    alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 20, fim: limparMarcos, premio() { PL.arrows += 10; celebrar('flechas', 10); pedir({ q: 'premio' }); },
+    alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 20, fim: limparMarcos, premio() { PL.arrows += 6; celebrar('flechas', 6); pedir({ q: 'premio' }); },
   },
 };
 function ficar(m, dt) { m.dentro = distEu(m.local) < m.local.r; if (m.dentro) m.fica = (m.fica || 0) + dt; }
@@ -3001,7 +3193,7 @@ function cumprir(texto) {
 }
 function escolherMissao() {
   if (corpo.sede < .4 && MISSOES.agua.pode() && MISSOES.agua.alvo()) return 'agua';
-  if (corpo.fome < .35 && MISSOES.comida.alvo()) return 'comida';
+  if (corpo.fome < .35) return 'comida';
   if (MISSOES.arma.pode()) return 'arma';
   // cada pessoa começa num ponto diferente da lista, então ninguém faz a mesma missão ao mesmo tempo
   for (let i = 0; i < ORDEM.length; i++) { const k = ORDEM[(minhaVez() + M.passo + i) % ORDEM.length]; if (k !== M.ultima && MISSOES[k].pode()) { M.passo += i + 1; return k; } }
@@ -3011,12 +3203,13 @@ function cuidarMissoes(dt) {
   if (!canAct() || !PL.alive) return;
   // o corpo cobra: água dura uns 5 minutos, comida também
   if (!G.god) { corpo.sede = Math.max(0, corpo.sede - dt / (P.hs > 7 ? 220 : 320)); corpo.fome = Math.max(0, corpo.fome - dt / 300); }
+  PL.meds = Math.min(CABE.bandagem, PL.meds); PL.arrows = Math.min(CABE.flechas, PL.arrows);
   cuidarGole(dt); G.revela = Math.max(0, (G.revela || 0) - dt);
   corpo.acc += dt;
   if (corpo.acc > 2) {
     corpo.acc = 0;
     const d = (corpo.sede <= 0 ? 3 : 0) + (corpo.fome <= 0 ? 2 : 0);
-    if (d) { showTip(corpo.sede <= 0 ? $t('Você está com sede. Procure o rio') : $t('Você está fraco de fome'), 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
+    if (d) { showTip(corpo.sede <= 0 ? $t('Você está com sede. Procure uma fonte') : $t('Você está fraco de fome'), 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
   }
   const m = M.atual, c = m && MISSOES[m.k];
   if (!m) { M.espera -= dt; if (M.espera <= 0) { const k = escolherMissao(); if (k) comecarMissao(k); else M.espera = 4; } return; }
@@ -3026,7 +3219,7 @@ function cuidarMissoes(dt) {
   if (c.feito?.(m)) return cumprir(m.k === 'agua' ? $t('Sede resolvida') : m.k === 'comida' ? $t('Barriga cheia') : m.k === 'arma' ? $t('Armado') : c.fimTexto || $t('A plateia adorou'));
   const f = c.falhou?.(m); if (f) { showTip(f, 3); return encerrarMissao(6); }
   c.anda?.(m, dt); if (M.atual !== m) return;
-  if (m.t > (c.prazo || 110) || (m.t > 6 && !c.alvo(m)) || (m.local && !dentroDaTempestade(m.local, 5))) encerrarMissao(3);
+  if (m.t > (c.prazo || 110) || (m.t > 6 && !c.procura && !c.alvo(m)) || (m.local && !dentroDaTempestade(m.local, 5))) encerrarMissao(3);
 }
 
 // pedidos a quem conduz; `n` é quem pediu (PL ou o corpo de outra pessoa)
@@ -3034,7 +3227,7 @@ const pedir = (d) => { if (conduz()) atender(PL, d); else paraConduz({ t: 'pedid
 const responder = (n, d) => { if (n === PL) resposta(d); else mandar({ t: 'resposta', ...d }, [n.pessoa]); };
 function atender(n, d) {
   if (!n?.alive) return;
-  if (d.q === 'bau' && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.hypot(n.x - d.x, n.z - d.z) < 9) ['bandagem', Math.random() < .5 ? 'lanca' : 'arco', 'pao', 'flechas'].forEach((t, i) => addPickup(t, d.x + Math.cos(i * 1.57) * 2, d.z + Math.sin(i * 1.57) * 2));
+  if (d.q === 'bau' && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.hypot(n.x - d.x, n.z - d.z) < 9) ['bandagem', Math.random() < .5 ? 'lanca' : 'arco', 'pao'].forEach((t, i) => addPickup(t, d.x + Math.cos(i * 1.57) * 2, d.z + Math.sin(i * 1.57) * 2));
   if (['ordem', 'romper', 'manter', 'cuidar'].includes(d.q)) {
     const v = doGlobal(d.v); if (!v?.alive || v.isPlayer || v.pessoa || v.fera) return;
     if (d.q === 'manter') { if (!v.ally) { v.ally = n; v.hostile = false; v.target = null; v.think = 0; } return; }
@@ -3073,17 +3266,26 @@ function soltarAliados(dono) { for (const n of tributes) if (n.ally === dono) { 
 // suprimentos: caem num ponto que todo mundo vê, e os rivais também vão atrás
 const supr = { prox: 55, atual: null };
 function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip($t('Suprimentos caindo. Os rivais também viram'), 5); audio.gong(); }
+// de tempos em tempos nasce uma fruta numa árvore cor-de-rosa, longe da vista de quem joga
+let proxFruta = 40;
+function nascerFruta(dt) {
+  if (!conduz() || (proxFruta -= dt) > 0) return; proxFruta = 35;
+  if (pickups.filter((p) => p.type === 'fruta').length >= 9) return;
+  const l = blossoms.map(([x, z]) => ({ x: x + 1.6, z: z + 1.1 })).filter((p) => dentroDaTempestade(p) && !pickups.some((q) => dist2d(p, q) < 3) && focos().every((f) => dist2d(f, p) > 30));
+  if (l.length) { const p = l[Math.floor(Math.random() * l.length)]; addPickup('fruta', p.x, p.z); }
+}
 function cuidarSuprimentos(dt) {
+  nascerFruta(dt);
   if (supr.atual && (supr.atual.t += dt) > 60) supr.atual = null;
   if (!conduz() || (supr.prox -= dt) > 0 || G.M > 960) return;
-  supr.prox = 80;
+  supr.prox = 95;
   const f = focos(), c = f[Math.floor(Math.random() * f.length)], R = Math.min(G.stormR * .7, 240);
   for (let i = 0; i < 40; i++) {
     const a = Math.random() * 6.283, r = 60 + Math.random() * 60; let x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; const d = Math.hypot(x, z); if (d > R) { x *= R / d; z *= R / d; }
     if (blocked(x, z) || Math.hypot(x, z) < 12) continue;
     cairSuprimento(x, z, 70); mandar({ t: 'suprimento', x: dec(x), z: dec(z) });
-    const perto = tributes.filter((n) => n.alive && !n.pessoa && !n.ally && !n.espera).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, 5);
-    for (const n of perto) { n.state = 'move'; n.target = null; goTo(n, x + (Math.random() - .5) * 8, z + (Math.random() - .5) * 8, 5.5); n.think = 9 + Math.random() * 3; }
+    const perto = tributes.filter((n) => n.alive && !n.pessoa && !n.ally && !n.espera).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, 3);
+    for (const n of perto) { n.vai = { x: x + (Math.random() - .5) * 8, z: z + (Math.random() - .5) * 8, v: 5.5, ate: G.T + 16 }; n.think = 0; }
     return;
   }
 }
@@ -3125,10 +3327,13 @@ function usoAgora() {
   const m = M.atual, u = m && MISSOES[m.k].uso?.(m); if (u) return u;
   const a = allyCandidate(); if (a) return { texto: $t`aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); } };
   const al = meuAliado(); if (al && PL.meds && al.hp < 60 && distEu(al) < 3) return { texto: $t`curar ${al.name}`, fn() { PL.meds--; al.hp = Math.min(100, al.hp + 55); pedir({ q: 'cuidar', v: global(al) }); celebrar('bandagem', 1, null, $t`${al.name} melhorou`); } };
-  const p = nearestPickup(); if (p) return { texto: $t`pegar ${$t(ITEM_NAME[p.type])}`, fn() { pegarItem(p); } };
+  const p = nearestPickup(), sobra = p && naoCabe(p.type), l = p && vaiLargar(p.type);
+  if (p && !sobra) return { texto: l ? $t`trocar ${$t(ITEM_NAME[l])} por ${$t(ITEM_NAME[p.type])}` : $t`pegar ${$t(ITEM_NAME[p.type])}`, fn() { pegarItem(p); } };
   if (corpo.gole > 0) return null;
-  if (naBeira() && (corpo.sede < .92 || corpo.cantil < 2)) return { texto: corpo.sede < .92 ? $t('beber água e encher o cantil') : $t('encher o cantil'), fn() { beber(true); } };
-  if (corpo.sede < .5 && corpo.cantil) return { texto: $t`beber do cantil (${corpo.cantil})`, fn() { beber(false); } };
+  const fo = pertoDeMim(FONTES); if (fo && distEu(fo) < 3.2 && (corpo.sede < .92 || corpo.cantil < 2)) return { texto: corpo.sede < .92 ? $t('beber água e encher o cantil') : $t('encher o cantil'), fn() { beber('fonte'); } };
+  if (corpo.sede < .5 && corpo.cantil) return { texto: $t`beber do cantil (${corpo.cantil})`, fn() { beber('cantil'); } };
+  if (naBeira() && corpo.sede < .5) return { texto: $t('beber do rio (faz mal)'), fn() { beber('rio'); } };
+  if (sobra) return { texto: sobra, aviso: true, fn() {} };
   return null;
 }
 
@@ -3169,7 +3374,7 @@ for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', inte
 // no celular dá pra tocar direto na arma, no cantil ou na bandagem
 weaponEl.addEventListener('touchstart', (e) => {
   const w = e.target.closest('[data-w]')?.dataset.w; e.preventDefault(); if (!w || !canAct()) return;
-  if (w === 'med') heal(); else if (w === 'cantil') { if (corpo.cantil) beber(false); } else selectWeapon(w);
+  if (w === 'med') heal(); else if (w === 'cantil') { if (corpo.cantil) beber('cantil'); } else selectWeapon(w);
 }, { passive: false });
 $('bAjuda').addEventListener('touchstart', (e) => { e.preventDefault(); if (G.on && !G.dead && !G.over) setPaused(true); }, { passive: false });
 $('testPanel').querySelector('h3').addEventListener('click', () => $('testPanel').classList.toggle('fechado')); if (isTouch) $('testPanel').classList.add('fechado');
@@ -3308,7 +3513,7 @@ function entrar(d) {
     G.M = d.M; G.T = d.T || 0; PL.hp = d.hp; if (d.arma !== 'punhos') { PL.inv[d.arma] = 1; PL.weapon = d.arma; if (d.arma === 'arco') PL.arrows = 8; }
     P.pos.set(d.pos[0], height(d.pos[0], d.pos[1]) + EYE, d.pos[1]);
     for (const g of d.mortos) { const n = doGlobal(g); if (n && !n.isPlayer) { n.alive = false; n.hp = 0; n.deadT = 99; } }
-    G.onda = ONDAS.filter(([m]) => m <= G.M).length; G.stage = G.M > 900 ? 3 : G.M > 560 ? 2 : G.M > 110 ? 1 : 0; if (G.M > 455) G.dusk = 1;
+    G.onda = ONDAS.filter(([m]) => m <= G.M).length; G.stage = G.M > 900 ? 3 : G.M > 560 ? 2 : G.M > 110 ? 1 : 0; G.dusk = G.M > 805 ? 2 : G.M > 512 ? 1 : 0;
   }
 }
 
@@ -3405,7 +3610,7 @@ const receber = {
   r(id, d) { if (id === condutor() && !conduz()) lerRetrato(d); },
   item(id, d) { if (id === condutor() && ITEM_GEO[d.i[1]] && !pickups.some((p) => p.id === d.i[0])) addPickup(d.i[1], d.i[2], d.i[3], d.i[0]); },
   some(id, d) { if (id !== condutor()) return; const p = pickups.find((q) => q.id === d.i); if (p) takePickup(p); },
-  pegou(id, d) { if (id === condutor() && PL.alive) ganhar(d.i); },
+  pegou(id, d) { if (id === condutor() && PL.alive) { ganhar(d.i, largando); largando = null; } },
   acerto(id) { if (id === condutor()) marcaAcerto(); },
   curou(id, d) { if (id === condutor()) PL.hp = d.hp; },
   tiro(id, d) { const dono = doGlobal(d.o); if (id === condutor() && dono && !dono.isPlayer && WEAPONS[d.w]) { launch(dono, d.w, ...d.p, d.v, 0); if (d.w === 'arco' && Math.hypot(d.p[0] - P.pos.x, d.p[2] - P.pos.z) < 40) audio.bow(); } },
@@ -3436,6 +3641,7 @@ const receber = {
   pegar(id, d) {
     const n = conduz() && dePessoa(id), p = pickups.find((q) => q.id === d.i); if (!n?.alive || !p || dist2d(n, p) > 5) return;
     if (p.type === 'pao') n.hp = Math.min(100, n.hp + 20);
+    if (d.l !== 'punhos' && Object.hasOwn(WEAPONS, d.l) && RANK[p.type] !== undefined) addPickup(d.l, p.x, p.z);
     mandar({ t: 'pegou', i: p.type }, [id]); takePickup(p);
   },
   curar(id) { const n = conduz() && dePessoa(id); if (n?.alive) { n.hp = Math.min(100, n.hp + 45); mandar({ t: 'curou', hp: Math.ceil(n.hp) }, [id]); } },
