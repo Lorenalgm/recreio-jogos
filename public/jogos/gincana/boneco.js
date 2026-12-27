@@ -16,6 +16,17 @@ function chapeu(n) {
   if (n === 4) { add(new T.CylinderGeometry(0.36, 0.32, 0.18, 12, 1, true).translate(0, 0.42, 0), '#ffce2e'); add(new T.CylinderGeometry(0.33, 0.31, 0.16, 12).translate(0, 0.4, 0), '#e8a91c'); for (let i = 0; i < 6; i++) add(new T.ConeGeometry(0.1, 0.24, 6).translate(Math.cos(i * 1.047) * 0.33, 0.6, Math.sin(i * 1.047) * 0.33), '#ffce2e') }
   if (n === 5) { add(new T.CylinderGeometry(0.03, 0.03, 0.42, 6).translate(0, 0.62, 0), TINTA); add(bola(0.13, 0, 0.88, 0), '#ef5a40') }
   if (n === 6) { add(new T.CylinderGeometry(0.3, 0.44, 0.52, 18).translate(0, 0.45, 0), '#dfeaff'); add(new T.TorusGeometry(0.44, 0.04, 6, 20).rotateX(1.57).translate(0, 0.2, 0), '#8ed0ff') }
+  const cil = (a, b, h, y, c) => add(new T.CylinderGeometry(a, b, h, 20).translate(0, y, 0), c), cone = (r, h, y, c) => add(new T.ConeGeometry(r, h, 18).translate(0, y, 0), c)
+  if (n === 7) { cil(0.6, 0.6, 0.06, 0.28, TINTA); cil(0.36, 0.34, 0.62, 0.6, TINTA); cil(0.37, 0.37, 0.12, 0.38, '#ef5a40') }
+  if (n === 8) { cil(0.68, 0.74, 0.06, 0.27, '#e9b949'); add(bola(0.42, 0, 0.3, 0, 1, 0.95, 1), '#e9b949'); cil(0.43, 0.44, 0.1, 0.35, '#c22f63') }
+  if (n === 9) { cone(0.32, 0.75, 0.7, '#7fe0c3'); for (const [r, y] of [[0.285, 0.44], [0.19, 0.66], [0.1, 0.87]]) add(new T.TorusGeometry(r, 0.035, 6, 18).rotateX(1.57).translate(0, y, 0), '#e8437b'); add(bola(0.1, 0, 1.1, 0), '#ffce2e') }
+  if (n === 10) { add(new T.SphereGeometry(0.49, 18, 10, 0, 6.3, 0, 1.5), '#3f7fd6'); add(new T.TorusGeometry(0.46, 0.09, 8, 22).rotateX(1.57).translate(0, 0.12, 0), '#fff8ea'); add(bola(0.15, 0, 0.56, 0), '#fff8ea') }
+  if (n === 11) for (const s of [-1, 1]) { add(new T.ConeGeometry(0.19, 0.4, 4).rotateY(0.785).rotateZ(-s * 0.35).translate(s * 0.28, 0.46, 0), TINTA); add(new T.ConeGeometry(0.11, 0.26, 4).rotateY(0.785).rotateZ(-s * 0.35).translate(s * 0.27, 0.43, -0.08), '#ff8fb1') }
+  if (n === 12) { cil(0.68, 0.7, 0.06, 0.27, '#6a4bb8'); cone(0.4, 0.95, 0.75, '#6a4bb8'); cil(0.39, 0.4, 0.1, 0.35, '#ffce2e') }
+  if (n === 13) { add(new T.SphereGeometry(0.48, 16, 8, 0, 6.3, 0, 1.5), '#ef5a40'); cil(0.03, 0.03, 0.2, 0.56, TINTA); for (const s of [-1, 1]) add(bola(0.2, s * 0.2, 0.67, 0, 1, 0.2, 0.45), s > 0 ? '#7fe0c3' : '#ff8fb1') }
+  if (n === 14) { cil(0.66, 0.6, 0.07, 0.27, '#8a5330'); for (const s of [-1, 1]) add(bola(0.3, s * 0.58, 0.36, 0, 0.35, 0.5, 1.5), '#8a5330'); cil(0.3, 0.38, 0.42, 0.5, '#8a5330'); cil(0.375, 0.39, 0.1, 0.36, '#ffce2e') }
+  if (n === 15) { for (let i = 0; i < 6; i++) add(bola(0.12, 0.24 + Math.cos(i * 1.047) * 0.16, 0.38 + Math.sin(i * 1.047) * 0.16, -0.18, 1, 1, 0.6), '#ff8fb1'); add(bola(0.11, 0.24, 0.38, -0.23), '#ffce2e') }
+  if (n === 16) { cil(0.37, 0.36, 0.34, 0.42, '#fff8ea'); for (let i = 0; i < 6; i++) add(bola(0.21, Math.cos(i * 1.047) * 0.25, 0.66, Math.sin(i * 1.047) * 0.25), '#fff8ea'); add(bola(0.24, 0, 0.74, 0), '#fff8ea'); cil(0.38, 0.38, 0.05, 0.3, '#c9d2ce') }
   return p
 }
 export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {

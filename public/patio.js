@@ -3,7 +3,7 @@ const NOME = 'Recreio';
 const $ = id => document.getElementById(id);
 const JOGOS = window.JOGOS;
 const CORES = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b'];
-const CHAPEUS = ['nenhum', 'boné', 'laço', 'planta', 'coroa', 'antena', 'balde'];
+const CHAPEUS = ['nenhum', 'boné', 'laço', 'planta', 'coroa', 'antena', 'balde', 'cartola', 'palha', 'festa', 'gorro', 'gatinho', 'bruxo', 'hélice', 'vaqueiro', 'flor', 'chef'];
 const TINTA = '#15233f', GIZ = '#ffffff', QUADRA = '#ef5a40', SOL = '#ffce2e', PISO = '#2e78d2', PISO2 = '#2467bb';
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -237,6 +237,16 @@ function boneco(g, p, t) {
     case 4: g.fillStyle = SOL; g.strokeStyle = TINTA; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-17, 5); g.lineTo(-20, -17); g.lineTo(-9, -8); g.lineTo(0, -22); g.lineTo(9, -8); g.lineTo(20, -17); g.lineTo(17, 5); g.closePath(); g.fill(); g.stroke(); break;
     case 5: g.strokeStyle = TINTA; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(5, -12, 0, -22); g.stroke(); g.fillStyle = QUADRA; g.beginPath(); g.arc(0, -25, 7, 0, 7); g.fill(); break;
     case 6: g.fillStyle = '#e9f2ff'; g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.moveTo(-15, -24); g.lineTo(15, -24); g.lineTo(22, 8); g.lineTo(-22, 8); g.closePath(); g.fill(); g.stroke(); break;
+    case 7: g.fillStyle = TINTA; g.beginPath(); g.roundRect(-15, -34, 30, 38, 4); g.fill(); g.beginPath(); g.roundRect(-26, 0, 52, 7, 4); g.fill(); g.fillStyle = QUADRA; g.fillRect(-15, -8, 30, 7); break;
+    case 8: g.fillStyle = '#e9b949'; elipse(g, 0, 3, 33, 8); g.fill(); g.beginPath(); g.moveTo(-17, 2); g.bezierCurveTo(-15, -22, 15, -22, 17, 2); g.fill(); g.fillStyle = '#c22f63'; g.beginPath(); g.moveTo(-17.5, 3); g.quadraticCurveTo(0, 8, 17.5, 3); g.lineTo(16, -5); g.quadraticCurveTo(0, 0, -16, -5); g.fill(); break;
+    case 9: g.save(); g.beginPath(); g.moveTo(-15, 5); g.lineTo(0, -34); g.lineTo(15, 5); g.quadraticCurveTo(0, 10, -15, 5); g.fillStyle = '#7fe0c3'; g.fill(); g.clip(); g.fillStyle = '#e8437b'; for (const y of [-22, -7, 8]) { g.beginPath(); g.moveTo(-20, y); g.lineTo(20, y - 9); g.lineTo(20, y - 3); g.lineTo(-20, y + 6); g.fill(); } g.restore(); g.fillStyle = SOL; g.beginPath(); g.arc(0, -35, 6, 0, 7); g.fill(); break;
+    case 10: g.fillStyle = '#3f7fd6'; g.beginPath(); g.moveTo(-22, 4); g.bezierCurveTo(-22, -28, 22, -28, 22, 4); g.fill(); g.fillStyle = GIZ; g.beginPath(); g.roundRect(-25, -1, 50, 11, 5.5); g.fill(); g.beginPath(); g.arc(0, -23, 8, 0, 7); g.fill(); break;
+    case 11: for (const s of [-1, 1]) { g.fillStyle = TINTA; g.beginPath(); g.moveTo(5 * s, 0); g.lineTo(19 * s, -20); g.lineTo(23 * s, 11); g.fill(); g.fillStyle = '#ff8fb1'; g.beginPath(); g.moveTo(10.5 * s, 0); g.lineTo(17.5 * s, -11); g.lineTo(19.5 * s, 5); g.fill(); } break;
+    case 12: g.fillStyle = '#6a4bb8'; elipse(g, 0, 4, 31, 7); g.fill(); g.beginPath(); g.moveTo(-18, 3); g.quadraticCurveTo(-6, -18, -2, -36); g.quadraticCurveTo(8, -42, 17, -33); g.quadraticCurveTo(9, -32, 10, -22); g.quadraticCurveTo(12, -8, 18, 3); g.quadraticCurveTo(0, 9, -18, 3); g.fill(); g.fillStyle = SOL; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3 : 7, a = i * .628 - 1.571; g.lineTo(2 + Math.cos(a) * r, -10 + Math.sin(a) * r); } g.fill(); break;
+    case 13: { g.fillStyle = QUADRA; g.beginPath(); g.arc(0, 4, 22, Math.PI, 0); g.fill(); g.fillStyle = SOL; g.beginPath(); g.moveTo(-8, 4); g.quadraticCurveTo(-8, -12, 0, -18); g.quadraticCurveTo(8, -12, 8, 4); g.fill(); g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -17); g.lineTo(0, -27); g.stroke(); const v = calmo ? 1 : Math.cos(t * (anda || alto ? 22 : 4)); g.fillStyle = '#7fe0c3'; elipse(g, 10 * v, -28, Math.abs(10 * v) + 1, 4); g.fill(); g.fillStyle = '#ff8fb1'; elipse(g, -10 * v, -28, Math.abs(10 * v) + 1, 4); g.fill(); break; }
+    case 14: g.fillStyle = '#8a5330'; g.beginPath(); g.moveTo(-34, -7); g.quadraticCurveTo(-22, 5, 0, 5); g.quadraticCurveTo(22, 5, 34, -7); g.quadraticCurveTo(28, 11, 0, 11); g.quadraticCurveTo(-28, 11, -34, -7); g.fill(); g.beginPath(); g.moveTo(-18, 6); g.lineTo(-15, -20); g.quadraticCurveTo(-7, -27, 0, -19); g.quadraticCurveTo(7, -27, 15, -20); g.lineTo(18, 6); g.fill(); g.fillStyle = SOL; g.fillRect(-17.5, -4, 35, 6); break;
+    case 15: g.save(); g.translate(13 * d, -1); g.fillStyle = '#ff8fb1'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(Math.cos(i * 1.047) * 8.5, Math.sin(i * 1.047) * 8.5, 6, 0, 7); g.fill(); } g.fillStyle = SOL; g.beginPath(); g.arc(0, 0, 5.5, 0, 7); g.fill(); g.restore(); break;
+    case 16: g.fillStyle = GIZ; g.strokeStyle = TINTA; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-17, 7); g.lineTo(-17, -9); g.arc(-15, -18, 9, 2.2, 4.9); g.arc(0, -24, 11, 3.7, 5.7); g.arc(15, -18, 9, 4.5, 7.2); g.lineTo(17, 7); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-17, -1); g.lineTo(17, -1); g.stroke(); break;
   }
   g.restore();
   return alto;
@@ -244,7 +254,7 @@ function boneco(g, p, t) {
 
 /* ---------- estado ---------- */
 const eu = { c: 0, h: 1, x: 1000, y: 965, lado: 1, n: '' };
-try { const s = JSON.parse(localStorage.recreio || '{}'); eu.n = String(s.n || '').slice(0, 14); eu.c = lim(s.c | 0, 0, 7); eu.h = lim(s.h | 0, 0, 6); } catch {}
+try { const s = JSON.parse(localStorage.recreio || '{}'); eu.n = String(s.n || '').slice(0, 14); eu.c = lim(s.c | 0, 0, 7); eu.h = lim(s.h | 0, 0, CHAPEUS.length - 1); } catch {}
 const gente = new Map();      // outras pessoas
 const bots = [];              // figurantes que eu coloquei; quem coloca move, e as outras telas só acompanham
 const BOTS = [['Bot Juca', 1, 3], ['Bot Nina', 2, 2], ['Bot Tião', 3, 6], ['Bot Bia', 4, 4]];
@@ -288,7 +298,7 @@ function receber(mapa, id) {
     if (chegou) gente.set(id, p = { id, x: num(s.x, 1000), y: num(s.y, 965), lado: 1 });
     p.n = s.n.slice(0, 14); if (chegou && dentro) passou('e', p.n);
     if (s.u && s.u.i !== p.ui) { p.ui = s.u.i; if (!chegou) registrar(Diario.resultado(s.u, p.n, Date.now())); }
-    p.c = lim(s.c | 0, 0, 7); p.h = lim(s.h | 0, 0, 6);
+    p.c = lim(s.c | 0, 0, 7); p.h = lim(s.h | 0, 0, CHAPEUS.length - 1);
     p.ax = lim(num(s.x, p.x), 20, W - 20); p.ay = lim(num(s.y, p.y), PAREDE + 20, H - 12);
     p.j = s.j && JOGOS.some(j => j.id === s.j.g) ? { g: s.j.g, r: Diario.curto(s.j.r, 12), t: num(s.j.t, 0) } : null;
     if (s.e && s.e.i !== p.ei) { p.ei = s.e.i; if (!chegou) p.gesto = { k: s.e.k, t: relogio }; }
@@ -691,7 +701,8 @@ $('nome').value = eu.n;
 CORES.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', ['Amarelo', 'Rosa', 'Verde-água', 'Branco', 'Laranja', 'Lilás', 'Azul', 'Azul-escuro'][i]); b.style.setProperty('--c', c); if (i === 3) b.style.filter = 'drop-shadow(0 0 1px #15233f)'; b.innerHTML = '<i></i>'; b.onclick = () => { eu.c = i; marcar(); }; $('cores').append(b); });
 function marcar() { [...$('cores').children].forEach((b, i) => b.setAttribute('aria-checked', i === eu.c)); }
 marcar();
-$('chapeu').onclick = () => { eu.h = (eu.h + 1) % CHAPEUS.length; eu.gesto = { k: 'pular', t: relogio }; };
+const provar = n => { eu.h = (eu.h + n + CHAPEUS.length) % CHAPEUS.length; $('ch-nome').textContent = CHAPEUS[eu.h] === 'nenhum' ? 'sem chapéu' : CHAPEUS[eu.h]; if (n) eu.gesto = { k: 'pular', t: relogio }; };
+$('ch-antes').onclick = () => provar(-1); $('ch-depois').onclick = () => provar(1); provar(0);
 // Só dá pra entrar numa sala: criando uma, digitando o código ou abrindo o link (/?sala=CÓDIGO).
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';                   // sem vogais, pra não sair palavra sem querer
 const sortearCodigo = () => [...crypto.getRandomValues(new Uint32Array(4))].map(n => LETRAS[n % LETRAS.length]).join('');
@@ -781,7 +792,7 @@ function quadro(agora) {
   if (jogando) return;                                   // com jogo aberto o pátio não desenha nada
   while (dt > 0) { const p = Math.min(dt, 1 / 60); dt -= p; if (dentro) { mover(p); chutar(eu); } moverOutros(p); passoBola(p); pisarCasas(p); camera(p); }
   desenhar(); atualizarRoda();
-  if (!dentro) { const k = espelhoG; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 300, 340); k.translate(150, 300); k.scale(3, 3); boneco(k, { ...eu, x: 0, anda: false }, relogio); }
+  if (!dentro) { const k = espelhoG; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 300, 340); k.translate(150, 308); k.scale(2.75, 2.75); boneco(k, { ...eu, x: 0, anda: false }, relogio); }
   if (relogio - tGente > 1) { tGente = relogio; atualizarGente(); }
 }
 // aba escondida não desenha, mas a contagem da roda continua valendo

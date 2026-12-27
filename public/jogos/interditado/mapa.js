@@ -102,3 +102,18 @@ export function rumo(p, a) { // próxima casa no caminho de p até a
   for (const n of [1, -1, W, -W]) if (d[c + n] >= 0 && d[c + n] < d[m]) m = c + n
   return m === c ? a : { x: (m % W) + 0.5, y: ((m / W) | 0) + 0.5 }
 }
+
+// o mesmo caminho, cortando as curvas: mira na casa mais adiante que dá pra alcançar em linha reta
+export function atalho(p, a) {
+  const d = campo((a.y | 0) * W + (a.x | 0)), reto = (x, y) => { const dx = x - p.x, dy = y - p.y, n = Math.ceil(Math.hypot(dx, dy) / 0.2); for (let i = 1; i <= n; i++) if (!livre(p.x + (dx * i) / n, p.y + (dy * i) / n)) return false; return true }
+  let c = (p.y | 0) * W + (p.x | 0), melhor = null
+  for (let i = 0; i < 7; i++) {
+    let m = c
+    for (const n of [1, -1, W, -W]) if (d[c + n] >= 0 && d[c + n] < d[m]) m = c + n
+    if (m === c) return melhor && reto(a.x, a.y) ? a : melhor || rumo(p, a)
+    c = m
+    const x = (c % W) + 0.5, y = ((c / W) | 0) + 0.5
+    if (reto(x, y)) melhor = { x, y }; else if (melhor) break
+  }
+  return melhor || rumo(p, a)
+}

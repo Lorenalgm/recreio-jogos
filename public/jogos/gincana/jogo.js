@@ -16,7 +16,7 @@ let pontos = {}                                               // só quem conduz
 function trocarPista(i) { if (pista !== i) { pista = i; cen.montar(i) } }
 const eu = { ...K.novoCorpo(0), nome: NOME, cor: COR, ch: CHAPEU }
 const outras = new Map(), bots = []          // outras pessoas por id; bots na ordem da lista
-const botInfo = (i) => ({ nome: BOTS[i], cor: CORES_BOT[(i * 3 + 1) % 8], ch: [3, 2, 6, 5, 1, 4, 3, 5, 2, 6, 1, 4][i] })
+const botInfo = (i) => ({ nome: BOTS[i], cor: CORES_BOT[(i * 3 + 1) % 8], ch: [3, 13, 6, 8, 12, 4, 9, 5, 2, 11, 14, 7][i] })
 const corpos = () => [eu, ...outras.values(), ...bots]
 const tempo = () => (agora() - prova.t0) / 1000
 const aberto = () => prova.fase !== 'espera' && tempo() >= 0
@@ -120,7 +120,7 @@ sala.aoMudar = () => {
 }
 sala.aoRecado = (de, d) => {
   const o = outras.get(de); if (!o) return
-  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || 'Alguém'; o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(6, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
+  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || 'Alguém'; o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(16, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
   if (d.t === 'eu' && d.p === prova.id) receberCorpo(o, d.d, true)
   if (d.t === 'porta' && d.p === prova.id && Number.isInteger(d.id)) mundo.quebradas.add(d.id)
   if (d.t === 'bisc' && d.p === prova.id && Number.isInteger(d.id) && Number.isFinite(d.q)) { const q = mundo.pisados.get(d.id); if (q === undefined || d.q > q + K.SUMIDO || d.q < q) mundo.pisados.set(d.id, d.q) }
