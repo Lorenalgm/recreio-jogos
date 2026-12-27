@@ -12,7 +12,9 @@
 //
 //   parent.postMessage({ tipo: 'sala:oi' }, '*')                        "carreguei, me diz quem está aqui"
 //   parent.postMessage({ tipo: 'sala:enviar', para: null, d: {...} }, '*')   manda pra sala (ou para: [ids])
-//   parent.postMessage({ tipo: 'recreio:resultado', texto: 'Ganhei!' }, '*') fala no chat
+//   parent.postMessage({ tipo: 'recreio:resultado', texto: 'Ganhei!', lugar: 1 }, '*')
+//        fala no chat e entra no placar da sala. Mande uma vez por pessoa, no fim da partida. lugar: 1, 2, 3... ou 0 se não terminou;
+//        em jogo de time, venceu: true ou false no lugar de lugar. Sem os dois, só fala no chat; sem texto, só entra no placar
 //   parent.postMessage({ tipo: 'recreio:sair' }, '*')                   volta pro pátio
 //
 //   addEventListener('message', e => {

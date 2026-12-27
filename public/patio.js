@@ -236,6 +236,7 @@ const teclas = new Set();
 const bola = { n: 0, x: 1000, y: Q.y + Q.h / 2, vx: 0, vy: 0, a: 0, b: 0, giro: 0, preso: 0, minha: false };
 let festa = null, avisoT = 0;
 const conversa = [];
+let diario = [], placar = [];  // o diário da sala (ver diario.js) e o ranking que sai dele
 const novoId = () => Math.random().toString(36).slice(2, 9);
 const pessoas = () => [eu, ...[...gente.values()].filter(p => p.n)];
 const botsDeOutros = () => [...gente.values()].flatMap(p => p.bots || []);
@@ -261,12 +262,14 @@ function falar(p, texto) {
 let meuId = null;
 function receber(mapa, id) {
   if (id !== meuId) { if (jogando && meuId) { jogando.t = Date.now(); publicar({ j: jogando }); } meuId = id; }
-  for (const id of gente.keys()) if (!mapa.has(id)) gente.delete(id);
+  for (const [id, p] of gente) if (!mapa.has(id)) { gente.delete(id); if (dentro && modo !== 'caiu' && modo !== 'cheio') passou('s', p.n); }
   for (const [id, s] of mapa) {
     if (!s || typeof s.n !== 'string') continue;
     let p = gente.get(id); const chegou = !p;
     if (chegou) gente.set(id, p = { id, x: num(s.x, 1000), y: num(s.y, 965), lado: 1 });
-    p.n = s.n.slice(0, 14); p.c = lim(s.c | 0, 0, 7); p.h = lim(s.h | 0, 0, 6);
+    p.n = s.n.slice(0, 14); if (chegou && dentro) passou('e', p.n);
+    if (s.u && s.u.i !== p.ui) { p.ui = s.u.i; if (!chegou) registrar(Diario.resultado(s.u, p.n, Date.now())); }
+    p.c = lim(s.c | 0, 0, 7); p.h = lim(s.h | 0, 0, 6);
     p.ax = lim(num(s.x, p.x), 20, W - 20); p.ay = lim(num(s.y, p.y), PAREDE + 20, H - 12);
     p.j = s.j && JOGOS.some(j => j.id === s.j.g) ? { g: s.j.g, r: String(s.j.r).slice(0, 12), t: num(s.j.t, 0) } : null;
     if (s.e && s.e.i !== p.ei) { p.ei = s.e.i; if (!chegou) p.gesto = { k: s.e.k, t: relogio }; }
@@ -294,6 +297,43 @@ function receber(mapa, id) {
   atualizarGente(); avisarSala();
 }
 
+/* ---------- diário e placar ---------- */
+function registrar(e) { if (e && Diario.anotar(diario, e)) mudouDiario(); }
+function passou(k, n) {
+  registrar({ k, n, t: Date.now() });
+  if (!contagem && avisoT < 1e8) avisar(`${n} ${k === 'e' ? 'entrou na' : 'saiu da'} sala.`);
+}
+function receberDiario(l) {
+  const meus = dentro ? diario.filter(e => e.k === 'r') : [];  // se o servidor reiniciou, o que eu vi continua valendo
+  diario = l; for (const e of meus) Diario.anotar(diario, e);
+  diario.sort((a, b) => a.t - b.t);
+  if (dentro) Diario.anotar(diario, { k: 'e', n: eu.n, t: Date.now() });
+  mudouDiario();
+}
+function mudouDiario() { placar = Diario.ranking(diario); if (!$('painel').hidden) mostrarDiario(); }
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const juntar = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0] || '';
+function criar(tag, texto, ...filhos) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; e.append(...filhos); return e; }
+function mostrarDiario() {
+  const [, mov] = $('movimento').children;
+  mov.replaceChildren(...diario.filter(e => e.k !== 'r').slice(-30).reverse().map(e => criar('li', `${e.n} ${e.k === 'e' ? 'entrou' : 'saiu'}`, criar('time', hora(e.t)))));
+  const [nota, tabela, titulo, lista] = $('placar').children;
+  tabela.hidden = titulo.hidden = !placar.length;
+  nota.textContent = placar.length ? 'Vence quem fica na frente das outras pessoas da sala. Sozinho com os bots, só vale o 1º lugar.' : 'Ninguém terminou uma partida ainda. Quando terminar, o resultado aparece aqui.';
+  tabela.tBodies[0].replaceChildren(...placar.map(x => { const tr = criar('tr', null, criar('td', x.v ? x.lugar + 'º' : ''), criar('td', x.n === eu.n ? `${x.n} (você)` : x.n), criar('td', x.v), criar('td', x.p)); if (x.lugar === 1 && x.v) tr.className = 'lider'; return tr; }));
+  lista.replaceChildren(...Diario.partidas(diario).slice(-12).reverse().map(p => {
+    const j = JOGOS.find(j => j.id === p.g), resto = p.gente.filter(x => !p.venceu.includes(x.n)).map(x => 'v' in x ? `${x.n} perdeu` : x.l ? `${x.n} ficou em ${x.l}º` : `${x.n} não terminou`);
+    return criar('li', null, criar('b', j ? j.nome : 'Jogo'), criar('time', hora(p.t)), criar('span', [p.venceu.length && `${juntar(p.venceu)} ${p.venceu.length > 1 ? 'venceram' : 'venceu'}.`, resto.length && juntar(resto) + '.'].filter(Boolean).join(' ')));
+  }));
+}
+const MURAL = { x: 80, y: 28, w: 400, h: 136 };               // no muro, no lugar das janelas da esquerda
+function desenharMural() {
+  if (!placar[0]?.v) return;
+  const { x, y, w, h } = MURAL; g.fillStyle = GIZ; g.fillRect(x, y, w, h); g.fillStyle = '#1f7a5a'; g.fillRect(x + 8, y + 8, w - 16, h - 16);
+  g.fillStyle = GIZ; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `34px ${FONTE}`; g.fillText('Placar', x + 24, y + h / 2);
+  placar.filter(p => p.v).slice(0, 3).forEach((p, i) => { const l = y + 34 + i * 35; g.fillStyle = i ? GIZ : SOL; g.font = '700 25px Onest,sans-serif'; g.textAlign = 'left'; g.fillText(`${p.lugar}º ${p.n}`, x + 156, l, 178); g.textAlign = 'right'; g.fillText(p.v, x + w - 24, l); });
+}
+
 /* A rede dos jogos passa por aqui: o jogo, dentro do iframe, só troca postMessage com esta página.
    Quem está na sala vem em ordem de chegada; a primeira pessoa é quem conduz a partida. */
 let salaAntes = '';
@@ -313,7 +353,7 @@ const publicar = conectar(receber, m => {
   else if (m === 'cheio') avisar('Esta sala está cheia. Tentando de novo.', 1e9);
   else if (avisoT > 1e8) avisar('', 0);
   atualizarGente(); avisarSala();
-}, recado);
+}, recado, receberDiario);
 function avisar(texto, seg = 4) { $('aviso').textContent = texto; $('aviso').hidden = !texto; avisoT = seg > 1e8 ? seg : relogio + seg; }
 
 /* ---------- bola ---------- */
@@ -411,7 +451,7 @@ function camera(dt) {
   else {
     z = Math.max(vw / W, lim(Math.min(vw / 1250, vh / 850), .72, 1.25));
     const mx = vw / 2 / z, my = vh / 2 / z;
-    x = mx * 2 > W ? W / 2 : lim(eu.x, mx, W - mx); y = my * 2 > H ? H / 2 : lim(eu.y - 30, my, H - my + 70 / z);
+    x = mx * 2 > W ? W / 2 : lim(eu.x, mx, W - mx); y = my * 2 > H ? H / 2 : lim(eu.y - 30, my - 60 / z, H - my + 70 / z);   // folga pros botões de cima e de baixo
   }
   if (!cam) cam = { x, y, z };
   const k = calmo ? 1 : 1 - Math.exp(-5 * dt); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k;
@@ -442,7 +482,8 @@ function etiqueta(p, alto) {
 function desenhar() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = PISO2; g.fillRect(0, 0, tela.width, tela.height);
   const z = cam.z * dpr; g.setTransform(z, 0, 0, z, tela.width / 2 - cam.x * z, tela.height / 2 - cam.y * z);
-  g.drawImage(chao, 0, 0);
+  g.fillStyle = SOL; g.fillRect(-200, -200, W + 400, 202);   // o muro continua atrás dos botões
+  g.drawImage(chao, 0, 0); desenharMural();
 
   const h = new Date(); g.save(); g.translate(1385, 92);        // relógio com a hora de verdade
   g.fillStyle = GIZ; g.strokeStyle = TINTA; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.stroke(); g.lineCap = 'round';
@@ -524,7 +565,14 @@ addEventListener('message', e => {
   if (e.data.tipo === 'recreio:sair') return fecharJogo();
   if (e.data.tipo === 'sala:oi') avisarSala(true);
   if (e.data.tipo === 'sala:enviar' && jogando) publicar.jogo(jogando.r, e.data.para, e.data.d);
-  if (e.data.tipo === 'recreio:resultado') dizer(String(e.data.texto).slice(0, 90));
+  if (e.data.tipo === 'recreio:resultado') {
+    const { texto, lugar, venceu } = e.data;
+    if (texto) dizer(String(texto).slice(0, 90));
+    if (jogando && (Number.isInteger(lugar) || typeof venceu === 'boolean')) {
+      const u = { i: novoId(), g: jogando.g, r: jogando.r, l: lugar || 0 }; if (typeof venceu === 'boolean') u.v = venceu;
+      registrar(Diario.resultado(u, eu.n, Date.now())); publicar({ u });
+    }
+  }
 });
 $('volta').onclick = fecharJogo;
 
@@ -561,12 +609,12 @@ function atualizarGente() {
 let quemAbriu;
 function abrirPainel(qual) {
   const p = $('painel'), igual = !p.hidden && p.dataset.qual === qual; if (igual) return fecharPainel();
-  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = qual === 'jogos' ? 'Jogos' : 'Sala';
-  $('sala').hidden = qual === 'jogos' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
-  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = qual === 'jogos'; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
+  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = { jogos: 'Jogos', gente: 'Sala', placar: 'Placar' }[qual];
+  $('sala').hidden = qual !== 'gente' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
+  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
-$('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('fecha').onclick = fecharPainel;
+$('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
 function tirarBots() { bots.length = 0; publicar({ bt: null }); atualizarGente(); }
 $('bots').onclick = () => {
   const tirar = todos().some(p => p.bot);
@@ -627,9 +675,12 @@ function entrarNoPatio() {
   try { localStorage.recreio = JSON.stringify({ n: eu.n, c: eu.c, h: eu.h }); } catch {}
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
   if (modo === 'servidor') try { history.replaceState(null, '', linkDaSala()); } catch {}   // recarregar volta pra mesma sala
+  const nome = eu.n, usados = new Set(pessoas().slice(1).map(p => p.n.toLowerCase()));   // o placar é por nome, então não pode repetir
+  for (let k = 2; usados.has(eu.n.toLowerCase()); k++) eu.n = `${nome.slice(0, 11)} ${k}`;
   dentro = true; eu.gesto = null; eu.x = 900 + Math.random() * 200; eu.y = 955 + Math.random() * 25;
   $('entrada').hidden = true; $('topo').hidden = $('doca').hidden = false; tela.focus(); pintarChao();
   publicar({ n: eu.n, c: eu.c, h: eu.h, x: Math.round(eu.x), y: Math.round(eu.y) }); atualizarGente();
+  registrar({ k: 'e', n: eu.n, t: Date.now() });
   avisar('Toque no chão ou use as setas pra andar.', 6);
 }
 function mostrarConvite() {
@@ -665,7 +716,8 @@ addEventListener('keyup', e => teclas.delete(MAPA[e.code]));
 addEventListener('blur', () => teclas.clear());
 let arrasta = false;
 const mira = e => { const m = mundo(e.clientX, e.clientY); alvo = { x: lim(m.x, 26, W - 26), y: lim(m.y, PAREDE + 24, H - 14) }; };
-tela.addEventListener('pointerdown', e => { if (!dentro) return; if (!$('painel').hidden) $('painel').hidden = true; arrasta = true; tela.setPointerCapture(e.pointerId); mira(e); });
+tela.addEventListener('pointerdown', e => { if (!dentro) return; if (!$('painel').hidden) $('painel').hidden = true; const m = mundo(e.clientX, e.clientY); if (placar[0]?.v && m.x > MURAL.x && m.x < MURAL.x + MURAL.w && m.y > MURAL.y && m.y < MURAL.y + MURAL.h) return abrirPainel('placar');
+  arrasta = true; tela.setPointerCapture(e.pointerId); mira(e); });
 tela.addEventListener('pointermove', e => { if (arrasta) mira(e); });
 for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => { arrasta = false; });
 

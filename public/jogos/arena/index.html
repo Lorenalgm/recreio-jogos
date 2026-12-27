@@ -2188,7 +2188,7 @@ function takeResult(won) {
   const day = Math.floor(gameMin / 1440) + 1;
   G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.T / 60)}:${String(Math.floor(G.T % 60)).padStart(2, '0')}`,
     until: `Aguentou até o dia ${day}, às ${fmtTime(gameMin)}, na fase “${stageAt(G.M).toLowerCase()}”, e andou ${fmtKm(P.dist)} km.`, verdict: verdictFor(won, place, kills), test: TEST };
-  if (MULTI) parent.postMessage({ tipo: 'recreio:resultado', texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` }, '*');
+  if (MULTI) parent.postMessage({ tipo: 'recreio:resultado', lugar: place, texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` }, '*');
 }
 function verdictFor(won, place, kills) {
   if (won) return kills === 0 ? 'A plateia não sabe se aplaude ou se pede o dinheiro de volta: você venceu sem encostar em ninguém.'

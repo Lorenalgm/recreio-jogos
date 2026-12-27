@@ -50,7 +50,7 @@ function mudou(f) {
   if (f === 'papel') melodia([196, 262, 330], .2)
   if (f === 'fim') {
     melodia([392, 494, 587, 784], .13)
-    if (antes && antes !== 'espera' && s.fiscal && eu()) contar(r.fim.ganhou === 'fiscal' ? 'Interditei a cozinha!' : 'Descobriram que eu era da vigilância.')
+    if (antes && antes !== 'espera' && eu()) { const deu = r.fim.ganhou === 'fiscal'; contar(!s.fiscal ? '' : deu ? 'Interditei a cozinha!' : 'Descobriram que eu era da vigilância.', deu === !!s.fiscal) }
   }
   if (f === 'jogo') tela.focus()
 }

@@ -78,7 +78,7 @@ function mostrarFim() {
   $('lista').textContent = ''
   l.forEach(([nome, cor, f, id, pt], i) => { if (i > 4 && i !== meu) return; const li = document.createElement('li'), b = document.createElement('b'), c = document.createElement('i'), s = document.createElement('span'); b.textContent = i + 1 + 'º'; c.style.background = /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#fff'; s.textContent = serie ? `${pt} pts` : fmt(f); li.append(b, c, String(nome), s); if (i === meu) li.className = 'eu'; $('lista').append(li) })
   if (serie && ultima && meu === 0) { cen.estourar(eu.x, eu.y + 2, eu.s, 200, cen.LISTA, 14); Som.efeito('chegou') }
-  if (meu >= 0) avisar({ tipo: 'recreio:resultado', texto: serie && ultima ? (meu === 0 ? 'Venci a Gincana!' : `Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? `Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço') : 'Fiquei pelo caminho' })
+  if (meu >= 0) avisar({ tipo: 'recreio:resultado', lugar: serie ? (ultima ? meu + 1 : null) : chegada[lugar][2] ? lugar + 1 : 0, texto: serie && ultima ? (meu === 0 ? 'Venci a Gincana!' : `Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? `Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço') : 'Fiquei pelo caminho' })
 }
 
 function desenharEscolhas() {

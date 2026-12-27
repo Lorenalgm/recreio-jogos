@@ -257,7 +257,7 @@ export async function start() {
       if (!end) avisei = false
       else if (!avisei && !me.watch) {
         avisei = true
-        avisar({ tipo: 'recreio:resultado', texto: me.f ? 'Cheguei em ' + (drivers.indexOf(me) + 1) + 'º na Corrida, em ' + clock(me.f) : 'Não terminei a Corrida' })
+        avisar({ tipo: 'recreio:resultado', lugar: me.f ? drivers.indexOf(me) + 1 : 0, texto: me.f ? 'Cheguei em ' + (drivers.indexOf(me) + 1) + 'º na Corrida, em ' + clock(me.f) : 'Não terminei a Corrida' })
       }
       const fora = end ? 0 : state.fora || 0
       $('fora').textContent = fora ? (fora === 1 ? '1 pessoa ainda está' : fora + ' pessoas ainda estão') + ' escolhendo o carro.' : ''

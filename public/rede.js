@@ -5,7 +5,8 @@
 // publicar.jogo(sala, para, d) leva um recado pra quem está na mesma partida; aoRecado(de, d) entrega.
 // aoMudar também recebe o meu id, que muda se a conexão cair e voltar.
 // Dentro do Claude usa a sala do artifact; hospedado, usa o WebSocket do server.js.
-window.conectar = function (aoMudar, aoConectar, aoRecado) {
+// aoDiario(lista) entrega o diário que o servidor guardou, a cada conexão (ver diario.js).
+window.conectar = function (aoMudar, aoConectar, aoRecado, aoDiario) {
   const meu = {};
   let enviar = () => {}, codigo = null;
   const publicar = campos => {
@@ -60,11 +61,12 @@ window.conectar = function (aoMudar, aoConectar, aoRecado) {
         gente.set(m.id, novo);
       }
       aoMudar(gente, eu);
+      if (m.diario) aoDiario(m.diario.map(e => ({ ...e, t: e.t + Date.now() - m.agora })));   // hora no relógio daqui
     };
     ws.onclose = e => {
       if (ws !== atual) return;
       const m = e.code === 4001 ? 'cheio' : 'caiu';
-      aoMudar(new Map(), eu); aoConectar(m); falhou?.(m);
+      aoConectar(m); aoMudar(new Map(), eu); falhou?.(m);
       setTimeout(() => ws === atual && abrir(chegou, falhou), espera = Math.min(espera * 2, 8000));
     };
   }

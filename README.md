@@ -11,10 +11,12 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
+- `public/diario.js`: entradas, saídas e resultados da sala. O placar sai daqui.
 - `server.js`: serve o site e repassa o estado de quem está online. Não grava nada.
 
 Só se entra numa sala: criando uma, digitando o código de 4 letras ou abrindo o link `/?sala=CÓDIGO`.
-Cada sala é um pátio separado, com até 60 pessoas, e some quando a última sai. No `server.js` a sala se chama "turma".
+Cada sala é um pátio separado, com até 60 pessoas, e some quando a última sai.
+Se já teve partida, o placar fica guardado por meia hora pra quem voltar com o mesmo código. No `server.js` a sala se chama "turma".
 
 Hospedagem: precisa de um serviço que rode Node com WebSocket (Render, Railway, Fly).
 O estado fica na memória, então use uma instância só.
