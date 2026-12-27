@@ -271,6 +271,8 @@
   </div>
 </section>
 
+<script src="../../ingles.js"></script>
+<script src="../../idioma.js"></script>
 <script src="../../som.js"></script>
 <script type="importmap">
 { "imports": {
@@ -293,7 +295,7 @@ import { COM_GENTE as MULTI, avisar, enviar as mandar, ouvir, relogio, curto, no
 
 const isTouchDevice = matchMedia('(pointer: coarse)').matches;
 const Q = isTouchDevice ? .45 : 1;          // qualidade: menos instâncias no celular
-const NOME = nome('Alguém');
+const NOME = nome($t('Alguém'));
 const humano = (e) => e.isPlayer || !!e.pessoa;
 
 // ---------------------------------------------------------------- constantes
@@ -1492,7 +1494,7 @@ function updatePlayer(dt) {
   let inPoison = false;
   for (const p of poison) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r * 1.25) { inPoison = true; break; }
   P.poison = THREE.MathUtils.clamp(P.poison + (inPoison ? .7 : -.35) * dt, 0, 1);
-  if (inPoison && poisonWarned <= 0) { showTip('Flor venenosa! Saia das vermelhas'); poisonWarned = 6; audio.cough(); }
+  if (inPoison && poisonWarned <= 0) { showTip($t('Flor venenosa! Saia das vermelhas')); poisonWarned = 6; audio.cough(); }
   poisonWarned -= dt;
 
   if (running) { P.stamina -= .07 * dt; regenDelay = .9; }
@@ -1527,7 +1529,7 @@ function updatePlayer(dt) {
   // campo de força: devolve quem encosta
   const r = Math.hypot(P.pos.x, P.pos.z);
   if (r > LIMIT) { P.pos.x *= LIMIT / r; P.pos.z *= LIMIT / r; P.vel.x = -P.pos.x / r * 7; P.vel.z = -P.pos.z / r * 7; P.vel.y = Math.max(P.vel.y, 3); fieldU.uHit.value = 1; audio.zap(); }
-  if (P.pos.z > FIELD_Z - .6) { P.pos.z = FIELD_Z - .6; P.vel.z = -7; P.vel.y = Math.max(P.vel.y, 3.5); P.onGround = false; fieldU.uHit.value = 1; audio.zap(); showTip('O campo de força te jogou de volta'); }
+  if (P.pos.z > FIELD_Z - .6) { P.pos.z = FIELD_Z - .6; P.vel.z = -7; P.vel.y = Math.max(P.vel.y, 3.5); P.onGround = false; fieldU.uHit.value = 1; audio.zap(); showTip($t('O campo de força te jogou de volta')); }
   fieldU.uHit.value = Math.max(0, fieldU.uHit.value - dt * 1.4);
   const moved = Math.hypot(P.pos.x - ox, P.pos.z - oz);
   P.hs = moved / Math.max(dt, 1e-4);
@@ -1691,14 +1693,14 @@ const audio = (() => {
   function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .05); }
   return { init, update, step, breath, cough, tick, gong, zap, bell, swing, hit, hurt, bow, pick, gole, vitoria, rosna, uivo, thunder, anthem, setMuted, get muted() { return muted; } };
 })();
-function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? 'Som desligado' : 'Som ligado'); }
+function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? $t('Som desligado') : $t('Som ligado')); }
 
 // ---------------------------------------------------------------- UI
 const $ = (id) => document.getElementById(id);
 const vignette = $('vignette'), poisonEl = $('poison'), hud = $('hud'), intro = $('intro'), pauseEl = $('pause'), tip = $('tip'), countEl = $('count');
 const elClock = $('clock'), elSun = $('sun'), elStam = $('stam');
 const fmtTime = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; };
-const fmtKm = (m) => (m / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtKm = (m) => (m / 1000).toLocaleString($local, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let tipTimer = 0;
 function showTip(text, secs = 3.5) { tip.textContent = text; tip.style.opacity = 1; tipTimer = secs; }
 
@@ -1707,7 +1709,7 @@ function begin() {
   if (isTouch) $('touch').hidden = false;
   audio.init();
   if (!MULTI || navigator.userActivation?.isActive) lock();
-  if (MULTI && !isTouch) showTip('Mexa o mouse pra olhar em volta', 6);
+  if (MULTI && !isTouch) showTip($t('Mexa o mouse pra olhar em volta'), 6);
   countdown = 10; lastTick = 11; G.on = true;
   if (TEST) startTest();
   countEl.hidden = false;
@@ -1717,22 +1719,22 @@ function updateCountdown(dt) {
   if (countdown <= 0) return;
   countdown -= dt;
   const n = Math.ceil(countdown);
-  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch || MULTI ? 'Prepare-se' : 'Enter começa logo'}</small>`; }
+  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch || MULTI ? $t('Prepare-se') : $t('Enter começa logo')}</small>`; }
   if (countdown <= 0) {
     countdown = 0; audio.gong();
-    countEl.textContent = 'Corra!';
+    countEl.textContent = $t('Corra!');
     setTimeout(() => { countEl.hidden = true; }, 1600);
-    showTip(isTouch ? 'Empurre o direcional até o fim pra correr' : 'H mostra os controles', 6);
+    showTip(isTouch ? $t('Empurre o direcional até o fim pra correr') : $t('H mostra os controles'), 6);
   }
 }
-function abrirAjuda(titulo, botao) { $('pauseTit').textContent = titulo; $('resumeBtn').textContent = botao; $('somBtn').textContent = audio.muted ? 'Ligar o som' : 'Desligar o som'; $('somBtn').hidden = !started; pauseEl.hidden = false; pauseEl.scrollTop = 0; $('resumeBtn').focus({ preventScroll: true }); }
+function abrirAjuda(titulo, botao) { $('pauseTit').textContent = titulo; $('resumeBtn').textContent = botao; $('somBtn').textContent = audio.muted ? $t('Ligar o som') : $t('Desligar o som'); $('somBtn').hidden = !started; pauseEl.hidden = false; pauseEl.scrollTop = 0; $('resumeBtn').focus({ preventScroll: true }); }
 function setPaused(p) {
   paused = p; pauseEl.hidden = !p;
-  if (p) { keys.clear(); PL.aim = false; abrirAjuda(MULTI ? 'Como jogar' : 'Pausa', MULTI ? 'Voltar pro jogo' : 'Continuar'); }
+  if (p) { keys.clear(); PL.aim = false; abrirAjuda(MULTI ? $t('Como jogar') : $t('Pausa'), MULTI ? $t('Voltar pro jogo') : $t('Continuar')); }
 }
 $('startBtn').addEventListener('click', () => cliqueComecar());
-$('ajudaBtn').addEventListener('click', () => abrirAjuda('Como jogar', 'Voltar'));
-$('somBtn').addEventListener('click', () => { toggleMute(); $('somBtn').textContent = audio.muted ? 'Ligar o som' : 'Desligar o som'; });
+$('ajudaBtn').addEventListener('click', () => abrirAjuda($t('Como jogar'), $t('Voltar')));
+$('somBtn').addEventListener('click', () => { toggleMute(); $('somBtn').textContent = audio.muted ? $t('Ligar o som') : $t('Desligar o som'); });
 $('resumeBtn').addEventListener('click', () => { if (!started) { pauseEl.hidden = true; return $('ajudaBtn').focus(); } setPaused(false); if (!isTouch) lock(); });
 
 let hudAcc = 0;
@@ -1740,7 +1742,7 @@ function updateHUD(dt, el) {
   hudAcc += dt; if (hudAcc < .1) return; hudAcc = 0;
   elClock.textContent = fmtTime(gameMin);
   const tempestade = G.stormR < LIMIT ? Math.round(G.stormR - Math.hypot(P.pos.x, P.pos.z)) : 999, manha = gameMin % 1440 < 720;
-  elSun.textContent = tempestade < 120 ? `Tempestade a ${Math.max(0, tempestade)} m` : el > 8 ? (manha ? 'Manhã' : 'Tarde') : el > -2 ? (manha ? 'Amanhecendo' : 'Anoitecendo') : 'Noite';
+  elSun.textContent = tempestade < 120 ? $t`Tempestade a ${Math.max(0, tempestade)} m` : el > 8 ? (manha ? $t('Manhã') : $t('Tarde')) : el > -2 ? (manha ? $t('Amanhecendo') : $t('Anoitecendo')) : $t('Noite');
   elSun.classList.toggle('perto', tempestade < 120);
   elStam.style.transform = `scaleX(${P.stamina.toFixed(3)})`;
   elStam.classList.toggle('low', P.exhausted || P.poison > .3);
@@ -1758,11 +1760,11 @@ const DEBUG = /[?&](debug|teste)/.test(location.search);
 let TEST = DEBUG;
 const tst = { speed: 1, busy: false };
 const WEAPONS = {
-  punhos: { nome: 'Punhos', dmg: 11, range: 1.9, cd: .5 },
-  faca: { nome: 'Faca', dmg: 26, range: 2.1, cd: .42, throwSpeed: 30, throwDmg: 42 },
-  machado: { nome: 'Machado', dmg: 46, range: 2.4, cd: .85, throwSpeed: 26, throwDmg: 70 },
-  lanca: { nome: 'Lança', dmg: 34, range: 3.2, cd: .75, throwSpeed: 34, throwDmg: 60 },
-  arco: { nome: 'Arco', dmg: 34, range: 2, cd: 1.1, throwSpeed: 52, throwDmg: 34 },
+  punhos: { nome: $t('Punhos'), dmg: 11, range: 1.9, cd: .5 },
+  faca: { nome: $t('Faca'), dmg: 26, range: 2.1, cd: .42, throwSpeed: 30, throwDmg: 42 },
+  machado: { nome: $t('Machado'), dmg: 46, range: 2.4, cd: .85, throwSpeed: 26, throwDmg: 70 },
+  lanca: { nome: $t('Lança'), dmg: 34, range: 3.2, cd: .75, throwSpeed: 34, throwDmg: 60 },
+  arco: { nome: $t('Arco'), dmg: 34, range: 2, cd: 1.1, throwSpeed: 52, throwDmg: 34 },
 };
 const WORDER = ['punhos', 'faca', 'machado', 'lanca', 'arco'];
 const RANK = { punhos: 0, faca: 1, arco: 2, lanca: 3, machado: 4 };
@@ -2034,7 +2036,7 @@ function descerPresente(x, z, meu, alt = 34) {
   const balloon = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3fd0c9, emissive: 0x1a6a66, roughness: .4 }));
   balloon.position.y = 2.6; g.add(crate, balloon); g.position.set(x, height(x, z) + alt, z); scene.add(g);
   gifts.push({ g, x, z, supr: alt > 34 }); if (alt > 34) g.scale.setScalar(1.8);
-  if (meu) { G.gifts++; showTip('Presente da plateia caindo perto de você', 6); }
+  if (meu) { G.gifts++; showTip($t('Presente da plateia caindo perto de você'), 6); }
 }
 
 // ---------------------------------------------------------------- arma na mão (visão em 1ª pessoa)
@@ -2093,7 +2095,7 @@ function updateTags() {
     const el = tags[used++]; el.hidden = false; n.etiqueta = performance.now() + 250;
     el.style.transform = `translate(-50%, -100%) translate(${(vA.x * .5 + .5) * innerWidth}px, ${(-vA.y * .5 + .5) * innerHeight}px)`;
     el.children[0].textContent = n.fala && performance.now() < n.falaAte ? n.fala : n.name; el.className = n.ally === PL ? 'tag al' : 'tag';
-    el.children[1].textContent = n.ally === PL ? 'seu aliado' : VILLAGES[n.village][0];
+    el.children[1].textContent = n.ally === PL ? $t('seu aliado') : VILLAGES[n.village][0];
     el.children[2].firstChild.style.width = `${Math.max(0, n.hp)}%`;
     el.style.borderColor = VILLAGES[n.village][1];
   }
@@ -2164,9 +2166,9 @@ function kill(n, by, how) {
   G.fallen.push(n);
   const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
   audio.bell(d);
-  announce(by ? (by.isPlayer ? `Você derrubou ${n.name}` : `${by.name} derrubou ${n.name}`) : `${n.name} caiu${how ? ' ' + how : ''}`, by?.isPlayer);
+  announce(by ? (by.isPlayer ? $t`Você derrubou ${n.name}` : $t`${by.name} derrubou ${n.name}`) : $t`${n.name} caiu${how ? ' ' + $t(how) : ''}`, by?.isPlayer);
   if (by && by.isPlayer) { G.kills++; G.show += .34; } else if (by?.pessoa) by.show = (by.show || 0) + .34;
-  if (n.ally) { if (n.ally === PL) showTip(`${n.name} lutava com você e caiu`, 5); n.ally = false; }
+  if (n.ally) { if (n.ally === PL) showTip($t`${n.name} lutava com você e caiu`, 5); n.ally = false; }
   if (n.pessoa) soltarAliados(n);
   checkEnd();
 }
@@ -2190,28 +2192,28 @@ function takeResult(won) {
   const day = Math.floor(gameMin / 1440) + 1;
   G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.T / 60)}:${String(Math.floor(G.T % 60)).padStart(2, '0')}`,
     verdict: verdictFor(won, place, kills), test: TEST };
-  avisar({ tipo: 'recreio:resultado', lugar: place, texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` });
+  avisar({ tipo: 'recreio:resultado', lugar: place, texto: won ? $t('Venci na Arena!') : $t`Caí em ${place}º de 48 na Arena` });
 }
 function verdictFor(won, place, kills) {
-  if (won) return kills === 0 ? 'Venceu sem encostar em ninguém. A plateia não entendeu nada.' : kills >= 5 ? `Já tem gente tatuando ${MULTI ? 'o seu nome' : 'um abacate'}.` : 'Agora todo mundo diz que apostou em você.';
-  if (kills >= 5) return 'A plateia queria ver mais.';
-  if (place <= 5) return kills ? 'Faltou pouco. Já pediram revanche.' : 'Quase venceu escondido no mato.';
-  if (kills >= 2) return 'Deu trabalho pros rivais.';
-  if (place <= 20) return 'A plateia já estava decorando o seu nome.';
-  if (place <= 40) return 'Você apareceu onze segundos na transmissão.';
-  return `“Quem é ${MULTI ? HERO : 'esse abacate'}?”, perguntou a plateia.`;
+  if (won) return kills === 0 ? $t('Venceu sem encostar em ninguém. A plateia não entendeu nada.') : kills >= 5 ? $t`Já tem gente tatuando ${MULTI ? $t('o seu nome') : $t('um abacate')}.` : $t('Agora todo mundo diz que apostou em você.');
+  if (kills >= 5) return $t('A plateia queria ver mais.');
+  if (place <= 5) return kills ? $t('Faltou pouco. Já pediram revanche.') : $t('Quase venceu escondido no mato.');
+  if (kills >= 2) return $t('Deu trabalho pros rivais.');
+  if (place <= 20) return $t('A plateia já estava decorando o seu nome.');
+  if (place <= 40) return $t('Você apareceu onze segundos na transmissão.');
+  return $t`“Quem é ${MULTI ? HERO : $t('esse abacate')}?”, perguntou a plateia.`;
 }
 const REPO = 'github.com/Lorenalgm/clareira-amanhecer';
 const resultText = () => { const r = G.result; return [
-  `🥑 Amanhecer na Arena${r.test ? ' (modo teste)' : ''}`,
-  r.won ? '🏆 Venci os outros 47!' : `Fiquei em ${r.place}º de 48.`,
-  `${r.time} de jogo, ${r.kills} ${r.kills === 1 ? 'abate' : 'abates'}, ${r.points} pontos`,
+  `🥑 ${$t('Amanhecer na Arena')}${r.test ? ' (' + $t('Modo teste') + ')' : ''}`,
+  r.won ? $t('🏆 Venci os outros 47!') : $t`Fiquei em ${r.place}º de 48.`,
+  $t`${r.time} de jogo, ${r.kills} ${r.kills === 1 ? $t('abate') : $t('abates')}, ${r.points} pontos`,
   r.verdict,
   REPO].join('\n'); };
 function fillScore() {
   const r = G.result;
   $('scTime').textContent = r.time;
-  $('scKills').textContent = r.kills; $('scKillsT').textContent = r.kills === 1 ? 'abate' : 'abates'; $('scPoints').textContent = r.points.toLocaleString('pt-BR');
+  $('scKills').textContent = r.kills; $('scKillsT').textContent = r.kills === 1 ? $t('abate') : $t('abates'); $('scPoints').textContent = r.points.toLocaleString($local);
   $('scVerdict').textContent = r.verdict;
   $('scFans').style.width = `${r.fans}%`; $('scFansN').textContent = `${r.fans}%`; $('shareMsg').textContent = '';
 }
@@ -2221,21 +2223,21 @@ function scoreImage() {
   const g = cv.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#2e78d2'); bg.addColorStop(.62, '#ff9f7a'); bg.addColorStop(1, '#ffce2e'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.textAlign = 'center';
   const text = (t, y, size, color, titulo) => { g.fillStyle = color; g.font = titulo ? `400 ${size}px "Bagel Fat One", sans-serif` : `600 ${size}px Onest, sans-serif`; g.fillText(t, W / 2, y, W - 160); };
-  text('Amanhecer na Arena', 190, 92, '#fff', 1);
+  text($t('Amanhecer na Arena'), 190, 92, '#fff', 1);
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(80, 270, W - 160, 860, 60); g.fill();
-  text(HERO, 370, 46, '#15233f'); text(`${r.place}º`, 640, 300, '#ef5a40', 1); text(r.won ? 'Venceu os outros 47' : 'de 48', 715, 44, '#15233f');
-  [[r.time, 'de jogo'], [String(r.kills), r.kills === 1 ? 'abate' : 'abates'], [r.points.toLocaleString('pt-BR'), 'pontos']].forEach(([v, l], i) => {
+  text(HERO, 370, 46, '#15233f'); text($ord(r.place), 640, 300, '#ef5a40', 1); text(r.won ? $t('Venceu os outros 47') : $t('de 48'), 715, 44, '#15233f');
+  [[r.time, $t('de jogo')], [String(r.kills), r.kills === 1 ? $t('abate') : $t('abates')], [r.points.toLocaleString($local), $t('pontos')]].forEach(([v, l], i) => {
     const x = 250 + i * 290; g.fillStyle = '#15233f'; g.font = '400 78px "Bagel Fat One", sans-serif'; g.fillText(v, x, 875, 270); g.font = '500 32px Onest, sans-serif'; g.fillText(l, x, 922);
   });
   text(r.verdict, 1045, 38, '#15233f');
-  text(r.test ? 'Modo teste' : REPO, 1240, 32, '#15233f');
+  text(r.test ? $t('Modo teste') : REPO, 1240, 32, '#15233f');
   return cv;
 }
 const imageBlob = () => new Promise((res) => scoreImage().toBlob(res, 'image/png'));
 async function saveImage() {
   const url = URL.createObjectURL(await imageBlob()), a = document.createElement('a');
   a.href = url; a.download = `amanhecer-na-arena-${G.result.place}o-lugar.png`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000); $('shareMsg').textContent = 'Imagem salva.';
+  setTimeout(() => URL.revokeObjectURL(url), 5000); $('shareMsg').textContent = $t('Imagem salva.');
 }
 async function share() {
   const text = resultText();
@@ -2245,8 +2247,8 @@ async function share() {
       await navigator.share(navigator.canShare?.({ files: [file] }) ? { text, files: [file] } : { text });
       return;
     }
-    await navigator.clipboard.writeText(text); $('shareMsg').textContent = 'Resultado copiado.';
-  } catch (e) { if (e.name !== 'AbortError') $('shareMsg').textContent = 'Não deu pra compartilhar. Tente salvar a imagem.'; }
+    await navigator.clipboard.writeText(text); $('shareMsg').textContent = $t('Resultado copiado.');
+  } catch (e) { if (e.name !== 'AbortError') $('shareMsg').textContent = $t('Não deu pra compartilhar. Tente salvar a imagem.'); }
 }
 
 function playerDies(by) {
@@ -2256,7 +2258,7 @@ function playerDies(by) {
   rede.corpo = [P.pos.x, P.pos.z, height(P.pos.x, P.pos.z)];
   PL.alive = false; G.dead = true; G.deathT = 0; G.flash = 1; PL.aim = false; PL.crouch = false; keys.clear();
   G.place = aliveNPCs() + 1; audio.bell(0);
-  announce(by ? `${by.name} derrubou você` : 'Você caiu', true);
+  announce(by ? $t`${by.name} derrubou você` : $t('Você caiu'), true);
   for (const n of tributes) if (n.target === PL) { n.target = null; n.state = 'idle'; n.think = 0; }
   soltarAliados(PL);
   hud.classList.add('dead'); $('touch').hidden = true;
@@ -2265,7 +2267,7 @@ function playerDies(by) {
   // deixa a queda acontecer na tela antes do resumo
   setTimeout(() => {
     if (G.over || G.watching) return;
-    showEnd(`${G.place}º de 48`, by?.fera ? 'Um bestante te pegou. Eles não entram na água.' : by ? `${by.name} derrubou você.` : 'A arena derrubou você.', true);
+    showEnd($t`${G.place}º de 48`, by?.fera ? $t('Um bestante te pegou. Eles não entram na água.') : by ? $t`${by.name} derrubou você.` : $t('A arena derrubou você.'), true);
   }, 2600);
 }
 function deathCam(dt) {
@@ -2281,12 +2283,12 @@ function finish() {
   if (conduz()) { mandarRetrato(); mandar({ t: 'fim', g: global(G.winner) }); }
   G.over = true; G.spectate = null; audio.anthem();
   if (G.winner === PL) {
-    const extra = [...G.achievements]; if (G.kills === 0) extra.push('Venceu sem derrubar ninguém');
-    showEnd('Você venceu!', extra.length ? `Conquistas: ${extra.join(', ')}.` : 'Dos 48, só sobrou você.', false);
+    const extra = [...G.achievements]; if (G.kills === 0) extra.push($t('Venceu sem derrubar ninguém'));
+    showEnd($t('Você venceu!'), extra.length ? $t`Conquistas: ${extra.join(', ')}.` : $t('Dos 48, só sobrou você.'), false);
     releaseLanterns(60);
   } else {
     const w = G.winner;
-    showEnd(w ? `${w.name} venceu` : 'Ninguém venceu', `Você ficou em ${G.place}º de 48.`, false);
+    showEnd(w ? $t`${w.name} venceu` : $t('Ninguém venceu'), $t`Você ficou em ${G.place}º de 48.`, false);
   }
 }
 
@@ -2324,8 +2326,8 @@ function attack() {
 function throwWeapon() {
   if (!canAct() || PL.cd > 0) return;
   const t = PL.weapon;
-  if (t === 'punhos') return showTip('Você não tem o que lançar');
-  if (t === 'arco') { if (PL.arrows <= 0) return showTip('Sem flechas'); PL.arrows--; audio.bow(); }
+  if (t === 'punhos') return showTip($t('Você não tem o que lançar'));
+  if (t === 'arco') { if (PL.arrows <= 0) return showTip($t('Sem flechas')); PL.arrows--; audio.bow(); }
   else { if (!PL.inv[t]) return; PL.inv[t]--; audio.swing(); }
   const w = WEAPONS[t];
   camera.getWorldDirection(vS);
@@ -2337,9 +2339,9 @@ function throwWeapon() {
 }
 function heal() {
   if (!canAct()) return;
-  if (!PL.meds) return showTip('Você não tem bandagens');
-  if (PL.hp >= 100) return showTip('Sua vida já está cheia');
-  PL.meds--; if (conduz()) PL.hp = Math.min(100, PL.hp + 45); else paraConduz({ t: 'curar' }); audio.step(1.2, true); showTip('Curado');
+  if (!PL.meds) return showTip($t('Você não tem bandagens'));
+  if (PL.hp >= 100) return showTip($t('Sua vida já está cheia'));
+  PL.meds--; if (conduz()) PL.hp = Math.min(100, PL.hp + 45); else paraConduz({ t: 'curar' }); audio.step(1.2, true); showTip($t('Curado'));
 }
 function dodge() {
   if (!canAct() || PL.dodge > -.5 || P.stamina < .15) return;
@@ -2361,7 +2363,7 @@ function interact() {
   const u = usoAgora(); if (u) u.fn();
 }
 function pegarItem(p) {
-  if (p.type === 'pao' && PL.hp >= 100 && corpo.fome > .85 || p.type === 'fruta' && corpo.fome > .9) return showTip('Você não está com fome agora');
+  if (p.type === 'pao' && PL.hp >= 100 && corpo.fome > .85 || p.type === 'fruta' && corpo.fome > .9) return showTip($t('Você não está com fome agora'));
   ultimoAlvo = { type: p.type, x: p.x, z: p.z, t: performance.now() };
   if (!conduz()) return paraConduz({ t: 'pegar', i: p.id });
   ganhar(p.type); takePickup(p);
@@ -2389,13 +2391,13 @@ const ICONE = {
   fera: '<path d="M8 40V18L14 7l8 7h6l8-7 6 11v14l-9 9H15z" fill="#3d3050"/><path d="M15 24l6 3M35 24l-6 3" stroke="#ff5a2a" stroke-width="4"/><path d="M20 35h10" stroke="#ff5a2a" stroke-width="3"/>',
   olho: '<path d="M4 24c8-14 32-14 40 0-8 14-32 14-40 0z" fill="#f7f3ea"/><circle cx="24" cy="24" r="8" fill="#2f9d8f"/>',
 };
-const NOME_GANHO = { ...ITEM_NAME, erva: 'erva', agua: 'água', tocha: 'tocha acesa', broche: 'broche', olho: 'rivais no radar' };
+const NOME_GANHO = { ...ITEM_NAME, erva: 'erva', agua: 'água', tocha: $t('tocha acesa'), broche: 'broche', olho: $t('rivais no radar') };
 const icone = (k) => `<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[k] || ''}</svg>`;
 for (const e of document.querySelectorAll('svg[data-i]')) { e.setAttribute('viewBox', '0 0 48 48'); e.setAttribute('fill', 'none'); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round'); e.innerHTML = ICONE[e.dataset.i]; }
 function celebrar(t, n = 1, de = null, texto = '') {
   const el = document.createElement('div'); el.className = 'ganho';
   el.innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE[t] || ''}</svg><b></b>`;
-  el.lastChild.textContent = texto || `+${n} ${NOME_GANHO[t]}`; const caixa = $('ganhos'); while (caixa.children.length > 2) caixa.firstChild.remove(); caixa.append(el); setTimeout(() => el.remove(), 1900);
+  el.lastChild.textContent = texto || `+${n} ${$t(NOME_GANHO[t])}`; const caixa = $('ganhos'); while (caixa.children.length > 2) caixa.firstChild.remove(); caixa.append(el); setTimeout(() => el.remove(), 1900);
   G.novo = t === 'bandagem' ? 'med' : t === 'agua' ? 'cantil' : t === 'flechas' ? 'arco' : t; G.novoAte = performance.now() + 1500; audio.pick();
   if (!de) return; const y = height(de.x, de.z) + .6; petals.burst(de.x, y, de.z, '#ffd86b', 16);
   if (ITEM_GEO[t]) { const m = itemMesh(t); m.castShadow = false; m.position.set(de.x, y, de.z); scene.add(m); voando.push({ m, t: 0, x: de.x, y, z: de.z }); }
@@ -2515,7 +2517,7 @@ function pensarAliado(n, enemy, bd) {
   const x = dono.x - fx * 1.6 + fz * 1.9, z = dono.z - fz * 1.6 - fx * 1.9, falta = Math.hypot(x - n.x, z - n.z);
   goTo(n, x, z, falta > 14 ? 14.5 : falta > 5 ? 12.5 : falta > 1.2 ? Math.max(4.5, (dono === PL ? P.hs : dono.hs || 0) * 1.05) : 0);
 }
-const FALAS = ['Deixa comigo!', 'Bestante! Fica perto de mim', 'Rival chegando!', 'Tô mal. Tem bandagem?', 'Tô com você', 'Fico de olho aqui', 'Ei, sou eu!', 'Valeu!'];
+const FALAS = [$t('Deixa comigo!'), $t('Bestante! Fica perto de mim'), $t('Rival chegando!'), $t('Tô mal. Tem bandagem?'), $t('Tô com você'), $t('Fico de olho aqui'), $t('Ei, sou eu!'), $t('Valeu!')];
 function falar(n, f) { if (n.ally) responder(n.ally, { q: 'fala', v: global(n), f }); }
 function mostrarFala(n, f) { n.fala = FALAS[f] || ''; n.falaAte = performance.now() + 2600; }
 // Z: mandar atacar quem está na mira, ou alternar entre seguir e ficar. Segurar Z desfaz a aliança
@@ -2530,7 +2532,7 @@ function mandarAliado() {
   const e = naMira(); if (e) return pedir({ q: 'ordem', v: global(al), o: 'ataca', a: global(e) });
   al.ordem = al.ordem === 'fica' ? 'segue' : 'fica'; pedir({ q: 'ordem', v: global(al), o: al.ordem });
 }
-function romper() { const al = meuAliado(); if (!al) return; pedir({ q: 'romper', v: global(al) }); al.ally = false; banner('Aliança desfeita', `${al.name} voltou a ser rival`, 3500); }
+function romper() { const al = meuAliado(); if (!al) return; pedir({ q: 'romper', v: global(al) }); al.ally = false; banner($t('Aliança desfeita'), $t`${al.name} voltou a ser rival`, 3500); }
 const pes = new THREE.Mesh(new THREE.RingGeometry(.55, .74, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ff0a4, transparent: true, opacity: .85, depthWrite: false })); pes.visible = false; scene.add(pes);
 const setaAl = new THREE.Mesh(new THREE.OctahedronGeometry(.17).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: 0x6ff0a4 })); setaAl.visible = false; scene.add(setaAl);
 let cintoDe = -1;
@@ -2551,8 +2553,8 @@ function mostrarAliado(dt) {
 function uiAliado() {
   const el = $('aliado'), al = canAct() ? meuAliado() : null; el.hidden = !al; $('bAliado').hidden = !al; if (!al) return;
   $('alNome').textContent = al.name; $('alHp').style.transform = `scaleX(${Math.max(0, Math.min(1, al.hp / 100)).toFixed(3)})`; $('alHp').classList.toggle('low', al.hp < 40);
-  $('alOrdem').textContent = segura > .35 ? 'Segure pra desfazer a aliança' : `${al.ordem === 'fica' ? 'Guardando o lugar' : 'Andando com você'}, ${Math.round(distEu(al))} m`;
-  $('alTecla').innerHTML = segura > .35 ? `<u style="width:${Math.min(100, segura / 1.3 * 100)}%"></u>` : isTouch ? '' : `<kbd>Z</kbd> ${naMira() ? 'atacar quem está na mira' : al.ordem === 'fica' ? 'chamar de volta' : 'ficar aqui'}`;
+  $('alOrdem').textContent = segura > .35 ? $t('Segure pra desfazer a aliança') : `${al.ordem === 'fica' ? $t('Guardando o lugar') : $t('Andando com você')}, ${Math.round(distEu(al))} m`;
+  $('alTecla').innerHTML = segura > .35 ? `<u style="width:${Math.min(100, segura / 1.3 * 100)}%"></u>` : isTouch ? '' : `<kbd>Z</kbd> ${naMira() ? $t('atacar quem está na mira') : al.ordem === 'fica' ? $t('chamar de volta') : $t('ficar aqui')}`;
 }
 
 // ---------------------------------------------------------------- bestantes
@@ -2581,12 +2583,12 @@ let proxFera = 0;
 function novaFera(x, z, id = proxFera) {
   proxFera = Math.max(proxFera, id + 1); const g = new THREE.Group(), m = new THREE.Mesh(FERA_GEO.corpo, feraMat); m.castShadow = true; g.add(m, new THREE.Mesh(FERA_GEO.luz, brasa));
   const pernas = [[-.24, .81, .5], [.24, .81, .5], [-.22, .81, -.74], [.22, .81, -.74]].map((p) => { const q = new THREE.Mesh(FERA_GEO.perna, feraMat); q.position.set(...p); q.castShadow = true; g.add(q); return q; });
-  scene.add(g); const f = { fera: true, id, name: 'um bestante', village: 0, weapon: 'punhos', x, z, y: height(x, z), yaw: 0, hp: FERA_HP, alive: true, hostile: true, target: null, think: 0, cd: 1, bote: 0, pulo: 0, vida: 70, speed: 0, gait: Math.random() * 6, deadT: 0, g, pernas, molhado: 0 };
+  scene.add(g); const f = { fera: true, id, name: $t('um bestante'), village: 0, weapon: 'punhos', x, z, y: height(x, z), yaw: 0, hp: FERA_HP, alive: true, hostile: true, target: null, think: 0, cd: 1, bote: 0, pulo: 0, vida: 70, speed: 0, gait: Math.random() * 6, deadT: 0, g, pernas, molhado: 0 };
   feras.push(f); return f;
 }
 const ferasVivas = () => feras.filter((f) => f.alive), feraPerto = (n, raio) => { let b = null, bd = raio; for (const f of feras) if (f.alive) { const d = dist2d(f, n); if (d < bd) { bd = d; b = f; } } return b; };
 const naAgua = (e) => height(e.x, e.z) < WATER - .15 && e.z < CLIFF_Z;
-function avisarOnda(k) { G.onda = Math.max(G.onda || 0, k + 1); audio.uivo(); G.shake = Math.max(G.shake, .12); banner('Bestantes!', k ? 'Voltaram, e agora são mais. Corra pra água.' : 'Eles atacam quem estiver perto. Corra pra água, lá eles não entram.', 6500); }
+function avisarOnda(k) { G.onda = Math.max(G.onda || 0, k + 1); audio.uivo(); G.shake = Math.max(G.shake, .12); banner($t('Bestantes!'), k ? $t('Voltaram, e agora são mais. Corra pra água.') : $t('Eles atacam quem estiver perto. Corra pra água, lá eles não entram.'), 6500); }
 function soltarFeras(k) {
   avisarOnda(k); mandar({ t: 'onda', k });
   const f = focos(), n = Math.min(8, ONDAS[k][1] + f.length - 1), R = Math.max(18, G.stormR - 12);
@@ -2728,12 +2730,12 @@ function director(dt) {
   storm.visible = G.stormR < LIMIT; storm.scale.set(G.stormR, 1, G.stormR);
   if (G.sec >= 1 && !conduz()) {
     G.sec = 0;
-    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { G.flash = .6; showTip('Você está na tempestade. Vá pro centro!', 1.5); }
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { G.flash = .6; showTip($t('Você está na tempestade. Vá pro centro!'), 1.5); }
   }
   if (G.sec >= 1) {
     G.sec -= 1;
     for (const n of tributes) if (n.alive && Math.hypot(n.x, n.z) > G.stormR) damage(n, 4, null, true);
-    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { damage(PL, 4, null, true); G.flash = .6; showTip('Você está na tempestade. Vá pro centro!', 1.5); }
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { damage(PL, 4, null, true); G.flash = .6; showTip($t('Você está na tempestade. Vá pro centro!'), 1.5); }
     // mortes longe da sua vista mantêm o ritmo dos jogos
     const extra = aliveTotal() - interp(TARGET, G.M);
     if (extra >= 1 && G.M > 8 && grng() < Math.min(.8, extra * .12)) {
@@ -2758,7 +2760,7 @@ function director(dt) {
       if (n) {
         if (dist2d(n, alvo) > 90) { const a = grng() * 6.283; const x = alvo.x + Math.cos(a) * 55, z = alvo.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
         n.state = 'move'; goTo(n, alvo.x, alvo.z, 4.5); n.think = 12;
-        if (alvo === PL) showTip('Tem alguém vindo pelo capim', 4);
+        if (alvo === PL) showTip($t('Tem alguém vindo pelo capim'), 4);
       }
     }
   }
@@ -2774,7 +2776,7 @@ function director(dt) {
     $('memorial').hidden = false; setTimeout(() => { $('memorial').hidden = true; }, 14000);
   }
   // noite: bruma rosada
-  if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner('Bruma rosa', 'Está descendo da montanha e tira vida. Vá pro outro lado.'); }
+  if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner($t('Bruma rosa'), $t('Está descendo da montanha e tira vida. Vá pro outro lado.')); }
   if (haze.on) {
     const dx = P.pos.x - haze.x, dz = P.pos.z - haze.z, d = Math.hypot(dx, dz) || 1;
     if (conduz()) { const f = focos()[0], fx = f.x - haze.x, fz = f.z - haze.z, fd = Math.hypot(fx, fz) || 1; haze.x += fx / fd * 2.4 * dt; haze.z += fz / fd * 2.4 * dt; }
@@ -2784,9 +2786,9 @@ function director(dt) {
     if (aliveTotal() > interp(TARGET, G.M)) for (const n of tributes) if (n.alive && !n.pessoa && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3 * dt, null, true);
     if (G.M > 800) { haze.on = false; haze.sprites.forEach((s) => { s.visible = false; }); }
   }
-  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('Tempestade', 'Ela vem da borda e vai fechando. Vá pro centro.'); }
-  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A arena encolheu', 'Os rivais estão mais perto de você.'); audio.thunder(); }
-  if (G.stage === 2 && G.M > 900) { G.stage = 3; banner('Reta final', 'Está quase amanhecendo. Fique no centro.'); audio.thunder(); }
+  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner($t('Tempestade'), $t('Ela vem da borda e vai fechando. Vá pro centro.')); }
+  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner($t('A arena encolheu'), $t('Os rivais estão mais perto de você.')); audio.thunder(); }
+  if (G.stage === 2 && G.M > 900) { G.stage = 3; banner($t('Reta final'), $t('Está quase amanhecendo. Fique no centro.')); audio.thunder(); }
   if (G.stage === 3) G.shake = Math.max(G.shake, .03);
 }
 
@@ -2815,18 +2817,18 @@ function updateGameUI(dt) {
   hurtEl.style.opacity = !PL.alive && !G.watching ? Math.min(.85, .4 + G.deathT * .2).toFixed(3) : Math.max(G.flash, PL.alive && PL.hp < 30 ? .35 + .15 * Math.sin(fogU.uTime.value * 6) : 0).toFixed(3);
   updateTags(); desenharMarcas();
   uiAcc += dt; if (uiAcc < .12) return; uiAcc = 0;
-  aliveEl.innerHTML = `<b>${aliveTotal()}</b> vivos`;
-  killsEl.hidden = !G.kills; killsEl.innerHTML = `<b>${G.kills}</b> ${G.kills === 1 ? 'abate' : 'abates'}`;
+  aliveEl.innerHTML = $t`<b>${aliveTotal()}</b> vivos`;
+  killsEl.hidden = !G.kills; killsEl.innerHTML = `<b>${G.kills}</b> ${G.kills === 1 ? $t('abate') : $t('abates')}`;
   hpEl.style.transform = `scaleX(${(PL.hp / 100).toFixed(3)})`; hpEl.classList.toggle('low', PL.hp < 35);
   const novo = (k) => G.novo === k && performance.now() < G.novoAte ? ' novo' : '';
   const slots = WORDER.map((w, i) => {
     const has = w === 'punhos' || PL.inv[w] > 0, n = w === 'arco' ? (has ? PL.arrows : '') : w !== 'punhos' && PL.inv[w] > 1 ? PL.inv[w] : '';
     return `<span data-w="${w}" class="slot${w === PL.weapon ? ' on' : ''}${has ? '' : ' off'}${novo(w)}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}${icone(w)}<b>${WEAPONS[w].nome}</b>${n !== '' ? `<small>${n}</small>` : ''}</span>`;
-  }).join('') + `<span data-w="cantil" class="slot cantil${novo('cantil')}">${icone('cantil')}<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span data-w="med" class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}${icone('bandagem')}<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot estado">Agachado</span>' : '');
+  }).join('') + `<span data-w="cantil" class="slot cantil${novo('cantil')}">${icone('cantil')}<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span data-w="med" class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}${icone('bandagem')}<small>${PL.meds}</small></span>` : '') + (PL.crouch ? $t('<span class="slot estado">Agachado</span>') : '');
   if (slots !== weaponEl.dataset.s) { weaponEl.dataset.s = slots; weaponEl.innerHTML = slots; }
   if (TEST) updateTestPanel();
   const u = canAct() && usoAgora();
-  const pt = u ? u.texto : ''; if (promptEl.dataset.t !== pt) { promptEl.dataset.t = pt; promptEl.hidden = !pt; promptEl.innerHTML = pt ? `<kbd>${isTouch ? 'pegar' : 'E'}</kbd><span></span>` : ''; if (pt) promptEl.lastChild.textContent = pt; }
+  const pt = u ? u.texto : ''; if (promptEl.dataset.t !== pt) { promptEl.dataset.t = pt; promptEl.hidden = !pt; promptEl.innerHTML = pt ? `<kbd>${isTouch ? $t('pegar') : 'E'}</kbd><span></span>` : ''; if (pt) promptEl.lastChild.textContent = pt; }
   uiMissoes(); uiAliado();
   if (MULTI) $('skipBtn').hidden = !conduz() || haPessoaViva();
   drawRadar();
@@ -2859,7 +2861,7 @@ function spectate(dt) {
   if (camera.position.distanceTo(specPos) > 60) camera.position.copy(specPos); else camera.position.lerp(specPos, 1 - Math.exp(-3 * dt));
   camera.lookAt(n.x, n.y + 1.1, n.z);
   P.pos.set(n.x, n.y + EYE, n.z);   // o mundo ao redor (capim, sombras) segue quem está em cena
-  $('specInfo').textContent = `Assistindo ${n.name}, ${aliveNPCs()} vivos`;
+  $('specInfo').textContent = $t`Assistindo ${n.name}, ${aliveNPCs()} vivos`;
 }
 
 // ---------------------------------------------------------------- sede, fome e missões
@@ -2888,7 +2890,7 @@ function cuidarGole(dt) {
   if (corpo.gole <= 0) return; corpo.gole -= dt; corpo.sede = Math.max(corpo.sede, lerp(corpo.golePra, corpo.sede, Math.exp(-3.5 * dt)));
   const n = Math.floor((1.2 - corpo.gole) / .38);
   if (n > corpo.goles && n <= 3) { corpo.goles = n; audio.gole(); const fx = P.pos.x - Math.sin(P.yaw) * 1.1, fz = P.pos.z - Math.cos(P.yaw) * 1.1; if (corpo.rio) { ondinha(fx, fz, 1.4); petals.burst(fx, WATER + .3, fz, '#bfeaff', 9); } }
-  if (corpo.gole <= 0) { corpo.sede = corpo.golePra; if (corpo.rio) corpo.cantil = 2; else corpo.cantil--; celebrar('agua', 1, null, corpo.rio ? 'Sede zerada, cantil cheio' : corpo.cantil ? 'Bebeu do cantil. Resta 1 gole' : 'Bebeu do cantil. Acabou'); }
+  if (corpo.gole <= 0) { corpo.sede = corpo.golePra; if (corpo.rio) corpo.cantil = 2; else corpo.cantil--; celebrar('agua', 1, null, corpo.rio ? $t('Sede zerada, cantil cheio') : corpo.cantil ? $t('Bebeu do cantil. Resta 1 gole') : $t('Bebeu do cantil. Acabou')); }
 }
 const naBeira = () => height(P.pos.x, P.pos.z) < WATER + 1.1 && P.pos.z < CLIFF_Z;
 const dentroDaTempestade = (p, folga = 25) => Math.hypot(p.x, p.z) < G.stormR - folga;
@@ -2900,7 +2902,7 @@ bau.visible = false; scene.add(bau);
 const M = { atual: null, espera: 14, feitas: {}, ultima: '', total: 0, passo: 0, base: -1 };
 const ORDEM = ['tochas', 'alianca', 'cacada', 'ervas', 'bau', 'mirante', 'roubo', 'fera', 'resistir'];
 const minhaVez = () => { if (M.base < 0) M.base = MULTI ? Math.max(0, rede.gente.indexOf(rede.eu)) * 3 + Math.floor(Date.now() / 6e5) % 8 : Math.floor(Math.random() * 8); return M.base; };
-const ARMA_MINHA = [['machado', 'um machado'], ['lanca', 'uma lança'], ['arco', 'um arco'], ['faca', 'uma faca']], minhaArma = () => ARMA_MINHA[minhaVez() % 4];
+const ARMA_MINHA = [['machado', $t('um machado')], ['lanca', $t('uma lança')], ['arco', $t('um arco')], ['faca', $t('uma faca')]], minhaArma = () => ARMA_MINHA[minhaVez() % 4];
 
 // coisas que só existem na missão de cada um: ervas, tochas e pontos de chegada, com um facho de luz pra achar de longe
 const marcos = [], fachoGeo = new THREE.CylinderGeometry(.28, .5, 16, 12, 1, true).translate(0, 8, 0), brilhoMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o === 1, side: THREE.DoubleSide, blending: o < 1 ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -2924,66 +2926,66 @@ function lugares(n, r0, r1, sep = 14) {
 }
 const falta = (m) => pertoDeMim(m.l.filter((o) => !o.feito)), contar = (m) => m.l.filter((o) => o.feito).length;
 const segundos = (m) => `${Math.max(0, Math.ceil(m.precisa - (m.fica || 0)))} s`;
-const DE = ['do Distrito Federal', 'de São Paulo', 'do Rio de Janeiro', 'de Minas Gerais', 'da Bahia', 'de Pernambuco', 'do Ceará', 'do Pará', 'do Amazonas', 'de Goiás', 'do Amapá', 'do Acre'];
+const DE = [$t('do Distrito Federal'), $t('de São Paulo'), $t('do Rio de Janeiro'), $t('de Minas Gerais'), $t('da Bahia'), $t('de Pernambuco'), $t('do Ceará'), $t('do Pará'), $t('do Amazonas'), $t('de Goiás'), $t('do Amapá'), $t('do Acre')];
 const nomeCurto = (n) => `${n.name}, ${DE[n.village]}`;
 const MISSOES = {
   arma: {
     pode: () => PL.weapon === 'punhos' && WORDER.every((w) => w === 'punhos' || !PL.inv[w]),
-    texto: () => pickups.some((p) => p.type === minhaArma()[0] && dentroDaTempestade(p)) ? `Pegue ${minhaArma()[1]}` : 'Ache uma arma', feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
+    texto: () => pickups.some((p) => p.type === minhaArma()[0] && dentroDaTempestade(p)) ? $t`Pegue ${minhaArma()[1]}` : $t('Ache uma arma'), feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
     alvo: () => pertoDeMim(pickups.filter((p) => p.type === minhaArma()[0] && dentroDaTempestade(p))) || pertoDeMim(pickups.filter((p) => RANK[p.type] && dentroDaTempestade(p))),
   },
-  agua: { pode: () => corpo.sede < .5 && !corpo.cantil, texto: 'Beba água e encha o cantil', cor: '#6cc4ff', feito: () => corpo.sede > .9, alvo: margem },
-  comida: { pode: () => corpo.fome < .5, texto: 'Ache comida', feito: () => corpo.fome > .55, alvo: () => pertoDeMim(pickups.filter((p) => (p.type === 'pao' || p.type === 'fruta') && dentroDaTempestade(p, 5))) },
+  agua: { pode: () => corpo.sede < .5 && !corpo.cantil, texto: $t('Beba água e encha o cantil'), cor: '#6cc4ff', feito: () => corpo.sede > .9, alvo: margem },
+  comida: { pode: () => corpo.fome < .5, texto: $t('Ache comida'), feito: () => corpo.fome > .55, alvo: () => pertoDeMim(pickups.filter((p) => (p.type === 'pao' || p.type === 'fruta') && dentroDaTempestade(p, 5))) },
   bau: {
     pode: () => RUINAS.some((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40),
     comeca(m) { const l = RUINAS.filter((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40).sort((a, b) => distEu(a) - distEu(b)); m.local = l[Math.floor(Math.random() * Math.min(2, l.length))]; bau.position.set(m.local.x, height(m.local.x, m.local.z), m.local.z); bau.visible = true; },
-    texto: 'Abra o baú escondido nas ruínas', vale: 'arma, comida e bandagem', alvo: (m) => m.local, fim() { bau.visible = false; },
-    uso: (m) => distEu(m.local) < 3.2 && { texto: 'abrir o baú', fn() { m.local.aberta = true; celebrar('broche', 1, m.local, 'Baú aberto'); pedir({ q: 'bau', x: m.local.x, z: m.local.z }); audio.pick(); cumprir('Baú aberto'); } },
+    texto: $t('Abra o baú escondido nas ruínas'), vale: $t('arma, comida e bandagem'), alvo: (m) => m.local, fim() { bau.visible = false; },
+    uso: (m) => distEu(m.local) < 3.2 && { texto: $t('abrir o baú'), fn() { m.local.aberta = true; celebrar('broche', 1, m.local, $t('Baú aberto')); pedir({ q: 'bau', x: m.local.x, z: m.local.z }); audio.pick(); cumprir($t('Baú aberto')); } },
   },
   alianca: {
     pode: () => !meuAliado() && G.M > 45 && G.M < 760 && aliveTotal() > 8 && pickups.some((p) => p.type === 'bandagem'),
-    comeca() { pedir({ q: 'ferido' }); }, vale: 'um aliado',
-    texto: (m) => !m.quem ? 'Tem alguém pedindo ajuda' : PL.meds ? `Leve a bandagem pra ${nomeCurto(m.quem)}` : `Ache uma bandagem pra ${nomeCurto(m.quem)}`,
+    comeca() { pedir({ q: 'ferido' }); }, vale: $t('um aliado'),
+    texto: (m) => !m.quem ? $t('Tem alguém pedindo ajuda') : PL.meds ? $t`Leve a bandagem pra ${nomeCurto(m.quem)}` : $t`Ache uma bandagem pra ${nomeCurto(m.quem)}`,
     alvo: (m) => !m.quem ? null : PL.meds ? m.quem : pertoDeMim(pickups.filter((p) => p.type === 'bandagem' && dentroDaTempestade(p))) || m.quem,
-    falhou: (m) => m.quem && (!m.quem.alive || m.quem.hostile) && 'Não deu tempo de ajudar', cor: '#7ee8a8',
-    uso: (m) => m.quem && distEu(m.quem) < 3.5 && { texto: PL.meds ? `ajudar ${m.quem.name}` : `${m.quem.name} precisa de uma bandagem`, fn() { if (!PL.meds) return showTip('Você precisa achar uma bandagem', 3); PL.meds--; pedir({ q: 'ajudar', v: global(m.quem) }); } },
+    falhou: (m) => m.quem && (!m.quem.alive || m.quem.hostile) && $t('Não deu tempo de ajudar'), cor: '#7ee8a8',
+    uso: (m) => m.quem && distEu(m.quem) < 3.5 && { texto: PL.meds ? $t`ajudar ${m.quem.name}` : $t`${m.quem.name} precisa de uma bandagem`, fn() { if (!PL.meds) return showTip($t('Você precisa achar uma bandagem'), 3); PL.meds--; pedir({ q: 'ajudar', v: global(m.quem) }); } },
   },
   cacada: {
     pode: () => G.M > 90 && PL.weapon !== 'punhos' && tributes.some(presa),
     comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; m.kills = G.kills; },
-    texto: (m) => `Derrube ${nomeCurto(m.quem)}`, vale: 'um presente da plateia', alvo: (m) => m.quem, cor: '#ff6b7a',
-    feito: (m) => !m.quem.alive && G.kills > m.kills, falhou: (m) => !m.quem.alive && 'Alguém chegou antes de você', premio() { pedir({ q: 'premio' }); },
+    texto: (m) => $t`Derrube ${nomeCurto(m.quem)}`, vale: $t('um presente da plateia'), alvo: (m) => m.quem, cor: '#ff6b7a',
+    feito: (m) => !m.quem.alive && G.kills > m.kills, falhou: (m) => !m.quem.alive && $t('Alguém chegou antes de você'), premio() { pedir({ q: 'premio' }); },
   },
   ervas: {
-    pode: () => lugares(4, 15, 60, 10).length === 4, prazo: 150, fimTexto: 'Você ganhou 2 bandagens', vale: '2 bandagens', cor: '#8fe07a',
-    comeca(m) { m.l = lugares(4, 15, 60, 10).map((p) => marco('erva', p)); }, texto: 'Colha 4 ervas de cura', parte: (m) => contar(m) / 4,
+    pode: () => lugares(4, 15, 60, 10).length === 4, prazo: 150, fimTexto: $t('Você ganhou 2 bandagens'), vale: $t('2 bandagens'), cor: '#8fe07a',
+    comeca(m) { m.l = lugares(4, 15, 60, 10).map((p) => marco('erva', p)); }, texto: $t('Colha 4 ervas de cura'), parte: (m) => contar(m) / 4,
     alvo: falta, feito: (m) => contar(m) === m.l.length, fim: limparMarcos, premio() { PL.meds += 2; celebrar('bandagem', 2); },
-    uso: (m) => { const o = falta(m); return o && distEu(o) < 2.8 && { texto: 'colher a erva', fn() { o.feito = true; o.g.visible = false; celebrar('erva', 1, o, `Erva ${contar(m)} de ${m.l.length}`); } }; },
+    uso: (m) => { const o = falta(m); return o && distEu(o) < 2.8 && { texto: $t('colher a erva'), fn() { o.feito = true; o.g.visible = false; celebrar('erva', 1, o, $t`Erva ${contar(m)} de ${m.l.length}`); } }; },
   },
   tochas: {
-    pode: () => lugares(3, 25, 95, 30).length === 3, prazo: 170, fimTexto: 'As 3 tochas estão acesas', vale: 'um presente da plateia', cor: '#ffa03d',
-    comeca(m) { m.l = lugares(3, 25, 95, 30).map((p) => marco('tocha', p)); }, texto: 'Acenda as 3 tochas', parte: (m) => contar(m) / 3,
+    pode: () => lugares(3, 25, 95, 30).length === 3, prazo: 170, fimTexto: $t('As 3 tochas estão acesas'), vale: $t('um presente da plateia'), cor: '#ffa03d',
+    comeca(m) { m.l = lugares(3, 25, 95, 30).map((p) => marco('tocha', p)); }, texto: $t('Acenda as 3 tochas'), parte: (m) => contar(m) / 3,
     alvo: falta, feito: (m) => contar(m) === m.l.length, fim: limparMarcos, premio() { pedir({ q: 'premio' }); },
-    uso: (m) => { const o = falta(m); return o && distEu(o) < 3 && { texto: 'acender a tocha', fn() { o.feito = true; o.f.visible = false; o.g.userData.chama.visible = true; petals.burst(o.x, height(o.x, o.z) + 2, o.z, '#ff9b3d', 30); celebrar('tocha', 1, null, `Tocha ${contar(m)} de ${m.l.length}`); } }; },
+    uso: (m) => { const o = falta(m); return o && distEu(o) < 3 && { texto: $t('acender a tocha'), fn() { o.feito = true; o.f.visible = false; o.g.userData.chama.visible = true; petals.burst(o.x, height(o.x, o.z) + 2, o.z, '#ff9b3d', 30); celebrar('tocha', 1, null, $t`Tocha ${contar(m)} de ${m.l.length}`); } }; },
   },
   mirante: {
-    pode: () => lugares(1, 50, 130).length > 0, prazo: 130, fimTexto: 'Os rivais aparecem no radar', vale: 'rivais no radar por 40 s', cor: '#9fd8ff',
+    pode: () => lugares(1, 50, 130).length > 0, prazo: 130, fimTexto: $t('Os rivais aparecem no radar'), vale: $t('rivais no radar por 40 s'), cor: '#9fd8ff',
     comeca(m) { const p = lugares(14, 50, 130, 8).sort((a, b) => height(b.x, b.z) - height(a.x, a.z))[0]; m.local = { ...p, r: 5 }; m.precisa = 5; marco('chegada', m.local); },
-    texto: (m) => m.dentro ? `Olhe em volta: ${segundos(m)}` : 'Suba até o mirante', parte: (m) => (m.fica || 0) / 5, alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 5, fim: limparMarcos, premio() { G.revela = 40; celebrar('olho', 1, null, 'Rivais no radar por 40 s'); },
+    texto: (m) => m.dentro ? $t`Olhe em volta: ${segundos(m)}` : $t('Suba até o mirante'), parte: (m) => (m.fica || 0) / 5, alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 5, fim: limparMarcos, premio() { G.revela = 40; celebrar('olho', 1, null, $t('Rivais no radar por 40 s')); },
   },
   roubo: {
-    pode: () => G.M > 45 && tributes.some(presa), prazo: 120, fimTexto: 'Broche na mão', vale: 'pão e bandagem', cor: '#efc04f',
-    comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; }, texto: (m) => `Roube o broche de ${nomeCurto(m.quem)}, por trás e agachado`,
-    alvo: (m) => m.quem, falhou: (m) => !m.quem.alive && 'O broche se perdeu na luta', premio() { ganhar('pao'); PL.meds++; celebrar('bandagem', 1); },
-    uso(m) { const n = m.quem, d = distEu(n); if (d > 2.8) return null; const costas = ((P.pos.x - n.x) * Math.sin(n.yaw) + (P.pos.z - n.z) * Math.cos(n.yaw)) / (d || 1) < .25; return { texto: costas ? 'pegar o broche' : 'dê a volta e chegue por trás', fn() { if (!costas) return; celebrar('broche', 1, n); cumprir('Broche na mão'); } }; },
+    pode: () => G.M > 45 && tributes.some(presa), prazo: 120, fimTexto: $t('Broche na mão'), vale: $t('pão e bandagem'), cor: '#efc04f',
+    comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; }, texto: (m) => $t`Roube o broche de ${nomeCurto(m.quem)}, por trás e agachado`,
+    alvo: (m) => m.quem, falhou: (m) => !m.quem.alive && $t('O broche se perdeu na luta'), premio() { ganhar('pao'); PL.meds++; celebrar('bandagem', 1); },
+    uso(m) { const n = m.quem, d = distEu(n); if (d > 2.8) return null; const costas = ((P.pos.x - n.x) * Math.sin(n.yaw) + (P.pos.z - n.z) * Math.cos(n.yaw)) / (d || 1) < .25; return { texto: costas ? $t('pegar o broche') : $t('dê a volta e chegue por trás'), fn() { if (!costas) return; celebrar('broche', 1, n); cumprir($t('Broche na mão')); } }; },
   },
   fera: {
-    pode: () => PL.weapon !== 'punhos' && ferasVivas().length > 0, comeca(m) { m.n = G.feras || 0; }, texto: 'Derrube um bestante', vale: 'um presente da plateia', cor: '#ff6a3a', fimTexto: 'Bestante derrubado',
-    alvo: () => pertoDeMim(ferasVivas()), feito: (m) => (G.feras || 0) > m.n, falhou: () => !ferasVivas().length && 'Os bestantes foram embora', premio() { pedir({ q: 'premio' }); },
+    pode: () => PL.weapon !== 'punhos' && ferasVivas().length > 0, comeca(m) { m.n = G.feras || 0; }, texto: $t('Derrube um bestante'), vale: $t('um presente da plateia'), cor: '#ff6a3a', fimTexto: $t('Bestante derrubado'),
+    alvo: () => pertoDeMim(ferasVivas()), feito: (m) => (G.feras || 0) > m.n, falhou: () => !ferasVivas().length && $t('Os bestantes foram embora'), premio() { pedir({ q: 'premio' }); },
   },
   resistir: {
-    pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: 'Você segurou o Relicário', vale: '10 flechas e um presente', cor: '#ff8fb0',
-    comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? `Fique no Relicário: ${segundos(m)}` : 'Fique 20 segundos no Relicário', parte: (m) => (m.fica || 0) / 20,
+    pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: $t('Você segurou o Relicário'), vale: $t('10 flechas e um presente'), cor: '#ff8fb0',
+    comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? $t`Fique no Relicário: ${segundos(m)}` : $t('Fique 20 segundos no Relicário'), parte: (m) => (m.fica || 0) / 20,
     alvo: (m) => m.local, anda: ficar, feito: (m) => m.fica >= 20, fim: limparMarcos, premio() { PL.arrows += 10; celebrar('flechas', 10); pedir({ q: 'premio' }); },
   },
 };
@@ -2995,7 +2997,7 @@ function comecarMissao(k) { const m = { k, t: 0 }; M.atual = m; M.ultima = k; MI
 function encerrarMissao(espera) { if (M.atual) MISSOES[M.atual.k].fim?.(); M.atual = null; M.espera = espera; }
 function cumprir(texto) {
   const k = M.atual.k; M.feitas[k] = (M.feitas[k] || 0) + 1; M.total++; MISSOES[k].premio?.(); encerrarMissao(7);
-  audio.vitoria(); banner('Missão cumprida', texto, 2600);
+  audio.vitoria(); banner($t('Missão cumprida'), texto, 2600);
 }
 function escolherMissao() {
   if (corpo.sede < .4 && MISSOES.agua.pode() && MISSOES.agua.alvo()) return 'agua';
@@ -3014,14 +3016,14 @@ function cuidarMissoes(dt) {
   if (corpo.acc > 2) {
     corpo.acc = 0;
     const d = (corpo.sede <= 0 ? 3 : 0) + (corpo.fome <= 0 ? 2 : 0);
-    if (d) { showTip(corpo.sede <= 0 ? 'Você está com sede. Procure o rio' : 'Você está fraco de fome', 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
+    if (d) { showTip(corpo.sede <= 0 ? $t('Você está com sede. Procure o rio') : $t('Você está fraco de fome'), 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
   }
   const m = M.atual, c = m && MISSOES[m.k];
   if (!m) { M.espera -= dt; if (M.espera <= 0) { const k = escolherMissao(); if (k) comecarMissao(k); else M.espera = 4; } return; }
   m.t += dt;
   // sede e fome passam na frente do resto
   if (corpo.sede < .22 && m.k !== 'agua' && MISSOES.agua.pode() && MISSOES.agua.alvo()) return encerrarMissao(0);
-  if (c.feito?.(m)) return cumprir(m.k === 'agua' ? 'Sede resolvida' : m.k === 'comida' ? 'Barriga cheia' : m.k === 'arma' ? 'Armado' : c.fimTexto || 'A plateia adorou');
+  if (c.feito?.(m)) return cumprir(m.k === 'agua' ? $t('Sede resolvida') : m.k === 'comida' ? $t('Barriga cheia') : m.k === 'arma' ? $t('Armado') : c.fimTexto || $t('A plateia adorou'));
   const f = c.falhou?.(m); if (f) { showTip(f, 3); return encerrarMissao(6); }
   c.anda?.(m, dt); if (M.atual !== m) return;
   if (m.t > (c.prazo || 110) || (m.t > 6 && !c.alvo(m)) || (m.local && !dentroDaTempestade(m.local, 5))) encerrarMissao(3);
@@ -3059,18 +3061,18 @@ function resposta(d) {
   const v = d.v === undefined ? null : doGlobal(d.v), m = M.atual;
   if (d.q === 'ferido' && m?.k === 'alianca') m.quem = v;
   if (d.q === 'ninguem' && m?.k === 'alianca') encerrarMissao(2);
-  if (d.q === 'recusou') { PL.meds++; showTip('Não aceitou a aliança', 3); if (m?.k === 'alianca') encerrarMissao(5); }
-  if (d.q === 'aliou' && v) { v.ally = PL; v.ordem = 'segue'; audio.vitoria(); banner('Aliança feita!', `${v.name} vai com você, de verde. ${isTouch ? 'O botão aliado' : 'A tecla Z'} dá ordens.`, 5500); mostrarFala(v, 4); G.achievements.add('Fez um aliado'); if (m?.k === 'alianca') { encerrarMissao(7); M.feitas.alianca = (M.feitas.alianca || 0) + 1; M.total++; } }
+  if (d.q === 'recusou') { PL.meds++; showTip($t('Não aceitou a aliança'), 3); if (m?.k === 'alianca') encerrarMissao(5); }
+  if (d.q === 'aliou' && v) { v.ally = PL; v.ordem = 'segue'; audio.vitoria(); banner($t('Aliança feita!'), $t`${v.name} vai com você, de verde. ${isTouch ? $t('O botão aliado') : $t('A tecla Z')} dá ordens.`, 5500); mostrarFala(v, 4); G.achievements.add($t('Fez um aliado')); if (m?.k === 'alianca') { encerrarMissao(7); M.feitas.alianca = (M.feitas.alianca || 0) + 1; M.total++; } }
   if (d.q === 'fala' && v) mostrarFala(v, d.f);
-  if (d.q === 'fera') { G.feras = (G.feras || 0) + 1; G.show += .25; G.achievements.add('Derrubou um bestante'); celebrar('fera', 1, null, 'Bestante derrubado'); }
+  if (d.q === 'fera') { G.feras = (G.feras || 0) + 1; G.show += .25; G.achievements.add($t('Derrubou um bestante')); celebrar('fera', 1, null, $t('Bestante derrubado')); }
   if (d.q === 'adeus' && v) { v.ally = false; despedida(v); }
 }
-const despedida = (a) => banner('Fim da aliança', `${a.name} foi embora: só um pode vencer`, 6000);
+const despedida = (a) => banner($t('Fim da aliança'), $t`${a.name} foi embora: só um pode vencer`, 6000);
 function soltarAliados(dono) { for (const n of tributes) if (n.ally === dono) { n.ally = false; n.think = 0; } }
 
 // suprimentos: caem num ponto que todo mundo vê, e os rivais também vão atrás
 const supr = { prox: 55, atual: null };
-function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip('Suprimentos caindo. Os rivais também viram', 5); audio.gong(); }
+function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip($t('Suprimentos caindo. Os rivais também viram'), 5); audio.gong(); }
 function cuidarSuprimentos(dt) {
   if (supr.atual && (supr.atual.t += dt) > 60) supr.atual = null;
   if (!conduz() || (supr.prox -= dt) > 0 || G.M > 960) return;
@@ -3091,7 +3093,7 @@ const marcasEl = [...Array(3)].map(() => { const d = document.createElement('div
 function marcas() {
   const l = [], m = M.atual, a = m && MISSOES[m.k].alvo(m), al = meuAliado();
   if (a && distEu(a) > 4) l.push([a, '', MISSOES[m.k].cor || '#f2c76b']);
-  if (supr.atual) l.push([supr.atual, 'suprimentos ', '#3fd0c9']);
+  if (supr.atual) l.push([supr.atual, $t('suprimentos '), '#3fd0c9']);
   if (al && distEu(al) > 14 && !(al.etiqueta > performance.now())) l.push([al, al.name + ' ', '#7ee8a8']);
   return l;
 }
@@ -3113,7 +3115,7 @@ const ICONE_MISSAO = { arma: 'faca', agua: 'agua', comida: 'pao', bau: 'broche',
 function uiMissoes() {
   const m = M.atual, el = $('missao'), t = !canAct() || !m ? '' : typeof MISSOES[m.k].texto === 'function' ? MISSOES[m.k].texto(m) : MISSOES[m.k].texto;
   el.hidden = !t; const c = m && MISSOES[m.k], ch = t && `${t}|${c.vale || ''}|${!!c.parte}`;
-  if (t && el.dataset.t !== ch) { el.dataset.t = ch; el.innerHTML = `${icone(ICONE_MISSAO[m.k])}<b></b>${c.vale ? '<span></span>' : ''}${c.parte ? '<u><i></i></u>' : ''}`; el.children[1].textContent = t; if (c.vale) el.children[2].textContent = `Prêmio: ${c.vale}`; if (el.dataset.k !== m.k + M.total) { el.dataset.k = m.k + M.total; el.classList.remove('nova'); void el.offsetWidth; el.classList.add('nova'); } }
+  if (t && el.dataset.t !== ch) { el.dataset.t = ch; el.innerHTML = `${icone(ICONE_MISSAO[m.k])}<b></b>${c.vale ? '<span></span>' : ''}${c.parte ? '<u><i></i></u>' : ''}`; el.children[1].textContent = t; if (c.vale) el.children[2].textContent = $t`Prêmio: ${c.vale}`; if (el.dataset.k !== m.k + M.total) { el.dataset.k = m.k + M.total; el.classList.remove('nova'); void el.offsetWidth; el.classList.add('nova'); } }
   if (t && c.parte) el.querySelector('i').style.transform = `scaleX(${Math.min(1, c.parte(m)).toFixed(3)})`;
   $('sede').style.transform = `scaleX(${corpo.sede.toFixed(3)})`; $('sede').classList.toggle('low', corpo.sede < .25);
   $('fome').style.transform = `scaleX(${corpo.fome.toFixed(3)})`; $('fome').classList.toggle('low', corpo.fome < .25);
@@ -3121,12 +3123,12 @@ function uiMissoes() {
 // o que a tecla E faz agora, em ordem de prioridade
 function usoAgora() {
   const m = M.atual, u = m && MISSOES[m.k].uso?.(m); if (u) return u;
-  const a = allyCandidate(); if (a) return { texto: `aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); } };
-  const al = meuAliado(); if (al && PL.meds && al.hp < 60 && distEu(al) < 3) return { texto: `curar ${al.name}`, fn() { PL.meds--; al.hp = Math.min(100, al.hp + 55); pedir({ q: 'cuidar', v: global(al) }); celebrar('bandagem', 1, null, `${al.name} melhorou`); } };
-  const p = nearestPickup(); if (p) return { texto: `pegar ${ITEM_NAME[p.type]}`, fn() { pegarItem(p); } };
+  const a = allyCandidate(); if (a) return { texto: $t`aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); } };
+  const al = meuAliado(); if (al && PL.meds && al.hp < 60 && distEu(al) < 3) return { texto: $t`curar ${al.name}`, fn() { PL.meds--; al.hp = Math.min(100, al.hp + 55); pedir({ q: 'cuidar', v: global(al) }); celebrar('bandagem', 1, null, $t`${al.name} melhorou`); } };
+  const p = nearestPickup(); if (p) return { texto: $t`pegar ${$t(ITEM_NAME[p.type])}`, fn() { pegarItem(p); } };
   if (corpo.gole > 0) return null;
-  if (naBeira() && (corpo.sede < .92 || corpo.cantil < 2)) return { texto: corpo.sede < .92 ? 'beber água e encher o cantil' : 'encher o cantil', fn() { beber(true); } };
-  if (corpo.sede < .5 && corpo.cantil) return { texto: `beber do cantil (${corpo.cantil})`, fn() { beber(false); } };
+  if (naBeira() && (corpo.sede < .92 || corpo.cantil < 2)) return { texto: corpo.sede < .92 ? $t('beber água e encher o cantil') : $t('encher o cantil'), fn() { beber(true); } };
+  if (corpo.sede < .5 && corpo.cantil) return { texto: $t`beber do cantil (${corpo.cantil})`, fn() { beber(false); } };
   return null;
 }
 
@@ -3173,7 +3175,7 @@ $('bAjuda').addEventListener('touchstart', (e) => { e.preventDefault(); if (G.on
 $('testPanel').querySelector('h3').addEventListener('click', () => $('testPanel').classList.toggle('fechado')); if (isTouch) $('testPanel').classList.add('fechado');
 
 // modo teste: pular fases, acelerar o tempo, ficar invulnerável
-const STAGES = [[0, 'Largada'], [110, 'Tempestade'], [452, 'Entardecer'], [545, 'Bruma rosa'], [600, 'Arena menor'], [900, 'Reta final'], [1040, 'Duelo final']];
+const STAGES = [[0, $t('Largada')], [110, $t('Tempestade')], [452, $t('Entardecer')], [545, $t('Bruma rosa')], [600, $t('Arena menor')], [900, $t('Reta final')], [1040, $t('Duelo final')]];
 const stageAt = (m) => STAGES.filter(([t]) => t <= m).pop()[1];
 function startTest() { G.god = true; $('testPanel').hidden = false; }
 function fastForward(to) {
@@ -3186,31 +3188,31 @@ function testKey(code) {
   if (!G.on || tst.busy) return;
   if (code === 'KeyT') {
     const next = STAGES.find(([t]) => t > G.M + 1);
-    if (!next || G.over) return showTip('Já é a última fase');
-    tst.busy = true; showTip(`Avançando até: ${next[1]}…`, 3);
-    setTimeout(() => { fastForward(next[0]); tst.busy = false; showTip(`Agora: ${next[1]}`, 4); }, 60);
+    if (!next || G.over) return showTip($t('Já é a última fase'));
+    tst.busy = true; showTip($t`Avançando até: ${next[1]}…`, 3);
+    setTimeout(() => { fastForward(next[0]); tst.busy = false; showTip($t`Agora: ${next[1]}`, 4); }, 60);
   }
-  if (code === 'KeyV') { tst.speed = tst.speed === 1 ? 4 : tst.speed === 4 ? 10 : 1; showTip(`Tempo ${tst.speed}×`); }
-  if (code === 'KeyG') { G.god = !G.god; showTip(G.god ? 'Invulnerável' : 'Vulnerável: agora vale'); }
+  if (code === 'KeyV') { tst.speed = tst.speed === 1 ? 4 : tst.speed === 4 ? 10 : 1; showTip($t`Tempo ${tst.speed}×`); }
+  if (code === 'KeyG') { G.god = !G.god; showTip(G.god ? $t('Invulnerável') : $t('Vulnerável: agora vale')); }
   if (G.dead || G.over) return;
   const near = tributes.filter((n) => n.alive && !n.ally).sort((a, b) => dist2d(a, PL) - dist2d(b, PL));
   if (code === 'KeyK' && near[0]) kill(near[0], null, 'pelo modo teste');
   if (code === 'KeyB' && near[0]) {
     const n = near[0], fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
     n.x = P.pos.x + fx * 12; n.z = P.pos.z + fz * 12; n.y = height(n.x, n.z); n.hostile = true; n.target = PL; n.state = 'fight'; n.think = 3;
-    showTip(`${n.name} veio lutar`);
+    showTip($t`${n.name} veio lutar`);
   }
   if (code === 'KeyJ') {
     for (const w of ['faca', 'machado', 'lanca', 'arco']) PL.inv[w] = Math.max(PL.inv[w], 2);
-    PL.arrows += 15; PL.meds += 3; PL.hp = 100; P.stamina = 1; selectWeapon('machado'); showTip('Vida cheia e todas as armas');
+    PL.arrows += 15; PL.meds += 3; PL.hp = 100; P.stamina = 1; selectWeapon('machado'); showTip($t('Vida cheia e todas as armas'));
   }
 }
 function updateTestPanel() {
   const next = STAGES.find(([t]) => t > G.M + 1);
-  $('tpInfo').textContent = `Agora: ${stageAt(G.M).toLowerCase()}`;
+  $('tpInfo').textContent = $t`Agora: ${stageAt(G.M).toLowerCase()}`;
   $('tpNext').textContent = next ? next[1].toLowerCase() : '—';
   $('tpSpeed').textContent = `${tst.speed}×`;
-  $('tpGod').textContent = G.god ? 'sim' : 'não';
+  $('tpGod').textContent = G.god ? $t('sim') : $t('não');
 }
 for (const b of document.querySelectorAll('#testPanel button')) b.addEventListener('click', (e) => { testKey(b.dataset.k); e.currentTarget.blur(); });
 $('testBtn').addEventListener('click', () => { TEST = true; begin(); });
@@ -3293,7 +3295,7 @@ function encaixar(id, nome) {
   const g = global(n); n.pessoa = id; n.name = nome; n.hp = Math.max(n.hp, 70); n.target = null; n.windup = 0; n.ally = false; n.espera = 0;
   rede.vagas[g] = [id, nome]; mandarItens(id);
   mandar({ t: 'comeca', v: rede.vagas, c: Math.max(0, countdown), M: G.M, T: Math.round(G.T), pos: [dec(n.x), dec(n.z)], arma: n.weapon, hp: n.hp, mortos: Array.from({ length: 48 }, (_, k) => k).filter((k) => !doGlobal(k)?.alive) }, [id]);
-  anunciarVagas(); announce(`${nome} entrou na arena`);
+  anunciarVagas(); announce($t`${nome} entrou na arena`);
 }
 function entrar(d) {
   const minha = Object.keys(d.v).find((k) => d.v[k][0] === rede.eu); if (minha === undefined) return;
@@ -3367,7 +3369,7 @@ function tiqueRede(dt) {
 function mudouGente() {
   if (!rede.comecou) return atualizarEspera();
   for (const n of tributes) if (n.pessoa && !rede.gente.includes(n.pessoa)) {
-    announce(`${n.name} saiu da partida`);
+    announce($t`${n.name} saiu da partida`);
     delete rede.vagas[global(n)]; n.pessoa = null; n.target = null; n.state = 'idle'; n.think = .5; n.windup = 0; soltarAliados(n);
   }
   if (conduz() && !rede.eraConduz) for (const n of tributes) { n.windup = 0; n.cd = .5; n.think = Math.random() * .5; if (n.weapon === 'arco' && !n.arrows) n.arrows = 5; }
@@ -3378,22 +3380,22 @@ function mudouGente() {
 function atualizarEspera() {
   if (!MULTI || started) return;
   const b = $('startBtn'), esperando = $('espera'), n = rede.gente.filter((id) => id !== rede.eu && rede.prontos.has(id)).length + 1;
-  const nomes = rede.gente.filter((id) => id !== rede.eu).map((id) => rede.prontos.get(id) || 'alguém carregando');
-  if (!rede.eu) { b.disabled = true; b.textContent = 'Conectando'; return; }
+  const nomes = rede.gente.filter((id) => id !== rede.eu).map((id) => rede.prontos.get(id) || $t('alguém carregando'));
+  if (!rede.eu) { b.disabled = true; b.textContent = $t('Conectando'); return; }
   b.disabled = rede.pronto && !conduz();
-  b.textContent = conduz() ? (n > 1 ? `Começar com ${n} pessoas` : 'Começar') : rede.pronto ? `Esperando ${rede.prontos.get(condutor()) || 'quem abriu a sala'} começar` : 'Entrar na arena';
-  esperando.textContent = nomes.length ? `Com você: ${nomes.join(', ')}` : 'Só você por enquanto. Dá pra entrar com a partida rolando.';
+  b.textContent = conduz() ? (n > 1 ? $t`Começar com ${n} pessoas` : $t('Começar')) : rede.pronto ? $t`Esperando ${rede.prontos.get(condutor()) || $t('quem abriu a sala')} começar` : $t('Entrar na arena');
+  esperando.textContent = nomes.length ? $t`Com você: ${nomes.join(', ')}` : $t('Só você por enquanto. Dá pra entrar com a partida rolando.');
 }
 
 const receber = {
   pronto(id, d) {
-    const nome = curto(d.nome, 14) || 'Alguém'; rede.prontos.set(id, nome);
+    const nome = curto(d.nome, 14) || $t('Alguém'); rede.prontos.set(id, nome);
     if (!d.eco) mandar({ t: 'pronto', nome: NOME, eco: 1 }, [id]);
     if (d.quer && conduz() && rede.comecou && !dePessoa(id)) encaixar(id, nome);
     atualizarEspera();
   },
   comeca(id, d) { if (!rede.comecou || (id === condutor() && !conduz())) entrar(d); },
-  tarde() { $('espera').textContent = 'A partida já está no fim. Volte pro pátio e espere a próxima.'; },
+  tarde() { $('espera').textContent = $t('A partida já está no fim. Volte pro pátio e espere a próxima.'); },
   vagas(id, d) { if (rede.comecou && (conduz() || id !== condutor())) return; if (rede.comecou) aplicarVagas(d.v); else { rede.vagas = d.v; atualizarEspera(); } },
   itens(id, d) {
     if (conduz()) return;
@@ -3442,8 +3444,8 @@ const ANTES = ['pronto', 'comeca', 'tarde', 'vagas', 'itens'];   // o que vale p
 if (MULTI) {
   // com a aba escondida o navegador para de desenhar; quem conduz continua a partida mesmo assim
   relogio(() => { if (document.hidden && started && !G.over && conduz()) { if (countdown > 0) updateCountdown(.1); updateGame(.1); tiqueRede(.1); } }, 100);
-  $('testBtn').hidden = true; $('againBtn').textContent = 'Voltar pro pátio'; $('skipBtn').hidden = true;
-  $('quem').innerHTML = 'Você é <b></b>. Sobreviva aos outros 47.'; $('quem').querySelector('b').textContent = NOME;
+  $('testBtn').hidden = true; $('againBtn').textContent = $t('Voltar pro pátio'); $('skipBtn').hidden = true;
+  $('quem').innerHTML = $t('Você é <b></b>. Sobreviva aos outros 47.'); $('quem').querySelector('b').textContent = NOME;
   atualizarEspera();
   ouvir((eu, gente) => {
     const novoEu = rede.eu !== eu, novos = gente.filter((id) => !rede.gente.includes(id) && id !== eu);

@@ -213,7 +213,7 @@ export function criarCenario(tela3d) {
     for (let i = 0; i < 9; i++) add(new T.SphereGeometry(0.26, 10, 8), new T.MeshBasicMaterial({ color: i % 2 ? '#ffffff' : '#ffe14d' }), (i - 4) * (w / 8.6), y + 8.75, s).castShadow = false
   }
   portao = new T.Group(); cena.add(portao)
-  const yf = F.chao.at(-1).y0; arco(PORTAO + 0.7, 0, 16, F.nome, tema.arco[0]); arco(F.chegada + 0.8, yf, 16, 'Chegada', tema.arco[1])
+  const yf = F.chao.at(-1).y0; arco(PORTAO + 0.7, 0, 16, F.nome, tema.arco[0]); arco(F.chegada + 0.8, yf, 16, $t('Chegada'), tema.arco[1])
   for (let i = 0; i < 9; i++) add(new RoundedBoxGeometry(1.75, 1.3, 0.35, 3, 0.15), liso(LISTA[i % 6]), (i - 4) * 1.9, 0.75, PORTAO, portao)
   const xadrez = add(new T.PlaneGeometry(19, 2.4).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: repete(tela(64, 64, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#15233f'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32) }), 9, 1.2) }), 0, yf + 0.02, F.chegada + 0.9); xadrez.castShadow = false
 

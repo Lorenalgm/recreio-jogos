@@ -145,4 +145,4 @@ setInterval(() => {
   for (const [ip, r] of porIp) if (!r.abertas && !janela(r.entradas).length && !janela(r.novas).length) porIp.delete(ip);
   for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); }
 }, 25000);
-servidor.listen(PORTA, () => console.log(`Recreio em http://localhost:${PORTA}`));
+servidor.listen(PORTA, () => console.log(`Recreio Games em http://localhost:${PORTA}`));

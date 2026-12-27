@@ -32,7 +32,7 @@ mancha.addEventListener('pointerdown', (e) => { Som.ligar(); mancha.setPointerCa
 for (const n of ['pointerup', 'pointercancel']) mancha.addEventListener(n, () => { toque.id = null; toque.x = toque.y = 0; mancha.firstChild.style.transform = '' })
 $('pular').addEventListener('pointerdown', (e) => { e.preventDefault(); Som.ligar(); pulo = true })
 const vontade = () => { const e = { x: (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0) + toque.x, s: (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0) - toque.y, pulo }; pulo = false; return e }
-$('som').onclick = () => { Som.ligar(); const l = Som.alternar(); $('som').textContent = l ? 'Som ligado' : 'Sem som'; $('som').setAttribute('aria-pressed', l); $('som').blur() }
+$('som').onclick = () => { Som.ligar(); const l = Som.alternar(); $('som').textContent = l ? $t('Som ligado') : $t('Sem som'); $('som').setAttribute('aria-pressed', l); $('som').blur() }
 $('largar').onclick = $('denovo').onclick = (e) => { Som.ligar(); e.currentTarget.blur(); conduz() ? largar(escolha) : mandar({ t: 'largar', e: escolha }, [sala.gente[0]]) }
 
 /* ---------- prova ---------- */
@@ -67,22 +67,22 @@ function arbitrar() {
   prova.fim = l.map((p, i) => { const id = p === eu ? sala.eu : p.id || 'b' + bots.indexOf(p); pontos[id] = (pontos[id] || 0) + (l.length - i) + (i === 0 ? 3 : 0); return [p.nome, p.cor, p.f, id, pontos[id]] }); prova.fase = 'fim'; mostrarFim(); retrato()
 }
 const classificar = () => corpos().sort((a, b) => (a.f || 1e9) - (b.f || 1e9) || b.s - a.s)
-const fmt = (ms) => ms ? `${Math.floor(ms / 60000)}:${(ms / 1000 % 60).toFixed(1).padStart(4, '0')}` : 'no caminho'
+const fmt = (ms) => ms ? `${Math.floor(ms / 60000)}:${(ms / 1000 % 60).toFixed(1).padStart(4, '0')}` : $t('no caminho')
 function mostrarFim() {
   const serie = prova.tot > 1, ultima = prova.n + 1 >= prova.tot, chegada = prova.fim || [], l = serie ? [...chegada].sort((a, b) => b[4] - a[4]) : chegada
   const meu = l.findIndex((x) => x[3] === sala.eu), lugar = chegada.findIndex((x) => x[3] === sala.eu); $('fim').hidden = false; $('dica').hidden = true; document.body.classList.remove('jogo')
-  const quem = (i) => i === 0 ? 'Você' : l[0]?.[0]
-  $('titulo').textContent = serie && ultima ? `${quem(meu)} venceu a gincana!` : serie ? `Você chegou em ${lugar + 1}º` : `${quem(meu)} ganhou!`
-  $('sub').textContent = serie ? (ultima ? 'Pontos das 3 provas' : `${prova.tot - prova.n - 1 > 1 ? `Faltam ${prova.tot - prova.n - 1} provas` : 'Falta 1 prova'}. Pontos até agora:`) : FASES[prova.fi].nome
-  $('denovo').textContent = !ultima ? `Próxima: ${FASES[prova.fi + 1].nome}` : 'De novo!'; $('escolhas2').hidden = !ultima; desenharEscolhas()
+  const quem = (i) => i === 0 ? $t('Você') : l[0]?.[0]
+  $('titulo').textContent = serie && ultima ? $t`${quem(meu)} venceu a gincana!` : serie ? $t`Você chegou em ${lugar + 1}º` : $t`${quem(meu)} ganhou!`
+  $('sub').textContent = serie ? (ultima ? $t('Pontos das 3 provas') : $t`${prova.tot - prova.n - 1 > 1 ? $t`Faltam ${prova.tot - prova.n - 1} provas` : $t('Falta 1 prova')}. Pontos até agora:`) : FASES[prova.fi].nome
+  $('denovo').textContent = !ultima ? $t`Próxima: ${FASES[prova.fi + 1].nome}` : $t('De novo!'); $('escolhas2').hidden = !ultima; desenharEscolhas()
   $('lista').textContent = ''
-  l.forEach(([nome, cor, f, id, pt], i) => { if (i > 4 && i !== meu) return; const li = document.createElement('li'), b = document.createElement('b'), c = document.createElement('i'), s = document.createElement('span'); b.textContent = i + 1 + 'º'; c.style.background = /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#fff'; s.textContent = serie ? `${pt} pts` : fmt(f); li.append(b, c, String(nome), s); if (i === meu) li.className = 'eu'; $('lista').append(li) })
+  l.forEach(([nome, cor, f, id, pt], i) => { if (i > 4 && i !== meu) return; const li = document.createElement('li'), b = document.createElement('b'), c = document.createElement('i'), s = document.createElement('span'); b.textContent = $ord(i + 1); c.style.background = /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#fff'; s.textContent = serie ? `${pt} pts` : fmt(f); li.append(b, c, String(nome), s); if (i === meu) li.className = 'eu'; $('lista').append(li) })
   if (serie && ultima && meu === 0) { cen.estourar(eu.x, eu.y + 2, eu.s, 200, cen.LISTA, 14); Som.efeito('chegou') }
-  if (meu >= 0) avisar({ tipo: 'recreio:resultado', lugar: serie ? (ultima ? meu + 1 : null) : chegada[lugar][2] ? lugar + 1 : 0, texto: serie && ultima ? (meu === 0 ? 'Venci a Gincana!' : `Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? `Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço') : 'Fiquei pelo caminho' })
+  if (meu >= 0) avisar({ tipo: 'recreio:resultado', lugar: serie ? (ultima ? meu + 1 : null) : chegada[lugar][2] ? lugar + 1 : 0, texto: serie && ultima ? (meu === 0 ? $t('Venci a Gincana!') : $t`Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? $t`Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço') : $t('Fiquei pelo caminho') })
 }
 
 function desenharEscolhas() {
-  for (const id of ['escolhas', 'escolhas2']) { $(id).textContent = ''; ['As 3 provas', ...FASES.map((f) => f.nome)].forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', escolha === i - 1); b.onclick = () => { escolha = i - 1; desenharEscolhas(); if (prova.fase === 'espera') { trocarPista(Math.max(0, escolha)); mundo = K.criarMundo(1, Math.max(0, escolha)) } }; $(id).append(b) }) }
+  for (const id of ['escolhas', 'escolhas2']) { $(id).textContent = ''; [$t('As 3 provas'), ...FASES.map((f) => f.nome)].forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', escolha === i - 1); b.onclick = () => { escolha = i - 1; desenharEscolhas(); if (prova.fase === 'espera') { trocarPista(Math.max(0, escolha)); mundo = K.criarMundo(1, Math.max(0, escolha)) } }; $(id).append(b) }) }
 }
 
 /* ---------- rede ---------- */
@@ -120,7 +120,7 @@ sala.aoMudar = () => {
 }
 sala.aoRecado = (de, d) => {
   const o = outras.get(de); if (!o) return
-  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || 'Alguém'; o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(16, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
+  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || $t('Alguém'); o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(16, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
   if (d.t === 'eu' && d.p === prova.id) receberCorpo(o, d.d, true)
   if (d.t === 'porta' && d.p === prova.id && Number.isInteger(d.id)) mundo.quebradas.add(d.id)
   if (d.t === 'bisc' && d.p === prova.id && Number.isInteger(d.id) && Number.isFinite(d.q)) { const q = mundo.pisados.get(d.id); if (q === undefined || d.q > q + K.SUMIDO || d.q < q) mundo.pisados.set(d.id, d.q) }
@@ -136,7 +136,7 @@ sala.aoRecado = (de, d) => {
 function textoEspera() {
   if (prova.fase !== 'espera' || !sala.eu) return
   const l = [...outras.values()].map((o) => o.nome); $('largar').hidden = false
-  $('texto').textContent = l.length ? `Na piscina com você: ${l.join(', ')}. O resto é bot.` : 'Só você e os bots por enquanto. Corre, pula e não cai!'
+  $('texto').textContent = l.length ? $t`Na piscina com você: ${l.join(', ')}. O resto é bot.` : $t('Só você e os bots por enquanto. Corre, pula e não cai!')
 }
 relogio(() => {
   mandar({ t: 'eu', p: prova.id, d: compacto(eu) })
@@ -156,7 +156,7 @@ function eventos(p, meu) {
     if (v === 'volta') p.v = null
     if (v === 'cai') cen.estourar(p.x, -6, p.s, 26, { piscina: ['#ffffff', '#9ff3f5', '#28cfd8'], doceria: ['#8f4f33', '#b87850', '#e0a070'], espaco: ['#ffffff', '#ffe680', '#b58bff'] }[mundo.f.tema], 10)
     if (v === 'chegou') cen.estourar(p.x, p.y + 2, p.s, meu ? 140 : 26, cen.LISTA, meu ? 12 : 8)
-    if (meu) { Som.efeito(v); if (v === 'bate') treme = 0.45; const g = { bate: ['Eita!', 'Ai!', 'Opa!'], cai: [{ piscina: 'Tchibum!', doceria: 'Glub!', espaco: 'Fuuui!' }[mundo.f.tema]], chegou: ['Chegou!'] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
+    if (meu) { Som.efeito(v); if (v === 'bate') treme = 0.45; const g = { bate: [$t('Eita!'), $t('Ai!'), $t('Opa!')], cai: [{ piscina: $t('Tchibum!'), doceria: $t('Glub!'), espaco: $t('Fuuui!') }[mundo.f.tema]], chegou: [$t('Chegou!')] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
   }
   p.ev.length = 0
 }
@@ -209,7 +209,7 @@ function etiquetas() {
   }
 }
 function placar() {
-  const l = classificar(); $('lugar').textContent = `${l.indexOf(eu) + 1}º de ${l.length}`; $('tempo').textContent = fmt(eu.f || Math.max(1, tempo() * 1000))
+  const l = classificar(); $('lugar').textContent = $t`${l.indexOf(eu) + 1}º de ${l.length}`; $('tempo').textContent = fmt(eu.f || Math.max(1, tempo() * 1000))
   const tr = $('trilho'); while (tr.children.length < l.length) tr.append(document.createElement('i')); while (tr.children.length > l.length) tr.lastChild.remove()
   if ($('marcos').dataset.f !== String(prova.fi)) { $('marcos').dataset.f = prova.fi; $('marcos').textContent = ''; for (const [s] of mundo.f.voltas.slice(1)) { const m = document.createElement('u'); m.style.left = `${(s / mundo.f.chegada) * 100}%`; $('marcos').append(m) } }
   corpos().forEach((p, i) => { const e = tr.children[i]; e.style.left = `${Math.min(1, Math.max(0, p.s / mundo.f.chegada)) * 100}%`; e.style.background = p.cor; e.className = p === eu ? 'eu' : '' })
@@ -219,7 +219,7 @@ function quadro() {
   const n = agora(), dt = Math.min(0.1, Math.max(0.001, (n - antes) / 1000)); antes = n
   simular(dt); for (const o of outras.values()) seguir(o, dt); if (!conduz()) for (const b of bots) seguir(b, dt)
   const t = prova.fase === 'espera' ? n / 1000 : tempo()
-  if (prova.fase === 'jogo') { const c = Math.ceil(-tempo()); if (c !== ultimaConta && c <= 3 && c >= 0 && ultimaConta > 0) { ultimaConta = c; gritar(c ? String(c) : 'Já!', c ? 0.9 : 0.8); Som.efeito(c ? 'conta' : 'ja') } }
+  if (prova.fase === 'jogo') { const c = Math.ceil(-tempo()); if (c !== ultimaConta && c <= 3 && c >= 0 && ultimaConta > 0) { ultimaConta = c; gritar(c ? String(c) : $t('Já!'), c ? 0.9 : 0.8); Som.efeito(c ? 'conta' : 'ja') } }
   Som.ritmo.bpm = prova.fase === 'jogo' && tempo() > 0 ? (eu.s > mundo.f.chegada * 0.8 ? 168 : 150) : 118; Som.ritmo.tom = [0, 3, -4][prova.fi]
   if (gritoAte && n > gritoAte) { $('grito').textContent = ''; gritoAte = 0 }
   for (const p of corpos()) p.b3.mover(p, dt, t)
@@ -232,7 +232,7 @@ function quadro() {
   if ((hud -= dt) < 0) { hud = 0.12; if (prova.fase !== 'espera') placar() }
   cen.desenhar(dt)
 }
-try { await document.fonts.load('150px "Bagel Fat One"', 'Largada') } catch {}
+try { await document.fonts.load('150px "Bagel Fat One"', $t('Largada')) } catch {}
 trocarPista(0); desenharEscolhas()
 eu.b3 = criarBoneco(cen.cena, { nome: NOME, cor: COR, chapeu: CHAPEU, eu: true })
 sala.aoMudar(); if (!COM_GENTE) textoEspera()

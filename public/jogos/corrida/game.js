@@ -75,9 +75,9 @@ export async function start() {
   }
   const garage = () => {
     ui.innerHTML =
-      '<section class="card"><h1>Corrida</h1><p>Escolha o carro e a cor.</p><div class="picker"><button id="prev" aria-label="Carro anterior">‹</button><div><strong id="car"></strong><div id="info" class="muted"></div></div><button id="next" aria-label="Próximo carro">›</button></div><div class="line"><small>Pintura</small><b id="brand"></b></div><div class="swatches" id="colors"></div><form id="join">' +
-      (NOME ? '' : '<input required maxlength="16" id="nick" autocomplete="nickname" placeholder="Seu apelido" aria-label="Apelido">') +
-      '<button class="primary" id="enter">Ir pro grid</button></form><p class="muted" id="hint">Até 12 pilotos. Se a prova já começou, você larga atrás do último.</p></section>'
+      $t('<section class="card"><h1>Corrida</h1><p>Escolha o carro e a cor.</p><div class="picker"><button id="prev" aria-label="Carro anterior">‹</button><div><strong id="car"></strong><div id="info" class="muted"></div></div><button id="next" aria-label="Próximo carro">›</button></div><div class="line"><small>Pintura</small><b id="brand"></b></div><div class="swatches" id="colors"></div><form id="join">') +
+      (NOME ? '' : $t('<input required maxlength="16" id="nick" autocomplete="nickname" placeholder="Seu apelido" aria-label="Apelido">')) +
+      $t('<button class="primary" id="enter">Ir pro grid</button></form><p class="muted" id="hint">Até 12 pilotos. Se a prova já começou, você larga atrás do último.</p></section>')
     function choose(change = 0) {
       choice = (choice + change + 3) % 3
       $('car').textContent = cars[choice].name
@@ -105,7 +105,7 @@ export async function start() {
       if (locked || !name) return
       locked = true
       $('enter').disabled = true
-      $('enter').textContent = 'Conectando…'
+      $('enter').textContent = $t('Conectando…')
       join = { entrar: 1, name, paint, car: choice }
       connect()
     }
@@ -115,7 +115,7 @@ export async function start() {
     net.textContent = ''
     $('tags').hidden = true
     ui.innerHTML =
-      '<section class="card"><h2>Sala indisponível</h2><p id="reason"></p><button id="again" class="primary">Tentar de novo</button></section>'
+      $t('<section class="card"><h2>Sala indisponível</h2><p id="reason"></p><button id="again" class="primary">Tentar de novo</button></section>')
     $('reason').textContent = reason
     $('again').onclick = () => {
       location.reload()
@@ -184,12 +184,12 @@ export async function start() {
       if (socket !== ws || stopped) return
       joined = false
       soltarTudo()
-      if (e.code === 4001) return fail('O grid está cheio.')
-      if (e.code === 4002) return fail('Confira seu nome e seu carro.')
+      if (e.code === 4001) return fail($t('O grid está cheio.'))
+      if (e.code === 4002) return fail($t('Confira seu nome e seu carro.'))
       retryStart ||= Date.now()
       if (Date.now() - retryStart > 45000)
-        return fail('Não conseguimos recuperar a conexão. Volte pro pátio e entre de novo.')
-      net.textContent = 'Reconectando…'
+        return fail($t('Não conseguimos recuperar a conexão. Volte pro pátio e entre de novo.'))
+      net.textContent = $t('Reconectando…')
       setTimeout(connect, Math.min(4000, 400 * 2 ** retries++))
     }
   }
@@ -207,19 +207,19 @@ export async function start() {
       row.className = 'row'
       dot.className = 'dot'
       dot.style.background = paints[p.paint][1]
-      title.textContent = (result ? i + 1 + 'º  ' : '') + p.name + (p.id === id ? ' · você' : '')
+      title.textContent = (result ? $ord(i + 1) + '  ' : '') + (p.id === id ? $t`${p.name} · você` : p.name)
       right.textContent = result
         ? p.f
           ? clock(p.f) + ' · ' + p.n + ' ★'
           : p.out
-            ? 'Desconectou'
-            : 'Tempo esgotado'
+            ? $t('Desconectou')
+            : $t('Tempo esgotado')
         : !p.online
-          ? 'Reconectando'
+          ? $t('Reconectando')
           : p.watch
-            ? 'Assistindo'
+            ? $t('Assistindo')
             : p.id === state.host
-              ? 'Dá a largada'
+              ? $t('Dá a largada')
               : cars[p.car].name
       row.append(dot, title, right)
       node.append(row)
@@ -238,10 +238,10 @@ export async function start() {
       screen = next
       if (phase !== 'race') {
         ui.innerHTML = end
-          ? '<section class="card"><h2>Bandeirada!</h2><div id="list"></div><p id="summary" class="muted"></p><p class="muted" id="fora"></p><button class="primary" id="go">Correr de novo</button></section>'
-          : '<section class="card espera"><div id="aviso" class="' + (admin ? 'pode' : '') + '"><i></i><b></b><span></span></div><div id="mapas"></div><div id="laps"><b>Voltas</b></div><div id="list"></div>' +
-            (admin ? '<button class="primary" id="go">Dar a largada</button>' : '') +
-            '<p class="muted dica">Segure a curva até as faíscas ficarem laranja e solte: sai com turbo. Atrás de outro carro, o vácuo te puxa.</p></section>'
+          ? $t('<section class="card"><h2>Bandeirada!</h2><div id="list"></div><p id="summary" class="muted"></p><p class="muted" id="fora"></p><button class="primary" id="go">Correr de novo</button></section>')
+          : '<section class="card espera"><div id="aviso" class="' + (admin ? 'pode' : '') + $t('"><i></i><b></b><span></span></div><div id="mapas"></div><div id="laps"><b>Voltas</b></div><div id="list"></div>') +
+            (admin ? $t('<button class="primary" id="go">Dar a largada</button>') : '') +
+            $t('<p class="muted dica">Segure a curva até as faíscas ficarem laranja e solte: sai com turbo. Atrás de outro carro, o vácuo te puxa.</p></section>')
         if ($('go')) $('go').onclick = () => send(end ? { reset: true } : { start: true })
         if (!end) {
           for (let i = 1; i <= 5; i++) {
@@ -264,11 +264,11 @@ export async function start() {
       } else {
         ui.innerHTML =
           '<div class="hud"><small id="lap"></small><strong id="pos"></strong><div id="stats"></div><div id="place"></div></div><div class="hud right"><small id="time"></small><canvas id="mini" width="220" height="220"></canvas><div id="first"></div>' +
-          (admin ? '<button id="stop">Reiniciar</button>' : '') +
+          (admin ? $t('<button id="stop">Reiniciar</button>') : '') +
           '</div><div id="farol" hidden><div><i></i><i></i><i></i></div><b></b><span></span></div><div class="center" id="count"></div>' +
           (me.watch
-            ? '<div class="keybar"><button id="switch">Trocar câmera →</button></div>'
-            : '<div class="keybar guia"><div><button data-k="1" aria-label="Virar pra esquerda"><svg viewBox="0 0 24 24"><path d="M17 3.5v17L4 12z"/></svg></button><button data-k="2" aria-label="Virar pra direita"><svg viewBox="0 0 24 24"><path d="M7 3.5v17L20 12z"/></svg></button></div><div><button data-k="8">Frear</button><button data-k="4">Acelerar</button></div></div>')
+            ? $t('<div class="keybar"><button id="switch">Trocar câmera →</button></div>')
+            : $t('<div class="keybar guia"><div><button data-k="1" aria-label="Virar pra esquerda"><svg viewBox="0 0 24 24"><path d="M17 3.5v17L4 12z"/></svg></button><button data-k="2" aria-label="Virar pra direita"><svg viewBox="0 0 24 24"><path d="M7 3.5v17L20 12z"/></svg></button></div><div><button data-k="8">Frear</button><button data-k="4">Acelerar</button></div></div>'))
         if (me.watch)
           $('switch').onclick = () => {
             watchId = drivers[(drivers.findIndex((q) => q.id === watchId) + 1) % drivers.length]?.id
@@ -277,7 +277,7 @@ export async function start() {
           $('stop').onclick = () => {
             if ($('stop').dataset.certeza) return send({ reset: true })
             $('stop').dataset.certeza = 1
-            $('stop').textContent = 'Reiniciar pra todos?'
+            $('stop').textContent = $t('Reiniciar pra todos?')
           }
         somar()
       }
@@ -287,7 +287,7 @@ export async function start() {
       if (!end) avisei = false
       else if (!avisei && !me.watch) {
         avisei = true
-        avisar({ tipo: 'recreio:resultado', lugar: me.f ? drivers.indexOf(me) + 1 : 0, texto: me.f ? 'Cheguei em ' + (drivers.indexOf(me) + 1) + 'º na Corrida, em ' + clock(me.f) : 'Não terminei a Corrida' })
+        avisar({ tipo: 'recreio:resultado', lugar: me.f ? drivers.indexOf(me) + 1 : 0, texto: me.f ? $t`Cheguei em ${drivers.indexOf(me) + 1}º na Corrida, em ${clock(me.f)}` : $t('Não terminei a Corrida') })
       }
       if (!end) {
         for (const b of $('laps').querySelectorAll('button'))
@@ -295,46 +295,39 @@ export async function start() {
         Array.from($('mapas').children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === state.mapa)))
         const fora = state.fora || 0,
           prontos = ps.filter((p) => p.online && !p.watch).length,
-          quem = ps.find((p) => p.id === host)?.name || 'alguém',
-          falta = fora ? (fora === 1 ? '1 pessoa ainda está' : fora + ' pessoas ainda estão') + ' escolhendo o carro.' : ''
-        $('aviso').querySelector('b').textContent = admin ? 'A largada é com você' : 'Esperando ' + quem + ' dar a largada'
+          quem = ps.find((p) => p.id === host)?.name || $t('alguém'),
+          falta = !fora ? '' : fora === 1 ? $t('1 pessoa ainda está escolhendo o carro.') : $t`${fora} pessoas ainda estão escolhendo o carro.`
+        $('aviso').querySelector('b').textContent = admin ? $t('A largada é com você') : $t`Esperando ${quem} dar a largada`
         $('aviso').querySelector('span').textContent = admin
-          ? falta || (prontos > 1 ? 'Todo mundo no grid: ' + prontos + ' pilotos.' : COM_GENTE ? 'Por enquanto só você no grid.' : 'Treino solo.')
-          : 'A prova ainda não começou. ' + (falta || prontos + ' pilotos no grid.')
+          ? falta || (prontos > 1 ? $t`Todo mundo no grid: ${prontos} pilotos.` : COM_GENTE ? $t('Por enquanto só você no grid.') : $t('Treino solo.'))
+          : $t('A prova ainda não começou.') + ' ' + (falta || $t`${prontos} pilotos no grid.`)
       }
       else
         $('summary').textContent =
-          laps +
-          ' volta' +
-          (laps > 1 ? 's' : '') +
-          ' · ' +
-          drivers.filter((p) => p.f).length +
-          ' de ' +
-          drivers.length +
-          ' concluíram'
+          (laps > 1 ? $t`${laps} voltas` : $t('1 volta')) + ' · ' + $t`${drivers.filter((p) => p.f).length} de ${drivers.length} concluíram`
       return
     }
     const p = me.watch ? drivers.find((q) => q.id === watchId) || drivers[0] : meu ? { ...me, d: meu.d, x: meu.x, v: meu.v, b: meu.b, hit: meu.hit, n: meu.n, vacuo: meu.vacuo, f: me.f || meu.f } : me
     if (!p) return
     if (me.watch) watchId = p.id
-    $('lap').textContent = 'Volta ' + Math.min(laps, Math.max(1, 1 + Math.floor(p.d / L))) + ' de ' + laps
-    $('pos').textContent = drivers.findIndex((q) => q.id === p.id) + 1 + 'º de ' + drivers.length
-    $('place').textContent = me.watch ? 'Assistindo ' + p.name + '. Você corre na próxima' : ''
+    $('lap').textContent = $t`Volta ${Math.min(laps, Math.max(1, 1 + Math.floor(p.d / L)))} de ${laps}`
+    $('pos').textContent = $t`${drivers.findIndex((q) => q.id === p.id) + 1}º de ${drivers.length}`
+    $('place').textContent = me.watch ? $t`Assistindo ${p.name}. Você corre na próxima` : ''
     $('stats').textContent = p.hit
-      ? 'Bateu!'
-      : p.n + ' ★　' + (p.b ? 'Turbo!' : p.vacuo ? 'No vácuo' : Math.round(p.v * 3.6) + ' km/h')
+      ? $t('Bateu!')
+      : p.n + ' ★　' + (p.b ? $t('Turbo!') : p.vacuo ? $t('No vácuo') : Math.round(p.v * 3.6) + ' km/h')
     const resta = limite(laps) - t
-    $('time').textContent = resta < 20000 && !p.f ? 'Acaba em ' + Math.max(0, Math.ceil(resta / 1000)) + ' s' : clock(Math.max(0, p.f || t))
-    $('first').textContent = '1º ' + drivers[0].name
+    $('time').textContent = resta < 20000 && !p.f ? $t`Acaba em ${Math.max(0, Math.ceil(resta / 1000))} s` : clock(Math.max(0, p.f || t))
+    $('first').textContent = $ord(1) + ' ' + drivers[0].name
     const farol = $('farol')
     farol.hidden = t >= 0
     if (t < 0) {
       const n = Math.min(3, Math.ceil(-t / 1000))
       Array.from(farol.querySelectorAll('i')).forEach((x, i) => (x.className = -t <= (3 - i) * 1000 ? 'on' : ''))
-      farol.querySelector('b').textContent = -t > 3000 ? 'Preparar' : n
-      farol.querySelector('span').textContent = me.watch ? '' : 'Acelere quando aparecer o 1 e saia com turbo'
+      farol.querySelector('b').textContent = -t > 3000 ? $t('Preparar') : n
+      farol.querySelector('span').textContent = me.watch ? '' : $t('Acelere quando aparecer o 1 e saia com turbo')
     }
-    $('count').textContent = t >= 0 && t < 900 ? 'VAI!' : p.f ? 'Chegou!' : ''
+    $('count').textContent = t >= 0 && t < 900 ? $t('VAI!') : p.f ? $t('Chegou!') : ''
   }
   // desenho do percurso visto de cima, com um ponto por carro
   let fundoMini = null,
@@ -480,7 +473,7 @@ export async function start() {
   setInterval(() => {
     if (joined) {
       send({ ping: performance.now() })
-      net.textContent = lag > 260 ? 'Conexão lenta · ' + Math.round(lag) + ' ms' : ''
+      net.textContent = lag > 260 ? $t`Conexão lenta · ${Math.round(lag)} ms` : ''
     }
   }, 2500)
   let lastLobbyFrame = 0

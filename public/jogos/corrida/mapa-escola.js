@@ -103,7 +103,7 @@ function cenario(w) {
   for (const j of [-1, 1]) lapis(peca, saida, j > 0 ? 0xffce2e : 0x2e8fe0, 8.2, 0.95, 0, j * ws)
   peca(saida, 0xffffff, 0, 8.2, 0, ws * 2, 2.5, 0.5)
   peca(saida, 0xef5a40, 0, 6.85, 0, ws * 2, 0.24, 0.6)
-  e.painel(saida, 0, 8.2, -0.3, 12.5, 2.3, e.letreiro('RECREIO', '#ef5a40'))
+  e.painel(saida, 0, 8.2, -0.3, 12.5, 2.3, e.letreiro('RECREIO GAMES', '#ef5a40'))
 
   // ---------- escola no alto ----------
   {

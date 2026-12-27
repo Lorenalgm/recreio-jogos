@@ -2,7 +2,7 @@
 // quem chegou primeiro na sala cuida só do relógio, da lista de chegada e dos bots.
 import * as Rede from '../comum.js'
 export { avisar, relogio, curto, COM_GENTE } from '../comum.js'
-export const NOME = Rede.nome('Você')
+export const NOME = Rede.nome($t('Você'))
 export const COR = Rede.COR || '#ffce2e'
 export const CHAPEU = Math.max(0, Math.min(16, Rede.params.get('chapeu') | 0))
 export const sala = { eu: Rede.COM_GENTE ? null : 'eu', gente: Rede.COM_GENTE ? [] : ['eu'], aoMudar() {}, aoRecado() {} }

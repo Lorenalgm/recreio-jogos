@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Recreio</title>
+<title>Recreio Games: jogos online pra jogar com os amigos</title>
+<meta name="description" content="Jogos rápidos e de graça pra jogar com os amigos e animar a confra. Crie uma sala, mande o link e jogue no navegador. Quick, free online games to play with friends.">
+<meta property="og:title" content="Recreio Games">
+<meta property="og:description" content="Jogos online pra jogar com os amigos e animar a confra. Online games to play with friends.">
+<meta property="og:type" content="website">
 <meta name="claude:search" content="Pátio de escola desenhado visto de cima que serve de lobby para um acervo de jogos multiplayer. A pessoa escolhe nome, cor e chapéu, anda com um bonequinho, conversa em balões, joga bola na quadra e pisa no lugar de um jogo para entrar com o grupo. Portal de jogos online, lobby social.">
 <meta name="google-adsense-account" content="ca-pub-5631356681027970">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5631356681027970"
@@ -31,7 +35,9 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 @media(max-width:560px){#topo{left:12px;gap:6px}#topo button{flex:1;padding:0 6px;font-size:14px}#aviso{top:66px}}
 
 #entrada{position:fixed;z-index:6;left:50%;bottom:max(20px,4vh);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--giz);border-radius:28px;padding:22px;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:center}
-#entrada .boneco{grid-row:1/3;display:grid;justify-items:center;gap:6px}
+#lema{grid-column:1/-1;margin:0 104px 8px 0;font-weight:600;font-size:17px;line-height:1.25}
+#idioma{position:absolute;top:16px;right:18px;display:flex;background:var(--suave);border-radius:12px}#idioma button{background:none;width:44px;padding:0;font-size:15px}#idioma [aria-pressed=true]{background:var(--sol)}
+#entrada .boneco{grid-row:2/4;display:grid;justify-items:center;gap:6px}
 #espelho{width:150px;height:170px;background:var(--quadra);border-radius:20px}
 #entrada label{font-weight:600}
 #nome{width:100%;height:50px;border:2px solid var(--tinta);border-radius:12px;padding:0 14px;font-size:18px;margin-top:4px;background:#fff}
@@ -51,7 +57,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #erro{margin:6px 0 0;font-weight:600;color:#b3261e}#erro:empty{display:none}
 #entrada[aria-busy=true] button{opacity:.6}
 #chapeu{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:14px;font-weight:600;line-height:1.1}#chapeu button{background:var(--suave);width:44px;height:44px;padding:0;font-size:24px;line-height:1}
-@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:1/3}#escolha{grid-template-columns:1fr;gap:6px;justify-items:center}#escolha>*{width:100%;text-align:center}}
+@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;min-height:40px;margin-bottom:6px}#idioma{top:12px;right:14px}#escolha{grid-template-columns:1fr;gap:6px;justify-items:center}#escolha>*{width:100%;text-align:center}}
 
 #doca{position:fixed;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:min(660px,calc(100vw - 24px));display:flex;gap:8px;flex-wrap:wrap}
 #fala{flex:1 1 220px;display:flex;background:var(--giz);border-radius:14px;padding:4px}
@@ -156,6 +162,8 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 </nav>
 
 <form id="entrada" autocomplete="off">
+  <p id="lema">Jogos rápidos pra jogar com os amigos e animar a confra.</p>
+  <div id="idioma" role="group" aria-label="Idioma"><button type="button" lang="pt" aria-label="Português">PT</button><button type="button" lang="en" aria-label="English">EN</button></div>
   <div class="boneco"><canvas id="espelho" width="300" height="340" aria-hidden="true"></canvas><div id="chapeu" role="group" aria-label="Chapéu"><button type="button" id="ch-antes" aria-label="Chapéu anterior">‹</button><span id="ch-nome" aria-live="polite"></span><button type="button" id="ch-depois" aria-label="Próximo chapéu">›</button></div></div>
   <div><label for="nome">Seu nome</label><input id="nome" maxlength="14" required placeholder="Como te chamam"></div>
   <div id="cores" role="radiogroup" aria-label="Cor"></div>
@@ -177,11 +185,13 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div id="gestos"><button data-g="pular">Pular</button><button data-g="dancar">Dançar</button><button data-g="tchau">Acenar</button><button data-g="rir">Rir</button></div>
 </div>
 
-<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section><section id="cafe" hidden><p>O Recreio é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.</p><img src="pix.svg" alt="QR code do Pix"><button id="b-pix" class="vai">Copiar código Pix</button><textarea id="pix" readonly aria-label="Pix copia e cola"></textarea><p class="quem"></p></section><div id="anuncio-painel" class="anuncio"></div></aside>
+<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section><section id="cafe" hidden><p>O Recreio Games é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.</p><img src="pix.svg" alt="QR code do Pix"><button id="b-pix" class="vai">Copiar código Pix</button><textarea id="pix" readonly aria-label="Pix copia e cola"></textarea><p class="quem"></p></section><div id="anuncio-painel" class="anuncio"></div></aside>
 
 <section id="jogo" hidden><header><button id="volta">Voltar<span> pro pátio</span></button><h2></h2><button id="b-chat" aria-expanded="false" aria-controls="doca">Chat</button></header><div id="palco"></div></section>
 <div id="papo" aria-live="polite" hidden></div>
 
+<script src="ingles.js"></script>
+<script src="idioma.js"></script>
 <script src="som.js"></script>
 <script src="jogos.js"></script>
 <script src="rede.js"></script>

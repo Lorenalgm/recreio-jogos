@@ -526,7 +526,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
       fpsTime = now
       if (stats)
         meter.textContent =
-          fps + ' FPS · ' + (low ? 'Desempenho' : 'Qualidade') + ' · ' + renderer.info.render.calls + ' desenhos' +
+          fps + ' FPS · ' + (low ? $t('Desempenho') : $t('Qualidade')) + ' · ' + renderer.info.render.calls + ' desenhos' +
           (view.network ? '\nPing ' + ms(view.network.ping) + ' · Intervalo ' + ms(view.network.gap) : '')
     }
   }

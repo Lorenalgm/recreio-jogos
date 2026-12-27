@@ -2,20 +2,20 @@ import { Vector3, CatmullRomCurve3 } from 'three'
 import { percursos } from './percursos.js'
 export { percursos }
 export const cars = [
-  { name: 'Cometa GT', speed: 37, grip: 11, acc: 1.7, info: 'Velocidade nas retas' },
-  { name: 'Maré Rally', speed: 34, grip: 15, acc: 2.15, info: 'Controle nas curvas' },
-  { name: 'Raio RS', speed: 35, grip: 12.2, acc: 2.8, info: 'Arrancada e recuperação' },
+  { name: $t('Cometa GT'), speed: 37, grip: 11, acc: 1.7, info: $t('Velocidade nas retas') },
+  { name: $t('Maré Rally'), speed: 34, grip: 15, acc: 2.15, info: $t('Controle nas curvas') },
+  { name: $t('Raio RS'), speed: 35, grip: 12.2, acc: 2.8, info: $t('Arrancada e recuperação') },
 ]
 // as mesmas cores dos bonecos do Recreio
 export const paints = [
-  ['Amarelo', '#ffce2e'],
-  ['Rosa', '#ff8fb1'],
-  ['Verde-água', '#7fe0c3'],
-  ['Branco', '#ffffff'],
-  ['Laranja', '#ff9a3d'],
-  ['Lilás', '#b59cff'],
-  ['Azul', '#8ed0ff'],
-  ['Azul-escuro', '#3b4a6b'],
+  [$t('Amarelo'), '#ffce2e'],
+  [$t('Rosa'), '#ff8fb1'],
+  [$t('Verde-água'), '#7fe0c3'],
+  [$t('Branco'), '#ffffff'],
+  [$t('Laranja'), '#ff9a3d'],
+  [$t('Lilás'), '#b59cff'],
+  [$t('Azul'), '#8ed0ff'],
+  [$t('Azul-escuro'), '#3b4a6b'],
 ]
 const ALTURA = 1.35, // exagera as subidas
   GRAVIDADE = 22,

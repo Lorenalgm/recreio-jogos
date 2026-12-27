@@ -68,11 +68,13 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 <section id="espera"><div><h1>Gincana</h1><p id="texto">Enchendo a piscina…</p><div id="escolhas" class="escolhas"></div></div><button class="vai" id="largar" hidden>Largar!</button></section>
 <section id="fim" hidden><h2 id="titulo"></h2><p id="sub"></p><ol id="lista"></ol><div id="escolhas2" class="escolhas"></div><button class="vai" id="denovo">De novo!</button></section>
 <button id="som" aria-pressed="true">Som ligado</button>
+<script src="../../ingles.js"></script>
+<script src="../../idioma.js"></script>
 <script src="../../som.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28" crossorigin><link rel="modulepreload" href="jogo.js"><link rel="modulepreload" href="cenario.js"><link rel="modulepreload" href="pista.js"><link rel="modulepreload" href="../comum.js">
 <script type="module">
-import('./jogo.js').catch(e => { console.error(e); document.getElementById('texto').textContent = 'A pista não abriu. Confira a conexão e se a aceleração gráfica do navegador está ativa.' })
+import('./jogo.js').catch(e => { console.error(e); document.getElementById('texto').textContent = $t('A pista não abriu. Confira a conexão e se a aceleração gráfica do navegador está ativa.') })
 </script>
 </body>
 </html>

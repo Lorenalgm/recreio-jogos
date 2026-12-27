@@ -25,8 +25,8 @@
 //
 // Cada recado pode ter até 4 KB, e umas 30 vezes por segundo no máximo.
 window.JOGOS = [
-  { id: 'corrida',  nome: 'Corrida',  chamada: 'Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.', desenho: 'pista', url: 'jogos/corrida/index.html' },
-  { id: 'arena',    nome: 'Amanhecer na Arena', curto: 'Arena', chamada: '48 entram, um sai. Uns 10 minutos.', desenho: 'clareira', url: 'jogos/arena/index.html' },
-  { id: 'gincana',  nome: 'Gincana',  chamada: 'Três pistas de obstáculos valendo pontos. Sempre 12 na largada.', desenho: 'gincana', url: 'jogos/gincana/index.html' },
-  { id: 'interditado', nome: 'Interditado', chamada: 'Quem na cozinha é da vigilância? De 4 a 12 pessoas.', desenho: 'cozinha', url: 'jogos/interditado/index.html' },
+  { id: 'corrida',  nome: $t('Corrida'),  chamada: $t('Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.'), desenho: 'pista', url: 'jogos/corrida/index.html' },
+  { id: 'arena',    nome: $t('Amanhecer na Arena'), curto: $t('Arena'), chamada: $t('48 entram, um sai. Uns 10 minutos.'), desenho: 'clareira', url: 'jogos/arena/index.html' },
+  { id: 'gincana',  nome: $t('Gincana'),  chamada: $t('Três pistas de obstáculos valendo pontos. Sempre 12 na largada.'), desenho: 'gincana', url: 'jogos/gincana/index.html' },
+  { id: 'interditado', nome: $t('Interditado'), chamada: $t('Quem na cozinha é da vigilância? De 4 a 12 pessoas.'), desenho: 'cozinha', url: 'jogos/interditado/index.html' },
 ];

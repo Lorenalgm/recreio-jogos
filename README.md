@@ -1,4 +1,4 @@
-# Recreio
+# Recreio Games
 
 Pátio online que serve de lobby e de acervo de jogos.
 
@@ -26,6 +26,14 @@ Hospedagem: precisa de um serviço que rode Node com WebSocket (Render, Railway,
 O estado fica na memória, então use uma instância só.
 
 Pra trocar o nome: `NOME` em `patio.js` e o `<title>` do `index.html`.
+
+## Português e inglês
+
+O site abre no idioma do navegador, e a pessoa pode trocar na entrada. Quem não usa português vê em inglês. `?lang=en` ou `?lang=pt` no endereço força um dos dois.
+
+- O texto fica em português no código, dentro de `$t('...')` ou ``$t`Faltam ${n} provas` ``.
+- O inglês fica em `public/ingles.js`, com a frase em português como chave. Frase sem tradução aparece em português.
+- Mudou uma frase no código? Mude a chave no `ingles.js` também.
 
 ## Colocar um jogo novo
 

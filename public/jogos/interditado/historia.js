@@ -22,9 +22,9 @@ function barra(g, v) { caixa(g, -2.3, -2.3, 4.6, .5, .25, T, .14); if (v > .02) 
 function multas(g, n, novo = 1) { for (let i = 0; i < 4; i++) em(g, -1.2 + i * .8, -2, i === n - 1 ? 1 + (1 - novo) * 1.6 : 1, () => caixa(g, -.24, -.32, .48, .64, .07, i < n ? MULTA : 'rgba(20,43,39,.35)', .1)) }
 
 const QUADROS = [
-  ['A cozinha está um caos', 'Tem rato, gordura e fogo no fogão. A equipe da Dona Cida precisa arrumar tudo.', (g, t, l, a) => {
+  [$t('A cozinha está um caos'), $t('Tem rato, gordura e fogo no fogão. A equipe da Dona Cida precisa arrumar tudo.'), (g, t, l, a) => {
     sala(g, l, a, '#f4d9a0', '#d8513c', '#f1f1ea', '#cfdcd2')
-    caixa(g, -2.1, -2.35, 4.2, .95, .18, TOMATE, .12); letra(g, 'Dona Cida', 0, -1.86, .62, L, null)
+    caixa(g, -2.1, -2.35, 4.2, .95, .18, TOMATE, .12); letra(g, $t('Dona Cida'), 0, -1.86, .62, L, null)
     fogao(g, -2.4, -.35); coisa(g, 'fogo', -2.9, -.62, t, 1.1)
     coisa(g, 'gordura', .2, 1.75, t, 1.3); coisa(g, 'lixo', 2.9, .15, t); coisa(g, 'louca', -3.1, 1.6, t, 1.3)
     const u = (t * .26) % 2, ida = u < 1, x = (ida ? u * 2 - 1 : 3 - u * 2) * 3.1, d = ida ? 1 : -1
@@ -33,7 +33,7 @@ const QUADROS = [
     gente(g, 1.7, .1, C[1], { lado: 1, feliz: false, pisca: Math.sin(t * 2) > .96 ? .1 : 1 })
     if (Math.sin(t * 3) > -.4) letra(g, '!', 1.7, -1.35, .7, MULTA)
   }],
-  ['E tem gente disfarçada', 'A vigilância sanitária colocou alguém dela na equipe. De fora, todo mundo parece cozinheiro.', (g, t, l, a) => {
+  [$t('E tem gente disfarçada'), $t('A vigilância sanitária colocou alguém dela na equipe. De fora, todo mundo parece cozinheiro.'), (g, t, l, a) => {
     sala(g, l, a, '#8f86c4', '#5d549a', '#d9d6ea', '#cbc6e2')
     const c = calmo ? 1.9 : t % 4.2, vira = c > 1.2 && c < 3.4, x = .95
     g.fillStyle = `rgba(255,243,176,${vira ? .5 : .16})`; g.beginPath(); g.moveTo(x - .3, -a); g.lineTo(x + .3, -a); g.lineTo(x + 1.15, 1.35); g.lineTo(x - 1.15, 1.35); g.fill(); bola(g, x, 1.35, 1.15, g.fillStyle, .3)
@@ -41,7 +41,7 @@ const QUADROS = [
     for (const m of [1.2, 3.4]) { const k = (c - m) / .45; if (k > 0 && k < 1) for (let i = 0; i < 9; i++) bola(g, x + Math.cos(i * .7) * (.4 + k), .3 + Math.sin(i * .7) * (.6 + k * .7), .42 * (1 - k), '#fff') }
     if (!vira) [-2.85, -.95, .95, 2.85].forEach((q, i) => letra(g, '?', q, -1.45 + Math.sin(t * 3 + i) * .08, .75, L))
   }],
-  ['Se você é da cozinha', 'Arrume o que encontrar. Quando a barra verde encher, o restaurante se salva.', (g, t, l, a) => {
+  [$t('Se você é da cozinha'), $t('Arrume o que encontrar. Quando a barra verde encher, o restaurante se salva.'), (g, t, l, a) => {
     sala(g, l, a, '#79bfa5', '#4b8a6e', '#cfe6dc', '#bcdacd')
     const n = calmo ? 2 : Math.floor(t / 1.5) % 5, u = calmo ? .5 : (t / 1.5) % 1, xs = [-2.7, -.9, .9, 2.7], tipos = ['louca', 'podre', 'gordura', 'lixo']
     xs.forEach((x, i) => {
@@ -54,7 +54,7 @@ const QUADROS = [
     if (n > 3) for (let i = 0; i < 16; i++) bola(g, -3.6 + i * .48, -1.4 + ((t * 1.6 + i * .37) % 3), .08, [MULTA, '#fff', C[1], VERDE][i % 4])
     barra(g, (Math.min(4, n) + (n < 4 && u > .8 ? 1 : 0)) / 4)
   }],
-  ['Se você é da vigilância', 'Fotografe a bagunça sem ninguém ver. Cada foto vira multa, e multas demais fecham o restaurante.', (g, t, l, a) => {
+  [$t('Se você é da vigilância'), $t('Fotografe a bagunça sem ninguém ver. Cada foto vira multa, e multas demais fecham o restaurante.'), (g, t, l, a) => {
     sala(g, l, a, '#e8b04a', '#b57d2c', '#ecdcc0', '#e0cda9')
     const c = calmo ? 3.4 : t % 4.8, foto = c > 2.7
     const x = 1.6 + suave((c - .7) / 1.3) * (l + 1 - 1.6)
@@ -65,7 +65,7 @@ const QUADROS = [
     multas(g, foto ? 3 : 2, foto ? suave((c - 2.7) / .35) : 1)
     const f = (c - 2.7) / .3; if (f > 0 && f < 1 && !calmo) { g.fillStyle = `rgba(255,255,255,${.75 * (1 - f)})`; g.fillRect(-l, -a, l * 2, a * 2) }
   }],
-  ['Achou uma multa no chão?', 'Chame todo mundo e votem em quem demitir. Se errarem, a pessoa vira rato e ainda sai mais uma multa.', (g, t, l, a) => {
+  [$t('Achou uma multa no chão?'), $t('Chame todo mundo e votem em quem demitir. Se errarem, a pessoa vira rato e ainda sai mais uma multa.'), (g, t, l, a) => {
     sala(g, l, a, '#d8513c', '#a93121', '#f0cfae', '#e6c19b')
     const c = calmo ? 1.8 : t % 5.4, sai = c > 3, k = (c - 3) / .5
     const p = [-2.75, -.95, .95, 2.75]
@@ -76,9 +76,9 @@ const QUADROS = [
     if (k > 0 && k < 1) for (let i = 0; i < 9; i++) bola(g, p[2] + Math.cos(i * .7) * (.3 + k), .3 + Math.sin(i * .7) * (.5 + k * .7), .45 * (1 - k), '#fff')
     caixa(g, -3.3, 1.3, 6.6, 1, .3, '#7a4327', .12); caixa(g, -3.3, 1.12, 6.6, .75, .3, '#b06a3e'); coisa(g, 'multa', 0, 1.42, t, .85)
     ;[0, 1, 3].forEach((i, n) => { const v = pula((c - .5 - n * .6) / .3); if (v && !sai) em(g, p[i], -1.5, v, () => { caixa(g, -.48, -.42, .96, .8, .26, L, .1); bola(g, 0, -.02, .23, C[2]) }) })
-    if (sai && c < 5) letra(g, 'Squic!', p[2] + suave((c - 3.8) / 1.4) * (l + 1), -.35, .55, '#ffb3c4')
+    if (sai && c < 5) letra(g, $t('Squic!'), p[2] + suave((c - 3.8) / 1.4) * (l + 1), -.35, .55, '#ffb3c4')
   }],
-  ['Você só vê o que está perto', noDedo ? 'Os símbolos na borda do círculo mostram pra onde ir. Pra andar, arraste o dedo em qualquer lugar da tela.' : 'Os símbolos na borda do círculo mostram pra onde ir. Pra andar, use as setas, WASD ou segure o clique.', (g, t, l, a) => {
+  [$t('Você só vê o que está perto'), noDedo ? $t('Os símbolos na borda do círculo mostram pra onde ir. Pra andar, arraste o dedo em qualquer lugar da tela.') : $t('Os símbolos na borda do círculo mostram pra onde ir. Pra andar, use as setas, WASD ou segure o clique.'), (g, t, l, a) => {
     g.fillStyle = '#0d1a18'; g.fillRect(-l, -a, l * 2, a * 2)
     const R = 2.05, u = calmo ? 0 : t * .8, x = Math.sin(u) * 1.5, d = Math.cos(u) > 0 ? 1 : -1
     g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.translate(-x, 0)
@@ -99,8 +99,8 @@ export function criarHistoria({ nota = () => {}, aoFechar = () => {} } = {}) {
     n = Math.max(0, k); desde = performance.now()
     h.textContent = QUADROS[n][0]; p.textContent = QUADROS[n][1]
     cx.querySelector('.fecha').hidden = n === QUADROS.length - 1
-    volta.style.visibility = n ? '' : 'hidden'; segue.textContent = n === QUADROS.length - 1 ? 'Entendi' : 'Próximo'
-    ;[...pontos.children].forEach((i, j) => (i.className = j <= n ? 'sim' : '')); pontos.setAttribute('aria-label', `Quadro ${n + 1} de ${QUADROS.length}`)
+    volta.style.visibility = n ? '' : 'hidden'; segue.textContent = n === QUADROS.length - 1 ? $t('Entendi') : $t('Próximo')
+    ;[...pontos.children].forEach((i, j) => (i.className = j <= n ? 'sim' : '')); pontos.setAttribute('aria-label', $t`Quadro ${n + 1} de ${QUADROS.length}`)
     nota([262, 294, 330, 349, 392, 523][n], .25)
     if (calmo) requestAnimationFrame(quadro)
   }

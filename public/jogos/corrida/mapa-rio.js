@@ -131,10 +131,10 @@ function cenario(w) {
   }
   peca(saida, 0x7a4fd0, 0, 8.6, 0, ws * 2 + 1, 2.7, 0.6)
   for (let i = 0; i < 18; i++) for (const y of [7.35, 9.85]) luz(saida, luzinhas[i % 4], (i - 8.5) * ((ws * 2) / 18), y, -0.36, 0.24, 0.24, 0.2, bolinha)
-  e.painel(saida, 0, 8.6, -0.36, 13, 2.4, e.letreiro('BEIRA-RIO', '#fff4dc'))
+  e.painel(saida, 0, 8.6, -0.36, 13, 2.4, e.letreiro($t('BEIRA-RIO'), '#fff4dc'))
 
   // ---------- barraquinhas ----------
-  const nomes = ['Açaí', 'Tapioca', 'Suco', 'Pipoca', 'Sorvete']
+  const nomes = ['Açaí', 'Tapioca', $t('Suco'), $t('Pipoca'), $t('Sorvete')]
   for (const [i, [s, x]] of [[100, -14], [112, -14], [124, -14.5], [1756, -14], [1744, -14.5], [1306, -15], [1318, -15.5]].entries()) {
     const g = aoLado(s, x, (x < 0 ? pi / 2 : -pi / 2) * 0.92),
       c = casa[(i * 3) % 6]
@@ -282,7 +282,7 @@ function cenario(w) {
     peca(g, 0xb97d4e, 0, 0.6, 0, 13, 1.4, 9)
     for (const x of [-5.6, 5.6]) for (const z of [-3.6, 3.6]) peca(g, 0x7d5236, x, 3.6, z, 0.36, 5.4, 0.36)
     peca(g, 0xff6f91, 0, 7.6, 0, 10.4, 3, 7.4, piramide)
-    e.painel(g, 0, 5.8, -4.6, 7, 1.3, e.letreiro('Mirante', '#fff4dc', '#7a4fd0'))
+    e.painel(g, 0, 5.8, -4.6, 7, 1.3, e.letreiro($t('Mirante'), '#fff4dc', '#7a4fd0'))
     for (let i = 0; i < 7; i++) e.pessoa(g, i * 1.5 - 4.6, 1.3, -2 + r() * 2)
   }
   const cz = cartazes()

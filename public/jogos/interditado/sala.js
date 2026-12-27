@@ -3,7 +3,7 @@
 // Aberto fora do Recreio, joga sozinho com bots.
 import { Partida } from './regras.js'
 import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome } from '../comum.js'
-const NOME = nome('Você')
+const NOME = nome($t('Você'))
 export const chat = (aberto) => avisar({ tipo: 'recreio:chat', aberto })
 export const contar = (texto, venceu) => avisar({ tipo: 'recreio:resultado', texto, venceu })
 
@@ -20,7 +20,7 @@ function segredos(ids) {
   }
 }
 function receber(de, m) {
-  if (m.entrar) { if (!partida.entrar(de, curto(m.entrar, 14) || 'Alguém', m.cor)) return; return segredos([de]) }
+  if (m.entrar) { if (!partida.entrar(de, curto(m.entrar, 14) || $t('Alguém'), m.cor)) return; return segredos([de]) }
   partida.receber(de, m)
   if (m.foto || m.apronta || m.sino) segredos([de])
 }

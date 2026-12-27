@@ -11,8 +11,8 @@
 //   bolas   [metro, amplitude, segundos, fase]   atravessa a pista de um lado pro outro, igual pra todo mundo
 export const percursos = [
   {
-    nome: 'Morro da Escola',
-    info: 'Subida, viaduto e ponte no lago',
+    nome: $t('Morro da Escola'),
+    info: $t('Subida, viaduto e ponte no lago'),
     L: 1720,
     pontos: [
       [0, 0, -60], [0, 0, 20], [2, 0, 100], [42, 3, 178], [122, 9, 206], [196, 14, 158], [222, 17, 72], [190, 15, -12], [104, 13, -78],
@@ -34,8 +34,8 @@ export const percursos = [
     bolas: [[288, 5, 4.2, 0], [896, 6, 3.8, 1], [940, 6, 4.4, 3], [1354, 6.5, 3.6, 2], [1384, 6.5, 4.6, 0]],
   },
   {
-    nome: 'Beira-rio',
-    info: 'Trapiche, palafitas e fim de tarde',
+    nome: $t('Beira-rio'),
+    info: $t('Trapiche, palafitas e fim de tarde'),
     L: 1800,
     pontos: [
       [0, 2, -90], [0, 2, 0], [2, 2, 84], [44, 2.5, 150], [122, 3, 168], [186, 3, 122], [212, 3, 44], [282, 3, 6], [364, 3.5, 34], [396, 5, 118],

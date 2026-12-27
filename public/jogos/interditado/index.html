@@ -169,13 +169,15 @@ button:disabled{opacity:.5;cursor:default}
 <section id="historia" role="dialog" aria-modal="true" aria-label="Como joga" hidden>
   <div class="gibi papel">
     <canvas></canvas>
-    <button class="fecha">Pular</button>
+    <button class="fecha" data-en="Skip">Pular</button>
     <div class="fala" aria-live="polite"><h2></h2><p></p></div>
     <div class="passos"><button>Voltar</button><div class="pontos" role="img"></div><button class="forte"></button></div>
   </div>
 </section>
 <div id="dica" class="papel" hidden><p></p><button>Entendi</button></div>
 <div id="flash"></div>
+<script src="../../ingles.js"></script>
+<script src="../../idioma.js"></script>
 <script src="../../som.js"></script>
 <script type="module" src="jogo.js"></script>
 </body>

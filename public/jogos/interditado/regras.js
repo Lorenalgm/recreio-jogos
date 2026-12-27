@@ -284,22 +284,22 @@ export class Partida {
   // Na reunião cada bot diz uma coisa só. Os outros bots escutam o que foi dito (this.ditos), nunca o que ele sabe por dentro
   falaDoBot(b, papel) {
     const vivo = (i) => i && this.achar(i)?.vivo, nomeDe = (i) => this.achar(i).nome, diz = (tipo, quem, frase) => { this.ditos[b.id] = { tipo, quem }; return frase }
-    const o = salaEm(b.x, b.y), onde = o ? `Eu tava ${o.onde}.` : 'Não vi nada.'
+    const o = salaEm(b.x, b.y), onde = o ? $t`Eu tava ${o.onde}.` : $t('Não vi nada.')
     if (b.fiscal) { // mente de vez em quando, jogando a culpa em alguém da cozinha
       const alvo = sorte(this.vivos.filter((p) => !p.fiscal))
-      if (papel && alvo && Math.random() < 0.45) return diz('perto', alvo.id, `Vi ${alvo.nome} saindo de lá.`)
+      if (papel && alvo && Math.random() < 0.45) return diz('perto', alvo.id, $t`Vi ${alvo.nome} saindo de lá.`)
       return onde
     }
-    if (vivo(b.foto)) return diz('foto', b.foto, `Eu vi ${nomeDe(b.foto)} tirando foto!`)
+    if (vivo(b.foto)) return diz('foto', b.foto, $t`Eu vi ${nomeDe(b.foto)} tirando foto!`)
     if (papel) {
       const na = Object.entries(b.vistos).filter(([i, l]) => vivo(i) && l.some((v) => v.s === papel.sala && Math.abs(v.t - papel.t) < 9000)).map(([i]) => i)
       const fora = Object.entries(b.vistos).filter(([i, l]) => vivo(i) && !na.includes(i) && l.some((v) => v.s !== papel.sala && Math.abs(v.t - papel.t) < 2500)).map(([i, l]) => [i, l.find((v) => Math.abs(v.t - papel.t) < 2500).s])
-      if (na.length) { const i = na.sort((x, y) => (b.sus[y] || 0) - (b.sus[x] || 0))[0]; return diz('perto', i, `Vi ${nomeDe(i)} ${SALAS[papel.sala]?.onde || 'ali perto'}.`) }
-      if (fora.length) { const [i, s] = sorte(fora); return diz('longe', i, `${nomeDe(i)} tava comigo ${SALAS[s].onde}.`) }
+      if (na.length) { const i = na.sort((x, y) => (b.sus[y] || 0) - (b.sus[x] || 0))[0]; return diz('perto', i, $t`Vi ${nomeDe(i)} ${SALAS[papel.sala]?.onde || $t('ali perto')}.`) }
+      if (fora.length) { const [i, s] = sorte(fora); return diz('longe', i, $t`${nomeDe(i)} tava comigo ${SALAS[s].onde}.`) }
     }
     const s = Object.entries(b.sus).filter(([i, n]) => n >= 2.5 && vivo(i)).sort((x, y) => y[1] - x[1])[0]
-    if (s) return diz('acha', s[0], `Tô desconfiando de ${nomeDe(s[0])}.`)
-    if (b.viu && vivo(b.viu.id) && Math.random() < 0.5) return `Vi ${nomeDe(b.viu.id)} ${b.viu.onde}.`
+    if (s) return diz('acha', s[0], $t`Tô desconfiando de ${nomeDe(s[0])}.`)
+    if (b.viu && vivo(b.viu.id) && Math.random() < 0.5) return $t`Vi ${nomeDe(b.viu.id)} ${b.viu.onde}.`
     return onde
   }
   suspeita(b, p) { // o que o bot viu, mais o que os outros disseram, descontando quem já acusou à toa

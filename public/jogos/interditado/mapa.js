@@ -1,15 +1,15 @@
 // O restaurante, em casas de 1x1. 0 = chão, 1 = parede (tapa a visão), 2 = móvel (só atrapalha o caminho).
 export const W = 37, H = 25
 export const SALAS = [
-  { nome: 'Câmara fria', onde: 'na câmara fria', r: [1, 1, 7, 6], piso: '#d5e7ee' },
-  { nome: 'Despensa', onde: 'na despensa', r: [9, 1, 8, 6], piso: '#ecdcc0' },
-  { nome: 'Escritório', onde: 'no escritório', r: [18, 1, 7, 6], piso: '#d9d6ea' },
-  { nome: 'Beco', onde: 'no beco', r: [26, 1, 10, 6], piso: '#c9cdc8' },
-  { nome: 'Lavagem', onde: 'na lavagem', r: [1, 8, 7, 8], piso: '#cfe6dc' },
-  { nome: 'Cozinha', onde: 'na cozinha', r: [9, 8, 16, 8], piso: '#f1f1ea' },
-  { nome: 'Banheiro', onde: 'no banheiro', r: [26, 8, 10, 6], piso: '#d3e3f0' },
-  { nome: 'Salão', onde: 'no salão', r: [1, 17, 24, 7], piso: '#f0cfae' },
-  { nome: 'Vestiário', onde: 'no vestiário', r: [26, 15, 10, 9], piso: '#efd6d2' },
+  { nome: 'Câmara fria', onde: $t('na câmara fria'), r: [1, 1, 7, 6], piso: '#d5e7ee' },
+  { nome: 'Despensa', onde: $t('na despensa'), r: [9, 1, 8, 6], piso: '#ecdcc0' },
+  { nome: 'Escritório', onde: $t('no escritório'), r: [18, 1, 7, 6], piso: '#d9d6ea' },
+  { nome: 'Beco', onde: $t('no beco'), r: [26, 1, 10, 6], piso: '#c9cdc8' },
+  { nome: 'Lavagem', onde: $t('na lavagem'), r: [1, 8, 7, 8], piso: '#cfe6dc' },
+  { nome: 'Cozinha', onde: $t('na cozinha'), r: [9, 8, 16, 8], piso: '#f1f1ea' },
+  { nome: 'Banheiro', onde: $t('no banheiro'), r: [26, 8, 10, 6], piso: '#d3e3f0' },
+  { nome: 'Salão', onde: $t('no salão'), r: [1, 17, 24, 7], piso: '#f0cfae' },
+  { nome: 'Vestiário', onde: $t('no vestiário'), r: [26, 15, 10, 9], piso: '#efd6d2' },
 ]
 const PORTAS = [[8, 3, 1, 2], [17, 3, 1, 2], [25, 3, 1, 2], [4, 7, 2, 1], [12, 7, 2, 1], [20, 7, 2, 1], [30, 7, 2, 1], [8, 11, 1, 2], [25, 10, 1, 2], [30, 14, 2, 1], [4, 16, 2, 1], [14, 16, 2, 1], [21, 16, 2, 1], [25, 19, 1, 2]]
 export const MOVEIS = [
@@ -37,15 +37,15 @@ export const salaEm = (x, y) => SALAS.find(({ r: [a, b, w, h] }) => x >= a && x 
 export const SINETA = { x: 14.5, y: 20.5 }
 // faz: o que aparece no cartão da pessoa. perto: a dica quando ela já chegou no lugar.
 export const TIPOS = {
-  rato: { nome: 'Rato', faz: 'Pegue o rato', perto: 'Corre atrás e encosta nele!' },
-  lixo: { nome: 'Lixo', faz: 'Tire o lixo', perto: 'Passa por cima pra pegar' },
-  gordura: { bt: 'Limpar', nome: 'Gordura', faz: 'Limpe a gordura', perto: 'Cuidado que escorrega' },
-  podre: { bt: 'Separar', nome: 'Comida estragada', faz: 'Separe a comida estragada', perto: '' },
-  pia: { bt: 'Desentupir', nome: 'Pia entupida', faz: 'Desentupa a pia', perto: '' },
-  frio: { bt: 'Consertar', nome: 'Geladeira quente', faz: 'Conserte a geladeira', perto: '' },
-  louca: { bt: 'Empilhar', nome: 'Louça espalhada', faz: 'Empilhe a louça', perto: '' },
-  fogo: { nome: 'Fogo', faz: 'Apague o fogo!', perto: 'Precisa de duas pessoas!' },
-  luz: { bt: 'Religar', nome: 'Luz', faz: 'Religue a luz!', perto: '' },
+  rato: { nome: $t('Rato'), faz: $t('Pegue o rato'), perto: $t('Corre atrás e encosta nele!') },
+  lixo: { nome: $t('Lixo'), faz: $t('Tire o lixo'), perto: $t('Passa por cima pra pegar') },
+  gordura: { bt: $t('Limpar'), nome: $t('Gordura'), faz: $t('Limpe a gordura'), perto: $t('Cuidado que escorrega') },
+  podre: { bt: $t('Separar'), nome: $t('Comida estragada'), faz: $t('Separe a comida estragada'), perto: '' },
+  pia: { bt: $t('Desentupir'), nome: $t('Pia entupida'), faz: $t('Desentupa a pia'), perto: '' },
+  frio: { bt: $t('Consertar'), nome: $t('Geladeira quente'), faz: $t('Conserte a geladeira'), perto: '' },
+  louca: { bt: $t('Empilhar'), nome: $t('Louça espalhada'), faz: $t('Empilhe a louça'), perto: '' },
+  fogo: { nome: $t('Fogo'), faz: $t('Apague o fogo!'), perto: $t('Precisa de duas pessoas!') },
+  luz: { bt: $t('Religar'), nome: $t('Luz'), faz: $t('Religue a luz!'), perto: '' },
 }
 export const MAO = ['gordura', 'podre', 'pia', 'frio', 'louca', 'luz'] // estes abrem um minijogo; os outros se resolvem andando
 export const PONTOS = [

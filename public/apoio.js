@@ -1,4 +1,4 @@
-// O que ajuda a pagar o Recreio: o café por Pix e, quando o Google aprovar, um anúncio pequeno fora dos jogos.
+// O que ajuda a pagar o Recreio Games: o café por Pix e, quando o Google aprovar, um anúncio pequeno fora dos jogos.
 //
 // CAFE.pix  é o Pix copia e cola. Se trocar, gere de novo o pix.svg com o mesmo código (o QR é uma imagem pronta).
 // ANUNCIO   sem o bloco, o espaço mostra o convite do café. O script do Google fica no <head> do index.html.
@@ -15,12 +15,12 @@ window.mostrarAnuncio = function (espaco, abrirCafe) {
   const { cliente, bloco } = window.ANUNCIO;
   if (!cliente || !bloco) {
     const b = document.createElement('button'), t = document.createElement('span'), i = document.createElement('i');
-    b.type = 'button'; b.className = 'cafezinho'; t.textContent = 'Gostou do Recreio? Pague um café'; i.textContent = 'Pix';
+    b.type = 'button'; b.className = 'cafezinho'; t.textContent = $t('Gostou do Recreio Games? Pague um café'); i.textContent = 'Pix';
     b.append(t, i); b.onclick = abrirCafe; espaco.append(b);
     return;
   }
   const nota = document.createElement('small'), a = document.createElement('ins');
-  nota.textContent = 'Publicidade'; a.className = 'adsbygoogle'; a.dataset.adClient = cliente; a.dataset.adSlot = bloco;
+  nota.textContent = $t('Publicidade'); a.className = 'adsbygoogle'; a.dataset.adClient = cliente; a.dataset.adSlot = bloco;
   espaco.append(nota, a);
   (window.adsbygoogle = window.adsbygoogle || []).push({});
 };

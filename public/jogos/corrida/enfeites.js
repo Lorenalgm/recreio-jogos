@@ -165,24 +165,24 @@ const cartaz = (fundo, nome, desenho) =>
     c.fillText(nome, 256, 288, 470)
   })
 export const cartazes = () => [
-  cartaz('#1f7a5a', 'Arena', (c) => {
+  cartaz('#1f7a5a', $t('Arena'), (c) => {
     disco(c, '#ffce2e', 0, -40, 105)
     for (const x of [-170, -95, 95, 170]) forma(c, '#0f4d39', [x - 58, 150], [x, -30], [x + 58, 150])
     forma(c, '#ef5a40', [-42, 150], [0, 40], [42, 150])
   }),
-  cartaz('#7a57d1', 'Gincana', (c) => {
+  cartaz('#7a57d1', $t('Gincana'), (c) => {
     for (const [x, y, k, cor] of [[-150, 70, 60, '#ff8fb1'], [0, 0, 75, '#ffce2e'], [150, 80, 55, '#7fe0c3']]) disco(c, cor, x, y, k)
     forma(c, '#fff', [-20, -150], [70, -115], [-20, -80])
     forma(c, '#fff', [-30, -150], [-20, -150], [-20, -60], [-30, -60])
   }),
-  cartaz('#2b3b5e', 'Interditado', (c) => {
+  cartaz('#2b3b5e', $t('Interditado'), (c) => {
     forma(c, '#fff', [-120, 120], [-90, -10], [90, -10], [120, 120])
     disco(c, '#fff', -65, -50, 60)
     disco(c, '#fff', 0, -80, 70)
     disco(c, '#fff', 65, -50, 60)
     forma(c, '#ef5a40', [-150, 30], [150, 30], [150, 75], [-150, 75])
   }),
-  cartaz('#ef5a40', 'Golzinho', (c) => {
+  cartaz('#ef5a40', $t('Golzinho'), (c) => {
     c.strokeStyle = '#fff'
     c.strokeRect(-180, -120, 360, 240)
     disco(c, '#fff', 0, 60, 74)

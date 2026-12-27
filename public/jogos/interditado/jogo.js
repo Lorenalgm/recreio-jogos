@@ -13,7 +13,7 @@ const bonecos = new Map(), coisas = new Map(), teclas = new Set(), po = [], dito
 let r = null, s = { fiscal: false, desc: 0, apronta: 0, sinos: 0, socios: [] }, sEm = 0, rEm = 0, tp = 0, fase = '', dedo = null, visao = VISAO, faz = null, voto, mapa = planta(72), lados = 0, altos = 0, encostou = 0, tremor = 0
 const eu = () => r?.ps.find((p) => p.i === sala.eu)
 const pessoa = (id) => r.ps.find((p) => p.i === id)
-const nome = (id) => pessoa(id)?.n || 'Alguém'
+const nome = (id) => pessoa(id)?.n || $t('Alguém')
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const agora = () => performance.now()
 const falta = (ms, em) => Math.ceil((ms - (agora() - em)) / 1000)
@@ -32,8 +32,8 @@ const historia = criarHistoria({ nota, aoFechar: () => { tela.focus(); $('b-hist
 $('b-hist').onclick = () => { acorda(); teclas.clear(); historia.abrir() }
 if (historia.nova) $('b-hist').classList.add('chama') // primeira visita: o botão pisca, mas a história não cobre os botões da sala
 const DICAS = {
-  cozinha: 'A barra verde é da equipe, e as multas são da vigilância. Quem encher primeiro ganha.',
-  vigilancia: 'Arrume um pouco também. Quem nunca arruma nada fica suspeito, mas cada conserto ajuda a cozinha.',
+  cozinha: $t('A barra verde é da equipe, e as multas são da vigilância. Quem encher primeiro ganha.'),
+  vigilancia: $t('Arrume um pouco também. Quem nunca arruma nada fica suspeito, mas cada conserto ajuda a cozinha.'),
 }
 let dicaT
 function dica(k) { // uma vez só pra cada papel
@@ -49,7 +49,7 @@ sala.aoRetrato = (n) => {
   const v = r; r = n; rEm = agora()
   const m = eu(); estouDentro(!!m)
   if (m && n.tp !== tp) { tp = n.tp; Object.assign(mim, { x: m.x, y: m.y, vx: 0, vy: 0, liso: 0 }); for (const p of n.ps) { const b = bonecos.get(p.i); if (b) { b.x = p.x; b.y = p.y } } }
-  for (const p of n.ps) { const b = bonecos.get(p.i); if (!b) bonecos.set(p.i, { x: p.x, y: p.y, lado: 1, anda: 0, sq: p.s }); else if (p.s !== b.sq) { b.sq = p.s; const q = p.i === sala.eu ? mim : b; dizer(q.x, q.y - .5, 'Squic!', '#ffb3c4'); const d = dist(q, mim); if (d < 9) { nota(1900, .08, .05 * (1 - d / 10), 0, 'sine'); nota(2500, .1, .05 * (1 - d / 10), .07, 'sine') } } }
+  for (const p of n.ps) { const b = bonecos.get(p.i); if (!b) bonecos.set(p.i, { x: p.x, y: p.y, lado: 1, anda: 0, sq: p.s }); else if (p.s !== b.sq) { b.sq = p.s; const q = p.i === sala.eu ? mim : b; dizer(q.x, q.y - .5, $t('Squic!'), '#ffb3c4'); const d = dist(q, mim); if (d < 9) { nota(1900, .08, .05 * (1 - d / 10), 0, 'sine'); nota(2500, .1, .05 * (1 - d / 10), .07, 'sine') } } }
   for (const k of bonecos.keys()) if (!n.ps.some((p) => p.i === k)) bonecos.delete(k)
   for (const q of n.probs) { const c = coisas.get(q.n); if (!c) { coisas.set(q.n, { x: q.x, y: q.y, lado: 1, t: q.t, nasce: agora() }); if (q.t === 'fogo') { melodia([880, 660, 880, 660], .11); tremor = .4 } } else if (q.m && !c.m) { c.m = 1; estoura(q.x, q.y, 14, ['#ffd23f', '#fff']) } }
   for (const [k, c] of coisas) if (!n.probs.some((q) => q.n === k)) {
@@ -57,7 +57,7 @@ sala.aoRetrato = (n) => {
     if (v && n.fase === v.fase && (n.feitos > v.feitos || n.fase === 'espera') && !c.m) { estoura(c.x, c.y, 20, ['#5cc27a', '#ffd23f', '#fff']); if (n.fase === 'jogo') dizer(c.x, c.y - .5, '+1', '#8ff0ab') }
   }
   if (v && !v.escuro && n.escuro) melodia([220, 160, 110], .13)
-  if (v && n.multas > v.multas && n.fase === 'jogo' && !v.probs.some((q) => q.t === 'fogo' && !n.probs.some((o) => o.n === q.n)) === false) { dizer(mim.x, mim.y - 1.4, 'O fogo virou multa!', '#ffd23f'); melodia([300, 200], .2) }
+  if (v && n.multas > v.multas && n.fase === 'jogo' && !v.probs.some((q) => q.t === 'fogo' && !n.probs.some((o) => o.n === q.n)) === false) { dizer(mim.x, mim.y - 1.4, $t('O fogo virou multa!'), '#ffd23f'); melodia([300, 200], .2) }
   if (n.fase !== fase) mudou(n.fase)
   paineis()
 }
@@ -69,7 +69,7 @@ function mudou(f) {
   if (f === 'papel') melodia([196, 262, 330], .2)
   if (f === 'fim') {
     melodia([392, 494, 587, 784], .13)
-    if (antes && antes !== 'espera' && eu()) { const deu = r.fim.ganhou === 'fiscal'; contar(!s.fiscal ? '' : deu ? 'Interditei a cozinha!' : 'Descobriram que eu era da vigilância.', deu === !!s.fiscal) }
+    if (antes && antes !== 'espera' && eu()) { const deu = r.fim.ganhou === 'fiscal'; contar(!s.fiscal ? '' : deu ? $t('Interditei a cozinha!') : $t('Descobriram que eu era da vigilância.'), deu === !!s.fiscal) }
   }
   if (f === 'jogo') { tela.focus(); if (antes === 'papel' && eu()?.v) dica(s.fiscal ? 'vigilancia' : 'cozinha') }
 }
@@ -89,35 +89,35 @@ function paineis() {
   if (fase === 'espera') {
     if (novo('equipe', r.ps.map((p) => [p.n, p.c]))) $('equipe').replaceChildren(...r.ps.map((p) => { const l = el('li'); l.append(cor(p.c), p.n); return l }))
     const f = MINIMO - r.ps.length, tem = r.ps.some((p) => p.b)
-    texto($('b-bots'), tem ? 'Tirar os bots' : 'Completar com bots'); $('b-bots').hidden = !tem && r.ps.length >= 6
-    texto($('b-ja'), f > 0 ? (f === 1 ? 'Falta 1 pessoa' : `Faltam ${f} pessoas`) : 'Começar'); $('b-ja').disabled = f > 0
+    texto($('b-bots'), tem ? $t('Tirar os bots') : $t('Completar com bots')); $('b-bots').hidden = !tem && r.ps.length >= 6
+    texto($('b-ja'), f > 0 ? (f === 1 ? $t('Falta 1 pessoa') : $t`Faltam ${f} pessoas`) : $t('Começar')); $('b-ja').disabled = f > 0
   }
   if (fase === 'papel') {
     const [c, h, p] = $('revela').children, vigia = s.fiscal && m?.v
     if (novo('papel', [vigia, m?.v, m?.c, s.socios, r.tp])) {
       pose(c, 210, 220, 165, (g) => { g.translate(0, .15); m?.v === 0 ? problema.rato(g, 0, { chapeu: m.c }) : cozinheiro(g, m?.c || '#fff', { fiscal: vigia, feliz: !vigia }) })
       $('revela').className = 'cheia ' + (vigia ? 'amarela' : 'verde')
-      texto(h, m?.v === 0 ? 'Você entra na próxima' : vigia ? 'Você é da vigilância' : 'Você é da cozinha')
-      texto(p, m?.v === 0 ? 'Enquanto isso, corre por aí como um rato.' : vigia ? `Ninguém sabe. Fotografe ${r.limite} bagunças quando não tiver gente olhando.${s.socios.length ? ` ${lista(s.socios.map(nome))} está com você.` : ''}` : 'Siga os símbolos em volta do círculo e arrume o que encontrar. Alguém da equipe está mentindo.')
+      texto(h, m?.v === 0 ? $t('Você entra na próxima') : vigia ? $t('Você é da vigilância') : $t('Você é da cozinha'))
+      texto(p, m?.v === 0 ? $t('Enquanto isso, corre por aí como um rato.') : vigia ? $t`Ninguém sabe. Fotografe ${r.limite} bagunças quando não tiver gente olhando.${s.socios.length ? ' ' + $t`${lista(s.socios.map(nome))} está com você.` : ''}` : $t('Siga os símbolos em volta do círculo e arrume o que encontrar. Alguém da equipe está mentindo.'))
     }
   }
   if (fase === 'jogo') {
-    $('barra').firstChild.style.width = Math.min(100, (r.feitos / r.meta) * 100) + '%'; $('barra').setAttribute('aria-label', `${r.feitos} de ${r.meta} consertos`)
-    if (novo('multas', [r.multas, r.limite])) { $('multas').replaceChildren(...Array.from({ length: r.limite }, (_, i) => el('i', i < r.multas ? (i === r.multas - 1 ? 'sim nova' : 'sim') : ''))); $('multas').setAttribute('aria-label', `${r.multas} de ${r.limite} multas`) }
+    $('barra').firstChild.style.width = Math.min(100, (r.feitos / r.meta) * 100) + '%'; $('barra').setAttribute('aria-label', $t`${r.feitos} de ${r.meta} consertos`)
+    if (novo('multas', [r.multas, r.limite])) { $('multas').replaceChildren(...Array.from({ length: r.limite }, (_, i) => el('i', i < r.multas ? (i === r.multas - 1 ? 'sim nova' : 'sim') : ''))); $('multas').setAttribute('aria-label', $t`${r.multas} de ${r.limite} multas`) }
   }
   if (fase === 'alerta') {
     const u = r.reun, [c, h, p] = $('alerta').children, quem = pessoa(u.por)
     if (novo('alerta', [u.por, r.tp])) pose(c, 340, 220, 120, (g) => { if (u.sino) { g.translate(0, .15); cozinheiro(g, quem?.c || '#fff', { feliz: true }) } else { g.save(); g.translate(.5, 0); g.scale(1.35, 1.35); problema.multa(g); g.restore(); g.translate(-.55, .2); cozinheiro(g, quem?.c || '#fff', { faz: 0 }) } })
-    texto(h, u.sino ? 'Reunião!' : `Multa ${SALAS[u.sala]?.onde || 'na cozinha'}!`); texto(p, u.sino ? `${nome(u.por)} tocou a sineta.` : `${nome(u.por)} achou. Alguém da equipe tirou essa foto.`)
+    texto(h, u.sino ? $t('Reunião!') : $t`Multa ${SALAS[u.sala]?.onde || $t('na cozinha')}!`); texto(p, u.sino ? $t`${nome(u.por)} tocou a sineta.` : $t`${nome(u.por)} achou. Alguém da equipe tirou essa foto.`)
   }
   if (fase === 'reuniao') mesa(m)
   if (fase === 'fim' && r.fim) {
     const f = r.fim, venceu = f.ganhou === 'fiscal', [c, h, p, q] = $('fim').children
-    $('fim').className = 'cheia ' + (venceu ? 'amarela' : 'verde'); texto(h, venceu ? 'Interditado!' : 'A cozinha se salvou!')
-    texto(p, { multas: `A vigilância juntou ${r.multas} multas.`, vazia: 'Demitiram gente demais e não sobrou cozinha.', pegou: 'A equipe descobriu o disfarce.', fugiu: 'A vigilância foi embora.', limpa: 'Arrumaram tudo antes das multas.' }[f.porque])
+    $('fim').className = 'cheia ' + (venceu ? 'amarela' : 'verde'); texto(h, venceu ? $t('Interditado!') : $t('A cozinha se salvou!'))
+    texto(p, { multas: $t`A vigilância juntou ${r.multas} multas.`, vazia: $t('Demitiram gente demais e não sobrou cozinha.'), pegou: $t('A equipe descobriu o disfarce.'), fugiu: $t('A vigilância foi embora.'), limpa: $t('Arrumaram tudo antes das multas.') }[f.porque])
     if (novo('fiscais', [f, r.ps.length])) {
       const fs = f.fiscais.map(pessoa).filter(Boolean), turma = venceu ? fs : r.ps.filter((p) => !f.fiscais.includes(p.i)).slice(0, 7)
-      q.replaceChildren('Vigilância:', ...fs.flatMap((p) => [' ', cor(p.c), p.n]), ...(f.top[0]?.[1] ? [`. Quem mais arrumou: ${nome(f.top[0][0])}, ${f.top[0][1]} vezes`] : []))
+      q.replaceChildren($t('Vigilância:'), ...fs.flatMap((p) => [' ', cor(p.c), p.n]), ...(f.top[0]?.[1] ? ['. ' + $t`Quem mais arrumou: ${nome(f.top[0][0])}, ${f.top[0][1]} vezes`] : []))
       const w = Math.min(innerWidth - 30, 90 + turma.length * 80); pose(c, w, 150, 95, (g) => { turma.forEach((p, i) => { g.save(); g.translate((i - (turma.length - 1) / 2) * .84 * Math.min(1, w / (90 + turma.length * 80)), .25 + (i % 2) * .07); cozinheiro(g, p.c, { feliz: true, fiscal: venceu, lado: i % 2 ? 1 : -1 }); g.restore() }) })
     }
   } else memo.fiscais = ''
@@ -129,21 +129,21 @@ function mesa(m) {
     const p = sai.id && pessoa(sai.id), [c, d] = $('saiu').children
     $('saiu').className = sai.fiscal ? 'era' : ''; c.hidden = !p
     if (p && novo('saiu', [sai, r.tp])) { pose(c, 110, 116, 88, (g) => { g.translate(0, .15); cozinheiro(g, p.c, { fiscal: sai.fiscal }) }); melodia(sai.fiscal ? [523, 659, 784, 1046] : [330, 262, 196], .15) }
-    texto(d.children[0], !p ? 'Ninguém foi demitido' : sai.fiscal ? `${p.n} era da vigilância!` : `${p.n} só cozinhava`)
-    texto(d.children[1], !p ? (sai.empate ? 'Deu empate.' : 'A maioria pulou o voto.') : sai.fiscal ? 'Demissão certa.' : 'Saiu com raiva e denunciou o restaurante: mais 1 multa.')
+    texto(d.children[0], !p ? $t('Ninguém foi demitido') : sai.fiscal ? $t`${p.n} era da vigilância!` : $t`${p.n} só cozinhava`)
+    texto(d.children[1], !p ? (sai.empate ? $t('Deu empate.') : $t('A maioria pulou o voto.')) : sai.fiscal ? $t('Demissão certa.') : $t('Saiu com raiva e denunciou o restaurante: mais 1 multa.'))
   } else $('tempo').firstChild.style.width = (r.falta / 45000) * 100 + '%'
   $('caso').hidden = !!sai
-  texto($('caso'), u.sino ? `${nome(u.por)} tocou a sineta.` : `${TIPOS[u.tipo].nome} ${SALAS[u.sala]?.onde || 'na cozinha'}. Quem achou a multa foi ${nome(u.por)}.`)
+  texto($('caso'), u.sino ? $t`${nome(u.por)} tocou a sineta.` : $t`${TIPOS[u.tipo].nome} ${SALAS[u.sala]?.onde || $t('na cozinha')}. Quem achou a multa foi ${nome(u.por)}.`)
   $('pula').hidden = !posso; $('pula').setAttribute('aria-pressed', voto === null)
-  texto($('urna').lastElementChild, !m?.v ? 'Quem virou rato não vota.' : voto === undefined ? 'Conversem antes: quem tava lá? Quem viu alguém?' : voto ? `Seu voto: ${nome(voto)}. Dá pra trocar.` : 'Você pulou. Dá pra trocar.')
+  texto($('urna').lastElementChild, !m?.v ? $t('Quem virou rato não vota.') : voto === undefined ? $t('Conversem antes: quem tava lá? Quem viu alguém?') : voto ? $t`Seu voto: ${nome(voto)}. Dá pra trocar.` : $t('Você pulou. Dá pra trocar.'))
   if (!novo('mesa', [u, voto, posso, r.ps.map((p) => [p.i, p.v, p.n])])) return
   const foco = document.activeElement?.dataset?.id
   $('cartas').style.setProperty('--n', r.ps.length < 5 ? r.ps.length : Math.min(6, Math.ceil(r.ps.length / 2)))
   $('cartas').replaceChildren(...r.ps.map((p) => {
     const b = el('button', 'voto' + (p.v ? '' : ' fora')); b.disabled = !posso || !p.v || p.i === sala.eu; b.dataset.id = p.i; if (posso && !b.disabled) b.setAttribute('aria-pressed', voto === p.i)
-    b.append(pose(el('canvas'), 84, 84, 62, (g) => { g.translate(0, .15); p.v || p.i === sai?.id ? cozinheiro(g, p.c, { fiscal: p.i === sai?.id && sai.fiscal }) : problema.rato(g, 0, { chapeu: p.c }) }), el('span', '', p.n + (p.i === sala.eu ? ' (você)' : '')))
+    b.append(pose(el('canvas'), 84, 84, 62, (g) => { g.translate(0, .15); p.v || p.i === sai?.id ? cozinheiro(g, p.c, { fiscal: p.i === sai?.id && sai.fiscal }) : problema.rato(g, 0, { chapeu: p.c }) }), el('span', '', p.i === sala.eu ? $t`${p.n} (você)` : p.n))
     if (!sai && u.falas[p.i]) b.append(el('small', '', u.falas[p.i]))
-    if (!sai && p.i in u.votos) { const j = el('span', 'ja'); j.title = 'Já votou'; b.append(j) }
+    if (!sai && p.i in u.votos) { const j = el('span', 'ja'); j.title = $t('Já votou'); b.append(j) }
     if (sai) { const l = el('span', 'quem'); for (const [de, em] of Object.entries(u.votos)) if (em === p.i) l.append(cor(pessoa(de)?.c || '#999')); b.append(l) }
     b.onclick = () => votar(p.i)
     return b
@@ -157,7 +157,7 @@ $('b-ja').onclick = () => agir({ comecar: 1 })
 $('fim').querySelector('button').onclick = () => agir({ denovo: 1 })
 
 /* ---------- ações ---------- */
-const onde = (p) => salaEm(p.x, p.y)?.onde || 'na cozinha'
+const onde = (p) => salaEm(p.x, p.y)?.onde || $t('na cozinha')
 const levando = () => r.probs.find((q) => q.p === sala.eu)
 const papelPerto = () => r.probs.filter((q) => q.m && dist(q, mim) < 1.7 && enxerga(mim, q, 3))[0]
 function largar() {
@@ -172,18 +172,18 @@ function fotografar(q) { largar(); faz = { n: q.n, foto: agora() }; agir({ w: q.
 $('tarefa').querySelector('button').onclick = largar
 function acoes() {
   const m = eu(); if (fase !== 'jogo' || !m || faz) return []
-  if (!m.v) return [{ t: 'Guinchar', c: 'e', forte: 1, f: () => agir({ guincho: 1 }) }]
+  if (!m.v) return [{ t: $t('Guinchar'), c: 'e', forte: 1, f: () => agir({ guincho: 1 }) }]
   const l = [], papel = papelPerto(), leva = levando()
   const q = r.probs.map((q) => ({ ...q, ...(coisas.get(q.n) && !q.p ? { x: coisas.get(q.n).x, y: coisas.get(q.n).y } : {}) })).filter((q) => !q.m && !q.p && q.t !== 'fogo' && dist(q, mim) < 1.6 && enxerga(mim, q, 3)).sort((a, b) => dist(a, mim) - dist(b, mim))[0]
-  if (papel) l.push({ t: 'Chamar todo mundo', c: 'e', forte: 1, f: () => agir({ achou: papel.n }) })
-  else if (r.escuro && dist(QUADRO, mim) < 1.7) l.push({ t: 'Religar a luz', c: 'e', forte: 1, f: () => arrumar({ n: -1, t: 'luz' }) })
-  else if (leva && s.fiscal) { if (LIXEIRAS.some((x) => dist(x, mim) < 1.6)) l.push({ t: 'Jogar fora', c: 'e', f: () => agir({ jogou: 1 }) }) }
+  if (papel) l.push({ t: $t('Chamar todo mundo'), c: 'e', forte: 1, f: () => agir({ achou: papel.n }) })
+  else if (r.escuro && dist(QUADRO, mim) < 1.7) l.push({ t: $t('Religar a luz'), c: 'e', forte: 1, f: () => arrumar({ n: -1, t: 'luz' }) })
+  else if (leva && s.fiscal) { if (LIXEIRAS.some((x) => dist(x, mim) < 1.6)) l.push({ t: $t('Jogar fora'), c: 'e', f: () => agir({ jogou: 1 }) }) }
   else if (q) {
-    if (MAO.includes(q.t)) l.push({ t: s.fiscal ? lados <= 700 ? 'Disfarçar' : 'Arrumar pra disfarçar' : TIPOS[q.t].bt, c: 'e', forte: !s.fiscal, f: () => arrumar(q) })
-    else if (s.fiscal) l.push({ t: q.t === 'rato' ? 'Pegar o rato' : 'Pegar o lixo', c: 'e', f: () => agir(q.t === 'rato' ? { fez: q.n } : { pegou: q.n }) })
-    if (s.fiscal) { const e = falta(s.desc, sEm); l.push({ t: e > 0 ? `Foto em ${e} s` : 'Fotografar', c: 'f', forte: 1, nao: e > 0, f: () => fotografar(q) }) }
-  } else if (dist(SINETA, mim) < 2 && s.sinos > 0) { const e = falta(r.sino, rEm); l.push({ t: r.escuro ? 'Sineta sem luz' : e > 0 ? `Sineta em ${e} s` : 'Tocar a sineta e votar', c: 'e', nao: r.escuro || e > 0, f: () => agir({ sino: 1 }) }) }
-  if (s.fiscal && !r.escuro) { const e = falta(s.apronta, sEm); if (e > 0) l.push({ t: `Aprontar em ${e} s`, c: 'q', nao: 1 }); else l.push({ t: 'Apagar a luz', c: 'q', f: () => agir({ apronta: 'luz' }) }, { t: 'Soltar ratos', c: 'r', f: () => agir({ apronta: 'ratos' }) }) }
+    if (MAO.includes(q.t)) l.push({ t: s.fiscal ? lados <= 700 ? $t('Disfarçar') : $t('Arrumar pra disfarçar') : TIPOS[q.t].bt, c: 'e', forte: !s.fiscal, f: () => arrumar(q) })
+    else if (s.fiscal) l.push({ t: q.t === 'rato' ? $t('Pegar o rato') : $t('Pegar o lixo'), c: 'e', f: () => agir(q.t === 'rato' ? { fez: q.n } : { pegou: q.n }) })
+    if (s.fiscal) { const e = falta(s.desc, sEm); l.push({ t: e > 0 ? $t`Foto em ${e} s` : $t('Fotografar'), c: 'f', forte: 1, nao: e > 0, f: () => fotografar(q) }) }
+  } else if (dist(SINETA, mim) < 2 && s.sinos > 0) { const e = falta(r.sino, rEm); l.push({ t: r.escuro ? $t('Sineta sem luz') : e > 0 ? $t`Sineta em ${e} s` : $t('Tocar a sineta e votar'), c: 'e', nao: r.escuro || e > 0, f: () => agir({ sino: 1 }) }) }
+  if (s.fiscal && !r.escuro) { const e = falta(s.apronta, sEm); if (e > 0) l.push({ t: $t`Aprontar em ${e} s`, c: 'q', nao: 1 }); else l.push({ t: $t('Apagar a luz'), c: 'q', f: () => agir({ apronta: 'luz' }) }, { t: $t('Soltar ratos'), c: 'r', f: () => agir({ apronta: 'ratos' }) }) }
   return l
 }
 function botoes() {
@@ -196,20 +196,20 @@ const usar = (c) => { const a = acoes().find((a) => a.c === c); if (a && !a.nao)
 // o que fazer agora: um objetivo só, com destino. Vira o cartão de baixo e o símbolo na borda. Trilha e seta, só no que é urgente
 function objetivo() {
   const m = eu(); if (!m) return null
-  if (fase === 'espera') { const q = r.probs[0]; return q && largo() && { i: 'rato', t: 'Enquanto espera, pega o rato!', d: 'Ande com as setas, WASD ou segurando o clique.', alvo: coisas.get(q.n) } }
+  if (fase === 'espera') { const q = r.probs[0]; return q && largo() && { i: 'rato', t: $t('Enquanto espera, pega o rato!'), d: $t('Ande com as setas, WASD ou segurando o clique.'), alvo: coisas.get(q.n) } }
   if (fase !== 'jogo') return null
-  if (!m.v) return { i: 'rato', t: 'Você virou um rato', d: 'Corra por aí e guinche perto de quem estiver aprontando.' }
+  if (!m.v) return { i: 'rato', t: $t('Você virou um rato'), d: $t('Corra por aí e guinche perto de quem estiver aprontando.') }
   const fogo = r.probs.find((q) => q.t === 'fogo'), leva = levando(), q = r.probs.find((q) => q.n === m.t && !q.m), papel = !faz && papelPerto(), pos = q && (coisas.get(q.n) || q)
-  if (papel) return { i: 'multa', t: 'Achou uma multa!', d: 'Chame todo mundo pra votar.' }
+  if (papel) return { i: 'multa', t: $t('Achou uma multa!'), d: $t('Chame todo mundo pra votar.') }
   if (s.fiscal) {
     const e = falta(s.desc, sEm)
-    return { c: 'vigia', i: e > 0 ? q?.t : 'multa', t: e > 0 ? 'Disfarce' : 'Fotografe sem ninguém ver', d: e > 0 ? `A câmera volta em ${e} s.` : q ? `${TIPOS[q.t].nome} ${onde(q)}.` : '', alvo: leva ? lixeiraPerto(mim) : pos }
+    return { c: 'vigia', i: e > 0 ? q?.t : 'multa', t: e > 0 ? $t('Disfarce') : $t('Fotografe sem ninguém ver'), d: e > 0 ? $t`A câmera volta em ${e} s.` : q ? $t`${TIPOS[q.t].nome} ${onde(q)}.` : '', alvo: leva ? lixeiraPerto(mim) : pos }
   }
-  if (fogo) return { c: 'urgente', i: 'fogo', t: 'Apague o fogo!', d: dist(fogo, mim) < 2.1 ? (fogo.j < fogo.k ? 'Sozinho não apaga. Segure aí até chegar ajuda!' : 'Isso! Fiquem juntos até apagar.') : fogo.j >= fogo.k ? 'Já tem gente apagando.' : fogo.j === 1 ? 'Tem alguém lá segurando. Vai ajudar!' : `Precisa de ${fogo.k > 1 ? 'duas pessoas' : 'você'}. Faltam ${Math.max(0, falta(fogo.r, rEm))} s.`, alvo: fogo }
-  if (r.escuro) return { c: 'urgente', i: 'luz', t: 'Religue a luz!', d: 'O quadro fica no escritório.', alvo: QUADRO }
-  if (leva) { const l = lixeiraPerto(mim); return { i: 'lixo', t: 'Leve até a lixeira', d: `Tem uma ${onde(l)}.`, alvo: l } }
-  if (q) return { i: q.t, t: TIPOS[q.t].faz, d: (salaEm(q.x, q.y) === salaEm(mim.x, mim.y) && (TIPOS[q.t].perto || 'É aqui nesta sala.')) || `Está ${onde(q)}.`, alvo: pos }
-  return { i: 'louca', t: 'Tudo em ordem', d: 'Por enquanto.' }
+  if (fogo) return { c: 'urgente', i: 'fogo', t: $t('Apague o fogo!'), d: dist(fogo, mim) < 2.1 ? (fogo.j < fogo.k ? $t('Sozinho não apaga. Segure aí até chegar ajuda!') : $t('Isso! Fiquem juntos até apagar.')) : fogo.j >= fogo.k ? $t('Já tem gente apagando.') : fogo.j === 1 ? $t('Tem alguém lá segurando. Vai ajudar!') : $t`Precisa de ${fogo.k > 1 ? $t('duas pessoas') : $t('você')}. Faltam ${Math.max(0, falta(fogo.r, rEm))} s.`, alvo: fogo }
+  if (r.escuro) return { c: 'urgente', i: 'luz', t: $t('Religue a luz!'), d: $t('O quadro fica no escritório.'), alvo: QUADRO }
+  if (leva) { const l = lixeiraPerto(mim); return { i: 'lixo', t: $t('Leve até a lixeira'), d: $t`Tem uma ${onde(l)}.`, alvo: l } }
+  if (q) return { i: q.t, t: TIPOS[q.t].faz, d: (salaEm(q.x, q.y) === salaEm(mim.x, mim.y) && (TIPOS[q.t].perto || $t('É aqui nesta sala.'))) || $t`Está ${onde(q)}.`, alvo: pos }
+  return { i: 'louca', t: $t('Tudo em ordem'), d: $t('Por enquanto.') }
 }
 let obj = null
 function cartao() {
@@ -251,7 +251,7 @@ function mover(dt, t) {
   if (faz?.jogo) x = y = 0 // dentro do minijogo o corpo fica parado
   const d = Math.hypot(x, y), v = PASSO * (m.v ? (levando() ? .88 : 1) : 1.25)
   if (d && faz?.foto) largar()
-  if (m.v && mim.liso <= 0 && t > mim.firme && Math.hypot(mim.vx, mim.vy) > 2 && r.probs.some((q) => q.t === 'gordura' && !q.m && dist(q, mim) < .5)) { mim.liso = .75; const k = 7.2 / Math.hypot(mim.vx, mim.vy); mim.vx *= k; mim.vy *= k; dizer(mim.x, mim.y - .9, 'Ops!'); nota(900, .3, .05, 0, 'sine'); nota(400, .3, .05, .12, 'sine') }
+  if (m.v && mim.liso <= 0 && t > mim.firme && Math.hypot(mim.vx, mim.vy) > 2 && r.probs.some((q) => q.t === 'gordura' && !q.m && dist(q, mim) < .5)) { mim.liso = .75; const k = 7.2 / Math.hypot(mim.vx, mim.vy); mim.vx *= k; mim.vy *= k; dizer(mim.x, mim.y - .9, $t('Ops!')); nota(900, .3, .05, 0, 'sine'); nota(400, .3, .05, .12, 'sine') }
   if (mim.liso > 0) { mim.liso -= dt; mim.gira += dt * 16.7 * mim.lado; if (mim.liso <= 0) { mim.gira = 0; mim.firme = t + 1500 } }
   else { const k = 1 - Math.exp(-dt * 16); mim.vx += ((d ? (x / d) * v : 0) - mim.vx) * k; mim.vy += ((d ? (y / d) * v : 0) - mim.vy) * k; if (Math.abs(x) > d * .2 && d) mim.lado = Math.sign(x) }
   const ax = mim.x, ay = mim.y

@@ -12,7 +12,7 @@ const COMIDA = {
 }
 export const JOGOS = {
   gordura: {
-    dica: 'Esfregue até brilhar',
+    dica: $t('Esfregue até brilhar'),
     ini(s) {
       s.suja = document.createElement('canvas'); s.suja.width = W; s.suja.height = H; const g = s.suja.getContext('2d')
       s.pontos = []
@@ -37,7 +37,7 @@ export const JOGOS = {
     },
   },
   podre: {
-    dica: 'Toque só no que estragou',
+    dica: $t('Toque só no que estragou'),
     ini(s) { s.prox = 104; s.n = 0; s.seq = []; s.l = [[280, 1], [176, 0], [72, 1]].map(([x, r]) => ({ x, t: Object.keys(COMIDA)[(Math.random() * 5) | 0], r, y: 0, vy: 0 })) },
     passo(s, dt) {
       const v = 105 + s.n * 14; s.rola = ((s.rola || 0) + v * dt) % 40
@@ -49,7 +49,7 @@ export const JOGOS = {
       const i = s.l.filter((i) => !i.voa).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
       if (!i || Math.abs(i.x - x) > 50 || Math.abs(y - 150) > 75) return
       if (i.r) { i.voa = 1; i.vy = -460; i.vx = ale(-60, 60); s.n++; s.feito = s.n / 5; s.po(i.x, 140, 12, ['#94a84a', '#5f7d3a'], 160); s.som(500 + s.n * 90, .1, .05) }
-      else { i.treme = .35; s.n = Math.max(0, s.n - 1); s.feito = s.n / 5; s.erro('Esse tava bom!') }
+      else { i.treme = .35; s.n = Math.max(0, s.n - 1); s.feito = s.n / 5; s.erro($t('Esse tava bom!')) }
     },
     desenha(g, s, t) {
       g.fillStyle = '#ecdcc0'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(122,70,38,.1)'; for (let i = 0; i < 6; i++) g.fillRect(0, i * 50, W, 25)
@@ -63,14 +63,14 @@ export const JOGOS = {
     },
   },
   pia: {
-    dica: 'Aperte quando passar no verde', tecla: true,
+    dica: $t('Aperte quando passar no verde'), tecla: true,
     ini(s) { s.n = 0; s.p = 0; s.agua = 1; s.emb = 0; s.zona = ale(.3, .7) },
     passo(s, dt) { s.p += dt * (1.5 + s.n * .55); s.emb = Math.max(0, s.emb - dt * 3.2); const a = 1 - s.n / 3; s.agua += (a - s.agua) * dt * 5 },
     pos: (s) => .5 - Math.cos(s.p) * .5, larg: (s) => .13 - s.n * .025,
     baixo(s) {
       if (s.emb > .35) return
       s.emb = 1
-      if (Math.abs(this.pos(s) - s.zona) < this.larg(s)) { s.n++; s.feito = s.n / 3; s.po(240, 165, 22, ['#8cc3dc', '#dff1f8'], 240); s.som(300 + s.n * 130, .15, .07); s.zona = ale(.2, .8) } else s.erro('Quase!')
+      if (Math.abs(this.pos(s) - s.zona) < this.larg(s)) { s.n++; s.feito = s.n / 3; s.po(240, 165, 22, ['#8cc3dc', '#dff1f8'], 240); s.som(300 + s.n * 130, .15, .07); s.zona = ale(.2, .8) } else s.erro($t('Quase!'))
     },
     desenha(g, s, t) {
       g.fillStyle = '#cfe6dc'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 9; i++) g.fillRect(i * 60, 0, 4, 190); for (let i = 0; i < 4; i++) g.fillRect(0, i * 60, W, 4)
@@ -81,7 +81,7 @@ export const JOGOS = {
     },
   },
   frio: {
-    dica: 'Segure pra subir, solte pra descer. Fique no azul', tecla: true,
+    dica: $t('Segure pra subir, solte pra descer. Fique no azul'), tecla: true,
     ini(s) { s.v = 0; s.y = .15; s.f = 0; s.z = .5; s.segura = false },
     passo(s, dt, t) { s.v += (s.segura ? 2.1 : -1.9) * dt; s.v *= 1 - 1.2 * dt; s.y += s.v * dt; if (s.y < 0) { s.y = 0; s.v = 0 } if (s.y > 1) { s.y = 1; s.v = 0 } s.z = .52 + Math.sin(t * .9) * .24; s.dentro = Math.abs(s.y - s.z) < .16; s.f = lim(s.f + (s.dentro ? dt / 2.3 : -dt / 5), 0, 1); s.feito = s.f; if (s.dentro && Math.random() < dt * 14) s.po(ale(250, 410), ale(60, 230), 1, ['#fff', '#a9dcf5'], 40) },
     baixo(s) { s.segura = true }, cima(s) { s.segura = false },
@@ -97,7 +97,7 @@ export const JOGOS = {
     },
   },
   louca: {
-    dica: 'Solte o prato em cima da pilha', tecla: true,
+    dica: $t('Solte o prato em cima da pilha'), tecla: true,
     ini(s) { s.n = 0; s.t = 0; s.pilha = [240]; s.cai = null },
     passo(s, dt) {
       s.t += dt * (2 + s.n * .4)
@@ -105,10 +105,10 @@ export const JOGOS = {
       s.cai.v += 1500 * dt; s.cai.y += s.cai.v * dt; const topo = 232 - s.pilha.length * 19
       if (!s.cai.erro && s.cai.y >= topo) {
         const d = s.cai.x - s.pilha.at(-1)
-        if (Math.abs(d) < 52) { s.pilha.push(s.cai.x); s.n++; s.feito = s.n / 5; s.som(420 + s.n * 80, .08, .06); if (Math.abs(d) < 9) { s.po(s.cai.x, topo, 14, [MULTA, '#fff'], 180); s.diz('Perfeito!') } s.cai = null; s.bate = 1 }
+        if (Math.abs(d) < 52) { s.pilha.push(s.cai.x); s.n++; s.feito = s.n / 5; s.som(420 + s.n * 80, .08, .06); if (Math.abs(d) < 9) { s.po(s.cai.x, topo, 14, [MULTA, '#fff'], 180); s.diz($t('Perfeito!')) } s.cai = null; s.bate = 1 }
         else s.cai.erro = 1
       }
-      if (s.cai?.y > 262) { s.po(s.cai.x, 262, 16, ['#fff', '#dfe3da'], 200); s.erro('Quebrou!'); s.cai = null }
+      if (s.cai?.y > 262) { s.po(s.cai.x, 262, 16, ['#fff', '#dfe3da'], 200); s.erro($t('Quebrou!')); s.cai = null }
     },
     x: (s) => 240 + Math.sin(s.t) * 165,
     baixo(s) { if (!s.cai && s.n < 5) s.cai = { x: this.x(s), y: 58, v: 0 } },
@@ -122,7 +122,7 @@ export const JOGOS = {
     },
   },
   luz: {
-    dica: 'Suba todas as chaves. Algumas caem de novo!',
+    dica: $t('Suba todas as chaves. Algumas caem de novo!'),
     ini(s) { s.c = Array(6).fill(0); s.p = Array(6).fill(0); s.teimosas = 3; s.volta = [] },
     passo(s, dt) { s.volta = s.volta.filter((v) => { if ((v.t -= dt) > 0) return true; if (s.c[v.i] && s.c.some((c) => !c)) { s.c[v.i] = 0; s.po(70 + v.i * 68, 170, 10, [MULTA, '#fff'], 180); s.som(140, .15, .07); s.feito = s.c.reduce((a, b) => a + b) / 6 } }); s.c.forEach((c, i) => (s.p[i] += (c - s.p[i]) * dt * 18)) },
     baixo(s, x, y) { const i = Math.round((x - 70) / 68); if (i < 0 || i > 5 || y < 70 || s.c[i]) return; s.c[i] = 1; s.som(350 + i * 60, .07, .06); s.feito = s.c.reduce((a, b) => a + b) / 6; if (s.teimosas && Math.random() < .6) { s.teimosas--; s.volta.push({ i, t: ale(.5, .9) }) } },
@@ -146,7 +146,7 @@ export function abrir(tipo, c, { pronto, som, aviso, progresso }) {
     if (!vivo) return
     requestAnimationFrame(quadro)
     const dt = lim((agora - antes) / 1000, 0, .04), t = agora / 1000; antes = agora
-    if (!fim) { j.passo?.(s, dt, t); if (s.feito >= 1) { fim = agora; s.po(240, 150, 50, [MULTA, VERDE, '#fff', TOMATE], 420); s.diz('Boa!'); som(660, .12, .06); som(880, .2, .06, .1) } }
+    if (!fim) { j.passo?.(s, dt, t); if (s.feito >= 1) { fim = agora; s.po(240, 150, 50, [MULTA, VERDE, '#fff', TOMATE], 420); s.diz($t('Boa!')); som(660, .12, .06); som(880, .2, .06, .1) } }
     progresso(Math.min(1, s.feito))
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d); if (w && c.width !== w) { c.width = w; c.height = Math.round((w * H) / W) }
     g.setTransform(c.width / W, 0, 0, c.width / W, 0, 0); treme = Math.max(0, treme - dt); if (treme) g.translate(Math.sin(t * 80) * treme * 28, 0)
