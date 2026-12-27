@@ -32,7 +32,7 @@ function chapeu(n) {
 export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
   const escuro = new T.Color(cor).getHSL({}).l < 0.4, olho = escuro ? '#ffffff' : TINTA
   const partes = [pintar(new T.CapsuleGeometry(0.46, 0.5, 6, 18).translate(0, 0.85, 0), cor)]
-  for (const s of [-1, 1]) { partes.push(pintar(bola(0.075, s * 0.17, 1.12, -0.43, 1, 1.5, 0.5), olho)); partes.push(pintar(bola(0.07, s * 0.29, 0.95, -0.385, 1.3, 0.7, 0.4), '#ff8fa3')) }
+  for (const s of [-1, 1]) { partes.push(pintar(bola(0.075, s * 0.17, 1.12, -0.43, 1, 1.5, 0.5), olho)) }
   partes.push(pintar(new T.TorusGeometry(0.075, 0.022, 6, 12, Math.PI).rotateZ(Math.PI).translate(0, 0.98, -0.455), olho))
   for (const g of chapeu(ch)) partes.push(g.translate(0, 1.16, 0))
   const g = new T.Group(), corpo = new T.Mesh(mergeGeometries(partes), mat), pes = [-1, 1].map((s) => { const m = new T.Mesh(peGeo, mat); m.position.set(s * 0.2, 0.13, 0); g.add(m); return m })

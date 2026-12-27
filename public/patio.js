@@ -672,6 +672,8 @@ function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
 function abrirCafe() { if ($('painel').hidden || $('painel').dataset.qual !== 'cafe') abrirPainel('cafe'); }
 $('pix').value = window.CAFE.pix; $('cafe').querySelector('.quem').textContent = $t`No banco vai aparecer o nome ${window.CAFE.nome}.`;
+// em inglês, quem ajuda provavelmente não tem Pix
+if ($idioma === 'en') { $('cafe').querySelector('img').hidden = $('b-pix').hidden = $('pix').hidden = true; $('b-bmc').hidden = false; $('b-bmc').href = window.CAFE.link; $('cafe').querySelector('.quem').textContent = $t('Abre o Buy Me a Coffee em outra aba.'); }
 $('pix').onfocus = () => $('pix').select();
 $('b-pix').onclick = async () => {
   const b = $('b-pix'); let ok = true;

@@ -73,16 +73,16 @@ function mostrarFim() {
   const meu = l.findIndex((x) => x[3] === sala.eu), lugar = chegada.findIndex((x) => x[3] === sala.eu); $('fim').hidden = false; $('dica').hidden = true; document.body.classList.remove('jogo')
   const quem = (i) => i === 0 ? $t('Você') : l[0]?.[0]
   $('titulo').textContent = serie && ultima ? $t`${quem(meu)} venceu a gincana!` : serie ? $t`Você chegou em ${lugar + 1}º` : $t`${quem(meu)} ganhou!`
-  $('sub').textContent = serie ? (ultima ? $t('Pontos das 3 provas') : $t`${prova.tot - prova.n - 1 > 1 ? $t`Faltam ${prova.tot - prova.n - 1} provas` : $t('Falta 1 prova')}. Pontos até agora:`) : FASES[prova.fi].nome
+  $('sub').textContent = serie ? (ultima ? $t`Pontos das ${prova.tot} provas` : $t`${prova.tot - prova.n - 1 > 1 ? $t`Faltam ${prova.tot - prova.n - 1} provas` : $t('Falta 1 prova')}. Pontos até agora:`) : FASES[prova.fi].nome
   $('denovo').textContent = !ultima ? $t`Próxima: ${FASES[prova.fi + 1].nome}` : $t('De novo!'); $('escolhas2').hidden = !ultima; desenharEscolhas()
   $('lista').textContent = ''
   l.forEach(([nome, cor, f, id, pt], i) => { if (i > 4 && i !== meu) return; const li = document.createElement('li'), b = document.createElement('b'), c = document.createElement('i'), s = document.createElement('span'); b.textContent = $ord(i + 1); c.style.background = /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#fff'; s.textContent = serie ? `${pt} pts` : fmt(f); li.append(b, c, String(nome), s); if (i === meu) li.className = 'eu'; $('lista').append(li) })
   if (serie && ultima && meu === 0) { cen.estourar(eu.x, eu.y + 2, eu.s, 200, cen.LISTA, 14); Som.efeito('chegou') }
-  if (meu >= 0) avisar({ tipo: 'recreio:resultado', lugar: serie ? (ultima ? meu + 1 : null) : chegada[lugar][2] ? lugar + 1 : 0, texto: serie && ultima ? (meu === 0 ? $t('Venci a Gincana!') : $t`Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? $t`Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço') : $t('Fiquei pelo caminho') })
+  if (meu >= 0) avisar({ tipo: 'recreio:resultado', lugar: serie ? (ultima ? meu + 1 : null) : chegada[lugar][2] ? lugar + 1 : 0, texto: serie && ultima ? (meu === 0 ? $t('Venci a Gincana!') : $t`Fiquei em ${meu + 1}º na Gincana`) : chegada[lugar][2] ? $t`Cheguei em ${lugar + 1}º na ${FASES[prova.fi].nome}`.replace('na Espaço', 'no Espaço').replace('na Vulcão', 'no Vulcão') : $t('Fiquei pelo caminho') })
 }
 
 function desenharEscolhas() {
-  for (const id of ['escolhas', 'escolhas2']) { $(id).textContent = ''; [$t('As 3 provas'), ...FASES.map((f) => f.nome)].forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', escolha === i - 1); b.onclick = () => { escolha = i - 1; desenharEscolhas(); if (prova.fase === 'espera') { trocarPista(Math.max(0, escolha)); mundo = K.criarMundo(1, Math.max(0, escolha)) } }; $(id).append(b) }) }
+  for (const id of ['escolhas', 'escolhas2']) { $(id).textContent = ''; [$t`As ${FASES.length} provas`, ...FASES.map((f) => f.nome)].forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', escolha === i - 1); b.onclick = () => { escolha = i - 1; desenharEscolhas(); if (prova.fase === 'espera') { trocarPista(Math.max(0, escolha)); mundo = K.criarMundo(1, Math.max(0, escolha)) } }; $(id).append(b) }) }
 }
 
 /* ---------- rede ---------- */
@@ -152,14 +152,16 @@ function eventos(p, meu) {
     if (v.startsWith('biscoito:')) { const id = +v.slice(9); mandar({ t: 'bisc', p: prova.id, id, q: n2(mundo.pisados.get(id)) }); if (meu) Som.efeito('pisa'); continue }
     if (v === 'amassa') { p.b3.pulso(0.35); continue }
     if (v.startsWith('pino:')) { cen.rebater(+v.slice(5)); p.b3.pulso(0.7); if (meu) { Som.efeito('pino'); treme = 0.15 } continue }
+    if (v === 'queima') { cen.estourar(p.x, p.y + 0.3, p.s, 10, ['#ff7a14', '#ffd84a'], 5); continue }
+    if (v === 'geiser') { p.b3.pulso(1.6); if (meu) Som.efeito('molha') }
     if (v === 'turbo') { p.b3.pulso(1.7); cen.estourar(p.x, p.y, p.s, meu ? 30 : 8, cen.LISTA, 8); if (meu) gritar($t('Uhuuu!'), 0.9) }
     if (v === 'molha') { cen.estourar(p.x, p.y + 1, p.s, 10, ['#ffffff', '#9fefff'], 5); if (meu) gritar($t('Splash!'), 0.6) }
     if (v === 'bate') { p.nb = (p.nb || 0) + 1; cen.estourar(p.x, p.y + 1, p.s, 8, ['#ffffff', '#ffe14d'], 5) }
     if (v === 'quica') { p.b3.pulso(1.5); cen.quicar(p.s) } if (v === 'pousa') { p.b3.pulso(0.68); if (meu) cen.estourar(p.x, p.y, p.s, 5, ['#ffffff'], 2.4) } if (v === 'pulo') p.b3.pulso(1.35)
     if (v === 'volta') p.v = null
-    if (v === 'cai') cen.estourar(p.x, -6, p.s, 26, { piscina: ['#ffffff', '#9ff3f5', '#28cfd8'], doceria: ['#8f4f33', '#b87850', '#e0a070'], espaco: ['#ffffff', '#ffe680', '#b58bff'] }[mundo.f.tema], 10)
+    if (v === 'cai') cen.estourar(p.x, -6, p.s, 26, { piscina: ['#ffffff', '#9ff3f5', '#28cfd8'], doceria: ['#8f4f33', '#b87850', '#e0a070'], espaco: ['#ffffff', '#ffe680', '#b58bff'], vulcao: ['#ffd84a', '#ff7a14', '#e8320f'] }[mundo.f.tema], 10)
     if (v === 'chegou') cen.estourar(p.x, p.y + 2, p.s, meu ? 140 : 26, cen.LISTA, meu ? 12 : 8)
-    if (meu) { Som.efeito(v); if (v === 'bate') treme = 0.45; const g = { bate: [$t('Eita!'), $t('Ai!'), $t('Opa!')], cai: [{ piscina: $t('Tchibum!'), doceria: $t('Glub!'), espaco: $t('Fuuui!') }[mundo.f.tema]], chegou: [$t('Chegou!')] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
+    if (meu) { Som.efeito(v); if (v === 'bate') treme = 0.45; const g = { bate: [$t('Eita!'), $t('Ai!'), $t('Opa!')], cai: [{ piscina: $t('Tchibum!'), doceria: $t('Glub!'), espaco: $t('Fuuui!'), vulcao: $t('Tssss!') }[mundo.f.tema]], chegou: [$t('Chegou!')] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
   }
   p.ev.length = 0
 }
@@ -198,6 +200,7 @@ function camera(dt) {
   if (mundo.f.prensas.some((w) => q.s > w.s - 8 && q.s < w.s + 5)) { py = y + 7.2; pz = -q.s + 8.4 }
   // sempre atrás do boneco, na espera e na chegada também: se a câmera vira, os comandos parecem invertidos
   if (mundo.f.chao.some((c) => c.trilha && q.s > c.s0 - 5 && q.s < c.s1 + 1)) { py = y + 8; pz = -q.s + 7.4 }   // de cima, pra ver o caminho
+  if (mundo.f.bolas.some((b) => b.s1 > b.s0 && q.s > b.s0 - 2 && q.s < b.s1)) { py = y + 9.5 * alto; pz = -q.s + 11.5 * alto; oz = -q.s - 1.5 }   // mais longe, pra ver a pedra chegando por trás
   if (eu.lanca) { py = y + 4.2; pz = -q.s + 11 }
   if (prova.fase === 'espera') { py = y + 7; pz = -q.s + 11.5; oy = innerWidth < 560 ? y - 2.2 : y - 0.6 }
   if (eu.f && prova.fase !== 'espera') { py = y + 2.9; pz = -q.s + 7.5; oy = y + 1.4 }
@@ -225,7 +228,7 @@ function quadro() {
   simular(dt); for (const o of outras.values()) seguir(o, dt); if (!conduz()) for (const b of bots) seguir(b, dt)
   const t = prova.fase === 'espera' ? n / 1000 : tempo()
   if (prova.fase === 'jogo') { const c = Math.ceil(-tempo()); if (c !== ultimaConta && c <= 3 && c >= 0 && ultimaConta > 0) { ultimaConta = c; gritar(c ? String(c) : $t('Já!'), c ? 0.9 : 0.8); Som.efeito(c ? 'conta' : 'ja') } }
-  Som.ritmo.bpm = prova.fase === 'jogo' && tempo() > 0 ? (eu.s > mundo.f.chegada * 0.8 ? 168 : 150) : 118; Som.ritmo.tom = [0, 3, -4][prova.fi]
+  Som.ritmo.bpm = prova.fase === 'jogo' && tempo() > 0 ? (eu.s > mundo.f.chegada * 0.8 ? 168 : 150) : 118; Som.ritmo.tom = [0, 3, -4, -2][prova.fi]
   if (gritoAte && n > gritoAte) { $('grito').textContent = ''; gritoAte = 0 }
   for (const p of corpos()) p.b3.mover(p, dt, t)
   let h = null; for (const c of mundo.f.chao) { const q = K.topo(c, eu.x, eu.s, t, 0.2, mundo); if (q !== null && q < eu.y + 0.3 && (h === null || q > h)) h = q }

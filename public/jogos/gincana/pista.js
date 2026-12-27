@@ -5,7 +5,7 @@ export { FASES }
 //   s = quanto já andou pra frente · x = lado (direita positivo) · y = altura
 export const PORTAS = 4, LARGURA = 16, PORTAO = 15.4
 export const VEL = 8.4, PULO = 9.6, RAIO = 0.45, ALTO = 1.5
-export const TREME = 0.5, SUMIDO = 4.5
+export const TREME = 0.36, SUMIDO = 4.5
 export function sorteio(a) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 }
@@ -21,6 +21,8 @@ export function criarMundo(semente, fase = 0) {
     const de = col; col = lim(col + Math.floor(r() * 3) - 1, 0, 3); const extra = r() < 0.55 ? Math.floor(r() * 4) : -1
     for (const c of q) if (c.trilha[0] === i && c.trilha[1] !== col && c.trilha[1] !== extra && !(i && c.trilha[1] === de)) falsas.add(c.some)
   }
+  // da segunda parede em diante, em metade das vezes só uma porta é de verdade
+  portas.forEach((l, i) => { if (i && r() < 0.6) l[l.indexOf(true)] = false })
   return { semente, f, portas, falsas, quebradas: new Set(), pisados: new Map() }
 }
 export const desvio = (c, t, eixo = 'x') => (c.onda && (c.onda.eixo || 'x') === eixo ? c.onda.a * Math.sin(t * c.onda.w + c.onda.f) : 0)
@@ -33,7 +35,7 @@ export function bolas(mundo, t) {
     for (let n = Math.max(0, Math.ceil((t - b.dur) / b.cada)); n * b.cada <= t; n++) {
       const u = (t - n * b.cada) / b.dur, lado = b.x0 !== undefined
       const x = lado ? b.x0 + (b.x1 - b.x0) * u : (sorteio(mundo.semente * 31 + n + q * 999)() - 0.5) * b.larg, s = lado ? b.s : b.s0 + (b.s1 - b.s0) * u
-      l.push({ x, s, u, r: b.r, y: (lado ? b.y : alturaEm(mundo.f, s)) + b.r, vx: lado ? Math.sign(b.x1 - b.x0) * 8 : 0, vs: lado ? 0 : -10 })
+      l.push({ x, s, u, r: b.r, y: (lado ? b.y : alturaEm(mundo.f, s)) + b.r, vx: lado ? Math.sign(b.x1 - b.x0) * 8 : 0, vs: lado ? 0 : Math.sign(b.s1 - b.s0) * 10 })
     }
   })
   return l
@@ -43,7 +45,13 @@ export function jato(j, t) { const u = (((t / j.per + j.f) % 1) + 1) % 1; return
 export const rolo = (q, t) => q.s + q.a * Math.sin(t * q.w + q.f)
 export const pino = (q, t) => q.x + (q.a ? q.a * Math.sin(t * q.w + q.s) : 0)
 export const pinoY = (f, q) => q.y ?? alturaEm(f, q.s)
-export const AVISO = 1.25   // quanto tempo a sombra do meteoro aparece antes dele
+// muro com uma passagem que anda de um lado pro outro
+export const vao = (m, t) => m.a * Math.sin(t * m.w + m.s)
+export const muroY = (f, m) => alturaEm(f, m.s)
+// chão quente: cada quadrado acende, queima e apaga, um de cada vez na fileira
+export function brasa(b, i, j, t) { const u = (((t / b.per + ((i * 2 + j) % 3) / 3) % 1) + 1) % 1; return { aviso: u > 0.42 && u < 0.62 ? (u - 0.42) / 0.2 : 0, queima: u >= 0.62 } }
+export function geiser(g, t) { const u = (((t / g.per + g.f) % 1) + 1) % 1; return { aviso: u > 0.35 && u < 0.6 ? (u - 0.35) / 0.25 : 0, sobe: u >= 0.6 ? Math.min(1, (u - 0.6) / 0.06, (1 - u) / 0.1) : 0 } }
+export const AVISO = 1.1   // quanto tempo a sombra do meteoro aparece antes dele
 export function meteoros(mundo, t) {
   const l = []
   mundo.f.meteoros.forEach((m, k) => { for (let n = Math.max(0, Math.ceil((t - 0.35) / m.cada)); n * m.cada <= t + AVISO; n++) { const r = sorteio(mundo.semente * 17 + n * 7 + k * 999); r(); l.push({ n, x: (r() - 0.5) * m.larg, s: m.s0 + (m.s1 - m.s0) * r(), falta: n * m.cada - t, r: m.r, y: m.y }) } })
@@ -60,7 +68,7 @@ export function prensa(p, t) {
 }
 export const sumiu = (mundo, c, t) => { if (c.some === undefined) return false; const q = mundo.pisados.get(c.some); if (c.trilha) return q !== undefined && mundo.falsas.has(c.some) && t > q + 0.12; return q !== undefined && t > q + TREME && t < q + SUMIDO }
 export function topo(c, x, s, t, m = 0.2, mundo = null) {
-  if (c.k === 'disco') return Math.hypot(x - c.x, s - c.s) < c.r + m ? c.y : null
+  if (c.k === 'disco') return Math.hypot(x - c.x, s - c.s) < c.r + m ? c.y + desvio(c, t, 'y') : null
   if (s < c.s0 - m || s > c.s1 + m || Math.abs(x - c.x - desvio(c, t)) > c.w / 2 + m) return null
   if (mundo && sumiu(mundo, c, t)) return null
   return c.y0 + (c.y1 - c.y0) * lim((s - c.s0) / (c.s1 - c.s0), 0, 1) + desvio(c, t, 'y') + (c.balanca ? Math.tan(inclina(c, t)) * (x - c.x) : 0)
@@ -96,9 +104,9 @@ function laterais(p, t, mundo) {
     const cx = c.x + (disco ? 0 : desvio(c, t)), dx = p.x - cx
     if (Math.abs(dx) > (disco ? c.r : c.w / 2) + R) continue
     let q
-    if (disco) { const d = Math.hypot(dx, p.s - c.s); if (d >= c.r + R) continue; q = c.y } else q = topo(c, lim(p.x, cx - c.w / 2, cx + c.w / 2), lim(p.s, a, b), t, 0.01, mundo)
+    if (disco) { const d = Math.hypot(dx, p.s - c.s); if (d >= c.r + R) continue; q = c.y + desvio(c, t, 'y') } else q = topo(c, lim(p.x, cx - c.w / 2, cx + c.w / 2), lim(p.s, a, b), t, 0.01, mundo)
     if (q === null || p.y >= q - 0.6) continue
-    const baixo = q - (disco ? 1.2 : c.some !== undefined ? 0.8 : 2), cabeca = p.y + ALTO - baixo
+    const baixo = q - (c.pe ?? (disco ? 1.2 : c.some !== undefined ? 0.8 : 2)), cabeca = p.y + ALTO - baixo
     if (cabeca <= 0) continue
     if (cabeca < 0.4 && p.vy > 0) { p.y -= cabeca; p.vy = 0; continue }
     if (disco) { const ds = p.s - c.s, d = Math.hypot(dx, ds) || 1, nx = dx / d, ns = ds / d, v = p.vx * nx + p.vs * ns; p.x = cx + nx * (c.r + R); p.s = c.s + ns * (c.r + R); if (v < 0) { p.vx -= v * nx; p.vs -= v * ns } continue }
@@ -216,9 +224,20 @@ export function passo(p, e, dt, t, mundo, aberto) {
     const dx = p.x - m.x, ds = p.s - m.s, d = Math.hypot(dx, ds)
     if (m.falta <= 0 && m.falta > -0.09 && d < m.r + 0.2 && p.y < m.y + 2.2) bater(p, (dx / (d || 1)) * 11, (ds / (d || 1)) * 11, 8, 0.9)
   }
+  for (const m of F.muros) {
+    const d = p.s - m.s, R = 0.45 + RAIO, y = muroY(F, m), dx = p.x - vao(m, t), livreX = m.vao / 2 - RAIO * 0.8
+    if (Math.abs(d) >= R || p.y > y + 3.2 || Math.abs(p.x) > m.larg / 2 + 0.6 || Math.abs(dx) < livreX) continue
+    if (Math.abs(s0 - m.s) >= R - 0.08) { const l = Math.sign(s0 - m.s) || -1; p.s = m.s + l * R; if (p.vs * l < 0) { if (Math.abs(p.vs) > 11) p.ev.push('pousa'); p.vs = 0 } }
+    else p.x = vao(m, t) + Math.sign(dx) * livreX   // já está na passagem: o muro leva junto
+  }
+  for (const b of F.brasas) if (p.chao && p.s > b.s0 && p.s < b.s0 + b.linhas * b.lado) {
+    const i = Math.floor((p.s - b.s0) / b.lado), j = Math.floor((p.x - b.x) / b.lado + b.colunas / 2)
+    if (j >= 0 && j < b.colunas && brasa(b, i, j, t).queima) { bater(p, (Math.random() - 0.5) * 7, -2.5, 7, 0.55); p.ev.push('queima') }
+  }
+  for (const g of F.geiseres) if (Math.hypot(p.x - g.x, p.s - g.s) < g.r + 0.1 && p.y < g.y + 1.2 && p.y > g.y - 0.5 && geiser(g, t).sobe > 0.5 && p.vy < 10) { p.vy = 17; p.vs *= 0.4; p.chao = false; p.ar = 1; p.usou = false; p.tonto = p.peixe = 0; p.ev.push('geiser') }
   // pés dos arcos infláveis
   VOLTAS.forEach(([s, y], i) => { if (i && Math.abs(p.s - s - 0.6) < 1.2) for (const l of [-6.4, 6.4]) coluna(p, y0, l, s + 0.6, 0.5, y, 4) })
-  if (F.bolas.some((b) => (b.x0 !== undefined ? Math.abs(p.s - b.s) < 4 : p.s > b.s1 - 3 && p.s < b.s0 + 3))) for (const b of bolas(mundo, t)) {
+  if (F.bolas.some((b) => (b.x0 !== undefined ? Math.abs(p.s - b.s) < 4 : p.s > Math.min(b.s0, b.s1) - 3 && p.s < Math.max(b.s0, b.s1) + 3))) for (const b of bolas(mundo, t)) {
     const dx = p.x - b.x, ds = p.s - b.s, dy = lim(b.y, p.y + 0.3, p.y + ALTO) - b.y
     if (Math.hypot(dx, ds, dy) < b.r + RAIO) { bater(p, b.vx || dx * 4, b.vs || ds * 3, 6, 0.8); fora(p, dx, ds) }
   }
@@ -229,8 +248,8 @@ export function passo(p, e, dt, t, mundo, aberto) {
     if (q.y + h.h > p.y + ALTO - 0.15) continue
     if (!h.cai && h.h > ALTO) { p.y = q.y + h.h - ALTO; p.vy = Math.min(0, p.vy); continue }   // bateu a cabeça embaixo dela
     if (h.cai) { bater(p, dx * 2, ds < 0 ? -9 : 9, 4.5, 0.75); p.ev.push('amassa') }
-    else if (l - Math.abs(dx) < l - Math.abs(ds)) p.x = q.x + Math.sign(dx || 1) * (l + 0.02)
-    else { p.s = q.s + Math.sign(ds || -1) * (l + 0.02); p.vs = 0 }
+    else if (l - Math.abs(dx) < l - Math.abs(ds)) p.x += Math.sign(dx || 1) * Math.min(0.3, l + 0.02 - Math.abs(dx))
+    else { p.s += Math.sign(ds || -1) * Math.min(0.3, l + 0.02 - Math.abs(ds)); p.vs = 0 }
   }
   for (const v of F.ventos) if (p.s > v.s0 && p.s < v.s1 && Math.abs(p.x - v.x) < v.w / 2 && p.y > v.y && !p.chao) { p.vy += (lim((v.ate - p.y) * 2.2, -2, 7) - p.vy) * (1 - Math.exp(-7 * dt)); p.usou = false; p.voa = 0.2 }
   p.voa = Math.max(0, (p.voa || 0) - dt)
@@ -304,10 +323,21 @@ export function pensar(p, m, dt, t, mundo) {
   if (F.meteoros.length && esperto) for (const q of meteoros(mundo, t)) if (q.falta > 0 && q.falta < 0.7 && Math.hypot(q.x - p.x, q.s - p.s - p.vs * q.falta) < q.r + 0.4) { alvo = p.x + (p.x > q.x ? 3 : -3); e.s *= 0.35 }
   if (prox?.k === 'disco' && !p.chao && prox.s - p.s < 0.5) e.s = 0.3
   if (F.bolas.length) for (const b of bolas(mundo, t)) {
-    if (!b.vx && b.s > p.s && b.s - p.s < 9 && Math.abs(b.x - p.x) < 2.4 && esperto) alvo = p.x + (p.x > b.x ? 4 : -4) * (Math.abs(p.x) > 5 ? -1 : 1)
+    if (b.vs > 0 && p.s > b.s - 1.5 && p.s - b.s < 10 && Math.abs(b.x - p.x) < b.r + 1.1 && esperto) alvo = b.x > 0 ? Math.min(b.x - b.r - 1.3, 4) : Math.max(b.x + b.r + 1.3, -4)
+    if (!b.vx && b.vs < 0 && b.s > p.s && b.s - p.s < 9 && Math.abs(b.x - p.x) < 2.4 && esperto) alvo = p.x + (p.x > b.x ? 4 : -4) * (Math.abs(p.x) > 5 ? -1 : 1)
     if (b.vx && b.s > p.s + 1.4 && b.s - p.s < 3.6 && Math.abs(b.x + b.vx * 0.35 - p.x) < 2.6 && esperto) e.s = 0
   }
-  e.x = lim((alvo - p.x) * 0.7, -1, 1)
+  for (const q of F.muros) { const d = q.s - p.s; if (d > -0.9 && d < 7) { alvo = vao(q, t + Math.max(0, d) / Math.max(VEL * 0.8, p.vs)); if (d < 2.6 && Math.abs(alvo - p.x) > q.vao / 2 - 0.4) e.s = d < 1.3 ? 0 : 0.35; break } }
+  const curva = F.chao.find((c) => c.escorrega && c.w < 7 && p.s + 2.5 >= c.s0 && p.s + 2.5 < c.s1); if (curva) alvo = curva.x * 0.8
+  const fina = F.chao.find((c) => c.fina && c.w < 3 && p.s > c.s0 - 4 && p.s < c.s1 - 0.4)
+  if (fina) { alvo = fina.x; if (Math.abs(alvo - p.x) > 0.55 && p.s > fina.s0 - 1.3) e.s = p.s > fina.s0 - 0.5 ? -0.3 : 0; else e.s *= 0.85 }
+  for (const g of F.geiseres) if (p.y < g.y + 1.5 && p.y > g.y - 1 && g.s - p.s < 5 && g.s - p.s > -3 && p.chao) { const x = [-4, 0, 4][Math.floor(m.esp * 1e3) % 3]; alvo = x; const d = g.s - p.s; e.s = Math.abs(d) < 0.5 ? 0 : lim(d, -0.6, 0.6); break }
+  for (const b of F.brasas) if (p.s > b.s0 - 1.4 && p.s < b.s0 + b.linhas * b.lado && esperto) {
+    const i = Math.floor((p.s + 0.7 - b.s0) / b.lado), cj = (x) => lim(Math.floor((x - b.x) / b.lado + b.colunas / 2), 0, b.colunas - 1), aqui = Math.floor((p.s - b.s0) / b.lado), quente = (i, j) => [0.1, 0.35].some((q) => brasa(b, i, j, t + q).queima)
+    const foge = brasa(b, aqui, cj(p.x), t + 0.35).queima
+    if (i > aqui && !foge && quente(i, cj(p.x))) { e.s = 0; const o = [0, 1, 2].filter((j) => !quente(i, j)).sort((a, c) => Math.abs(a - cj(p.x)) - Math.abs(c - cj(p.x)))[0]; if (o !== undefined) alvo = b.x + (o - 1) * b.lado } else alvo = b.x + (cj(p.x) - 1) * b.lado
+  }
+  e.x = lim((alvo - p.x) * (fina || curva ? 1.6 : 0.7), -1, 1)
   if (!p.chao) return e
   for (const h of F.martelos) if (h.s - p.s > 1.6 && h.s - p.s < 3.4 && esperto) { const c = martelo(h, t + (h.s - p.s) / VEL); if (Math.abs(c.x) < 2.4) e.s = 0 }
   for (const q of F.prensas) if (q.s - p.s > 2.4 && q.s - p.s < 4 && Math.abs(q.x - p.x) < 2.7 && esperto) { const a = prensa(q, t + 0.35), b = prensa(q, t + 0.75); if (a.h < 2 || b.h < 2) e.s = 0 }
@@ -322,9 +352,10 @@ export function pensar(p, m, dt, t, mundo) {
     if (Math.abs(g.s - p.s) < 3 && Math.abs(p.x - g.x) < 1.6) e.x = p.x > g.x ? 1 : -1
   }
   // beirada: pula se tem onde cair, senão espera
-  if (!temChao(mundo, p.x, p.s + 0.9, t)) {
+  if (fina && p.s > fina.s0 - 3) return e
+  if (!temChao(mundo, p.x, p.s + (p.piso?.pedra ? 0.6 : 0.9), t)) {
     const vento = F.ventos.some((v) => p.s + 1 > v.s0 && p.s < v.s1), longe = VEL * m.esp * ar
-    const cai = vento || [1, 0.85, 0.7].some((k) => { const x = p.x + p.vx * ar * 0.5, s = p.s + longe * k, c = temChao(mundo, x, s, t + ar * k); if (!c) return false; if (c.onda?.eixo !== 'y') return true; const q = (c.s0 - p.s) / (VEL * m.esp); return topo(c, x, s, t + q) < p.y + PULO * q - F.g * q * q / 2 + 0.3 && topo(c, x, s, t + 0.6) < p.y + 1.9 })
+    const cai = vento || [1, 0.85, 0.7].some((k) => { const x = p.x + p.vx * ar * 0.5, s = p.s + longe * k, c = temChao(mundo, x, s, t + ar * k); if (!c) return false; if (c.onda?.eixo !== 'y' || c.k === 'disco') return true; const q = (c.s0 - p.s) / (VEL * m.esp); return topo(c, x, s, t + q) < p.y + PULO * q - F.g * q * q / 2 + 0.3 && topo(c, x, s, t + 0.6) < p.y + 1.9 })
     if (cai || m.r() < 0.01) { e.pulo = true; e.s = 1 } else e.s = -0.05
   }
   return e

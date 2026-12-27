@@ -15,7 +15,8 @@ window.INGLES = {
   'Pular': 'Jump', 'Dançar': 'Dance', 'Acenar': 'Wave', 'Rir': 'Laugh',
   'Fechar': 'Close', 'Copiar link': 'Copy link', 'Copiar código': 'Copy code', 'Copiado': 'Copied', 'Compartilhar': 'Share', 'Sair da sala': 'Leave room',
   'Entrou e saiu': 'Who came and went', 'Nome': 'Name', 'Vitórias': 'Wins', 'Partidas': 'Played', 'Últimas partidas': 'Latest games',
-  'O Recreio Games é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.': 'Recreio Games is free. If you want to help keep it running, buy me a coffee and pay what you like. It uses Pix, so you need a Brazilian bank account.',
+  'O Recreio Games é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.': 'Recreio Games is free. If you want to help keep it running, buy me a coffee and pay what you like.',
+  'Abre o Buy Me a Coffee em outra aba.': 'Opens Buy Me a Coffee in a new tab.',
   'QR code do Pix': 'Pix QR code', 'Copiar código Pix': 'Copy Pix code', 'Pix copia e cola': 'Pix payment code',
   'Voltar': 'Back', 'pro pátio': 'to the yard', 'Chat': 'Chat',
   'boné': 'cap', 'laço': 'bow', 'planta': 'plant', 'coroa': 'crown', 'antena': 'antenna', 'balde': 'bucket', 'cartola': 'top hat', 'palha': 'straw hat', 'festa': 'party hat',
@@ -51,7 +52,7 @@ window.INGLES = {
   // lista de jogos
   'Corrida': 'Race', 'Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.': 'Two tracks, up to 12 racers, 1 to 5 laps.',
   'Amanhecer na Arena': 'Dawn in the Arena', 'Arena': 'Arena', '48 entram, um sai. Uns 10 minutos.': '48 go in, one walks out. About 10 minutes.',
-  'Gincana': 'Field Day', 'Três pistas de obstáculos valendo pontos. Sempre 12 na largada.': 'Three obstacle courses for points. Always 12 at the start.',
+  'Gincana': 'Field Day', 'Quatro pistas de obstáculos valendo pontos. Sempre 12 na largada.': 'Four obstacle courses for points. Always 12 at the start.',
   'Interditado': 'Shut Down', 'Quem na cozinha é da vigilância? De 4 a 12 pessoas.': 'Who in the kitchen is the health inspector? 4 to 12 players.',
 
   // corrida
@@ -79,18 +80,20 @@ window.INGLES = {
   // gincana
   'Setas ou WASD pra correr. Espaço pula, espaço de novo no ar dá um peixinho': 'Arrow keys or WASD to run. Space to jump, space again in the air to dive',
   'Enchendo a piscina…': 'Filling the pool…', 'Largar!': 'Start!', 'De novo!': 'Play again!', 'Chegada': 'Finish', 'Largada': 'Start',
-  'Piscina': 'Pool', 'Doceria': 'Candy Shop', 'Espaço': 'Space',
+  'Piscina': 'Pool', 'Doceria': 'Candy Shop', 'Espaço': 'Space', 'Vulcão': 'Volcano',
   'Passe quando a baleia parar': 'Go when the whale stops', 'O barco balança: fique no meio': 'The boat rocks: stay in the middle',
   'Pule o rolo de massa': 'Jump the rolling pin', 'Suba quando o degrau descer': 'Hop on when the step comes down', 'Desvie das jujubas!': 'Dodge the gumdrops!',
   'Olhe o chão: vai cair meteoro': 'Watch the floor: meteors incoming', 'Só alguns quadrados são de verdade': 'Only some tiles are real', 'Cuidado: eles te rebatem': 'Careful: they bounce you back', 'Pise na seta e voe!': 'Step on the arrow and fly!',
+  'Ache a passagem no muro': 'Find the gap in the wall', 'De pedra em pedra': 'Hop from rock to rock', 'Saia do quadrado que acender': 'Get off the tiles that light up', 'Suba com o gêiser': 'Ride the geyser up',
+  'Corra! Vem pedra atrás de você': 'Run! Boulders behind you', 'Devagar na passarela': 'Easy on the narrow bridge', 'Desce, e mire na passagem!': 'Slide down and aim for the gap!', 'Tssss!': 'Tssss!',
   'Uhuuu!': 'Woohoo!', 'Splash!': 'Splash!',
   'Pule as barras': 'Jump the bars', 'Metade das portas é de mentira': 'Half the doors are fake', 'Quica até o outro lado': 'Bounce to the other side', 'Espere o martelo passar': 'Wait for the hammer',
-  'Desvie das bolas': 'Dodge the balls', 'O tronco puxa pro lado': 'The log pulls you sideways', 'Desce!': 'Slide down!',
+  'Desvie das bolas': 'Dodge the balls', 'O tronco puxa pro lado': 'The log pulls you sideways', 'Desce, mas olhe a curva!': 'Slide down, but mind the bend!',
   'Siga a esteira verde': 'Follow the green belt', 'Saia do quadrado antes de cair': 'Get off the tile before it drops', 'O biscoito quebra: não pare': "The cookies break: don't stop", 'Pule no vento': 'Jump into the wind',
   'Pouca gravidade: o pulo vai longe': 'Low gravity: you jump far', 'Mire na próxima plataforma': 'Aim for the next platform', 
   'no caminho': 'on the way', '{0} venceu a gincana!': '{0} won Field Day!', 'Você chegou em {0}º': 'You came {0o}', '{0} ganhou!': '{0} won!',
-  'Pontos das 3 provas': 'Points from all 3 rounds', 'Faltam {0} provas': '{0} rounds to go', 'Falta 1 prova': '1 round to go', '{0}. Pontos até agora:': '{0}. Points so far:', 'Próxima: {0}': 'Next: {0}',
-  'Venci a Gincana!': 'I won Field Day!', 'Fiquei em {0}º na Gincana': 'I came {0o} in Field Day', 'Cheguei em {0}º na {1}': 'I came {0o} in {1}', 'Fiquei pelo caminho': "I didn't make it", 'As 3 provas': 'All 3 rounds',
+  'Pontos das {0} provas': 'Points from all {0} rounds', 'Faltam {0} provas': '{0} rounds to go', 'Falta 1 prova': '1 round to go', '{0}. Pontos até agora:': '{0}. Points so far:', 'Próxima: {0}': 'Next: {0}',
+  'Venci a Gincana!': 'I won Field Day!', 'Fiquei em {0}º na Gincana': 'I came {0o} in Field Day', 'Cheguei em {0}º na {1}': 'I came {0o} in {1}', 'Fiquei pelo caminho': "I didn't make it", 'As {0} provas': 'All {0} rounds',
   'Na piscina com você: {0}. O resto é bot.': 'In the pool with you: {0}. The rest are bots.', 'Só você e os bots por enquanto. Corre, pula e não cai!': "Just you and the bots for now. Run, jump and don't fall!",
   'Eita!': 'Whoa!', 'Ai!': 'Ouch!', 'Opa!': 'Oops!', 'Tchibum!': 'Splash!', 'Glub!': 'Glub!', 'Fuuui!': 'Whee!', 'Já!': 'Go!',
 
