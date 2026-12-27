@@ -11,11 +11,12 @@ window.CAFE = {
 };
 window.ANUNCIO = { cliente: 'ca-pub-5631356681027970', bloco: '' };
 
+// soCafe: sempre o convite do café (é o caso do placar: o Google não aceita anúncio em tela sem conteúdo).
 // Preenche um espaço de anúncio. Só chamar com o espaço visível: o Google mede a largura na hora.
-window.mostrarAnuncio = function (espaco, abrirCafe) {
+window.mostrarAnuncio = function (espaco, abrirCafe, soCafe) {
   if (espaco.childElementCount) return;
   const { cliente, bloco } = window.ANUNCIO;
-  if (!cliente || !bloco) {
+  if (!cliente || !bloco || soCafe) {
     const b = document.createElement('button'), t = document.createElement('span'), i = document.createElement('i');
     b.type = 'button'; b.className = 'cafezinho'; t.textContent = $t('Gostou do Recreio Games? Pague um café'); i.textContent = $idioma === 'en' ? '→' : 'Pix';
     b.append(t, i); b.onclick = abrirCafe; espaco.append(b);

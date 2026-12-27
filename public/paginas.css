@@ -1,0 +1,69 @@
+/* A parte de baixo da entrada (.vitrine) e as páginas de texto (body.pagina). As páginas saem de ferramentas/paginas.js. */
+@font-face{font-family:"Bagel Fat One";src:url(fontes/bagel.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Onest;src:url(fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+.vitrine,.pagina{--piso:#2e78d2;--quadra:#ef5a40;--sol:#ffce2e;--tinta:#15233f;--suave:#e6eefb;--forno:#0f1f1c;color:var(--tinta);font:17px/1.55 Onest,system-ui,sans-serif}
+.vitrine *,.pagina *{box-sizing:border-box;min-width:0}
+.vitrine h2,.vitrine h3,.pagina h1,.pagina h2,.pagina h3{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1.02;margin:0;text-wrap:balance}
+.vitrine img,.pagina img{display:block;max-width:100%;height:auto}
+.vitrine a,.pagina a{color:inherit;text-underline-offset:3px}
+.vitrine a:focus-visible,.pagina a:focus-visible,.vitrine summary:focus-visible,.pagina summary:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:4px}
+.botao{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:12px;background:var(--sol);color:var(--tinta)!important;font-weight:700;text-decoration:none}.botao:hover{background:#ffdc66}
+
+.vitrine{position:relative;z-index:6}
+.vitrine>section{padding:clamp(48px,8vw,104px) clamp(20px,6vw,88px)}
+.vitrine h2{font-size:clamp(44px,7vw,92px)}
+.vitrine .dado{margin:14px 0 0;font-weight:700}
+.vitrine section p{margin:12px 0 0;max-width:46ch}
+.v-corrida{background:var(--sol);display:grid;grid-template-columns:1fr 1.9fr;gap:clamp(24px,4vw,64px);align-items:end}
+.v-corrida .foto{margin:calc(clamp(48px,8vw,104px)*-1) calc(clamp(20px,6vw,88px)*-1) 0 0}.v-corrida .foto img{width:100%;border-radius:0 0 0 22px;aspect-ratio:16/9;object-fit:cover}
+.v-gincana{background:#ff8fb1}
+.v-gincana .fala{display:flex;flex-wrap:wrap;gap:0 56px;align-items:end;justify-content:space-between}
+.v-gincana ul{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.v-gincana li{position:relative;font:400 clamp(20px,2.4vw,32px)/1 "Bagel Fat One",Onest,sans-serif}
+.v-gincana li img{width:100%;height:clamp(220px,34vw,460px);object-fit:cover;border-radius:18px;margin-bottom:10px}
+.v-arena{position:relative;color:#fff;min-height:min(90vh,760px);display:grid;align-content:end;background:linear-gradient(100deg,rgba(13,22,40,.84),rgba(13,22,40,.5) 46%,rgba(13,22,40,0) 74%),url(imagens/arena-larga.webp) center/cover}
+.v-interditado{background:var(--forno);color:#fbf7ec;display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,80px);align-items:center}
+.v-interditado .lente{aspect-ratio:1;border-radius:50%;overflow:hidden;width:min(100%,520px);justify-self:center;box-shadow:0 0 0 10px rgba(251,247,236,.14)}
+.v-interditado .lente img{width:100%;height:100%;object-fit:cover;object-position:46% 50%;transform:scale(1.32)}
+.v-sala{background:var(--piso);color:#fff}
+.v-sala .dupla{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(24px,5vw,72px);align-items:center;margin-top:36px}
+.v-sala img{border-radius:22px;border:5px solid #fff}
+.v-sala h2,.v-duvidas h2{font-size:clamp(36px,5vw,62px)}
+.v-sala ol{margin:0 0 20px;padding:0;list-style:none;counter-reset:n}
+.v-sala li{counter-increment:n;display:grid;grid-template-columns:56px 1fr;gap:0 16px;padding:14px 0}
+.v-sala li::before{content:counter(n);width:56px;height:56px;border:4px solid #fff;display:grid;place-items:center;font:400 28px/1 "Bagel Fat One",Onest,sans-serif}
+.v-duvidas{background:#fff}
+.duvidas{max-width:760px;margin-top:20px}
+.duvidas details{border-bottom:2px solid var(--suave)}
+.duvidas summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}
+.duvidas details p{margin:0 0 18px;max-width:62ch}
+.pe{background:var(--tinta);color:#fff;padding:36px clamp(20px,6vw,88px) 44px;display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;font-size:16px}
+.pe b{font:400 24px/1 "Bagel Fat One",Onest,sans-serif;margin-right:auto;padding:10px 20px 10px 0}.pe a{padding:10px 0}
+
+.pagina{margin:0;background:#fff;-webkit-text-size-adjust:100%}
+.pagina>header{position:relative;display:flex;align-items:center;gap:20px;padding:14px clamp(20px,6vw,88px);background:var(--tinta);color:#fff}
+.pagina>header .marca{font:400 24px/1 "Bagel Fat One",Onest,sans-serif;text-decoration:none;margin-right:auto;padding:10px 0}
+.pagina>header .lingua{padding:10px 0}
+.capa-jogo{background:var(--fundo);color:var(--letra,var(--tinta));padding:clamp(32px,5vw,64px) clamp(20px,6vw,88px);display:grid;grid-template-columns:1fr 1.35fr;gap:clamp(24px,4vw,64px);align-items:center}
+.capa-jogo h1{font-size:clamp(44px,6.4vw,88px)}.capa-jogo p{margin:16px 0 0;max-width:44ch}.capa-jogo .botao{margin-top:22px}
+.capa-jogo img{border-radius:22px;width:100%}
+.ficha{margin:0;padding:22px clamp(20px,6vw,88px);display:flex;flex-wrap:wrap;gap:14px 48px;background:var(--suave)}
+.ficha dt{font-size:15px}.ficha dd{margin:0;font-weight:700}
+.texto{max-width:760px;margin:0 auto;padding:clamp(36px,5vw,64px) 20px 72px}
+.texto h1{font-size:clamp(38px,6vw,64px);margin-bottom:20px}
+.texto h2{font-size:clamp(28px,3.6vw,38px);margin:48px 0 12px}.texto h2:first-child{margin-top:0}
+.texto h3{font-size:22px;margin:26px 0 4px}
+.texto p{margin:0 0 14px}.texto ul{margin:0 0 14px;padding-left:22px}.texto li{margin:6px 0}
+.texto figure{margin:28px 0}.texto figure img{border-radius:18px;width:100%}.texto figcaption{font-size:15px;margin-top:8px;color:#4d5a75}
+.rola{overflow-x:auto}.texto table{border-collapse:collapse;width:100%;margin:0 0 14px}.texto th,.texto td{text-align:left;padding:11px 14px 11px 0;border-bottom:2px solid var(--suave);vertical-align:top}
+.outros{display:flex;flex-wrap:wrap;gap:4px 24px}.outros a{padding:10px 0;font-weight:700}
+.pagina .anuncio{max-width:720px;margin:0 auto;padding:0 20px 48px}.pagina .anuncio:empty{display:none}.anuncio small{display:block;font-size:13px;color:#4d5a75;margin-bottom:4px}.pagina .adsbygoogle{display:block;width:100%;height:90px;overflow:hidden}
+
+@media(max-width:760px){
+  .v-corrida,.v-interditado,.v-sala .dupla,.capa-jogo{grid-template-columns:1fr}
+  .v-corrida .foto{order:-1;margin:calc(clamp(48px,8vw,104px)*-1) -20px 0}.v-corrida .foto img{border-radius:0}
+  .v-gincana ul{grid-template-columns:1fr 1fr;gap:18px 10px}.v-gincana li img{height:44vw}
+  .v-arena{min-height:560px;background:linear-gradient(0deg,rgba(13,22,40,.9),rgba(13,22,40,.55) 50%,rgba(13,22,40,0) 82%),url(imagens/arena-larga.webp) 40% center/cover}
+  .v-interditado .lente{order:-1;width:78vw}
+  .pe b{width:100%}
+}

@@ -666,7 +666,7 @@ function abrirPainel(qual) {
   const p = $('painel'), igual = !p.hidden && p.dataset.qual === qual; if (igual) return fecharPainel();
   quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = { jogos: $t('Jogos'), gente: $t('Sala'), placar: $t('Placar'), cafe: $t('Pague um café') }[qual];
   $('sala').hidden = qual !== 'gente' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
-  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; $('cafe').hidden = qual !== 'cafe'; $('anuncio-painel').hidden = qual !== 'placar'; if (qual === 'placar') mostrarAnuncio($('anuncio-painel'), abrirCafe); mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
+  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; $('cafe').hidden = qual !== 'cafe'; $('anuncio-painel').hidden = qual !== 'placar'; if (qual === 'placar') mostrarAnuncio($('anuncio-painel'), abrirCafe, true); mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
@@ -748,7 +748,7 @@ function entrarNoPatio() {
   const nome = eu.n, usados = new Set(pessoas().slice(1).map(p => p.n.toLowerCase()));   // o placar é por nome, então não pode repetir
   for (let k = 2; usados.has(eu.n.toLowerCase()); k++) eu.n = `${nome.slice(0, 11)} ${k}`;
   dentro = true; eu.gesto = null; eu.x = 900 + Math.random() * 200; eu.y = 955 + Math.random() * 25;
-  $('entrada').hidden = true; $('topo').hidden = $('doca').hidden = false; tela.focus(); pintarChao();
+  $('entrada').hidden = true; document.documentElement.classList.add('dentro'); scrollTo(0, 0); $('topo').hidden = $('doca').hidden = false; tela.focus(); pintarChao();
   publicar({ n: eu.n, c: eu.c, h: eu.h, x: Math.round(eu.x), y: Math.round(eu.y) }); atualizarGente();
   registrar({ k: 'e', n: eu.n, t: Date.now() });
   avisar(noDedo ? $t('Toque ou arraste o dedo no chão pra andar.') : $t('Clique no chão ou use as setas pra andar.'), 6);

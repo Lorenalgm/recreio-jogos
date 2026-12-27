@@ -17,11 +17,11 @@ const MAX_FILA = 1 << 20;     // quem não dá conta de receber é desligado, se
 const GUARDA = 30 * 60000;
 const CAMPOS = new Set(['n', 'c', 'h', 'x', 'y', 'e', 'm', 'j', 's', 'b', 'bt', 'sb', 'u']);
 const PUBLICO = path.join(__dirname, 'public');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.xml': 'application/xml; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 
 // Os jogos só carregam o que é daqui, a three.js do jsdelivr e as fontes do Google.
 const CSP_JOGOS = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
-const COMPRIME = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt']);
+const COMPRIME = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.xml']);
 
 // Cada arquivo fica na memória já comprimido, e só é lido de novo se mudar no disco.
 const prontos = new Map(); // caminho -> { hora, tamanho, etag, dados, br, gzip }
@@ -61,7 +61,11 @@ const servidor = http.createServer(async (req, res) => {
     if (cod) cab['content-encoding'] = cod;
     cab['content-length'] = corpo.length;
     res.writeHead(200, cab).end(req.method === 'HEAD' ? undefined : corpo);
-  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Não achei essa página.'); }
+  } catch {
+    // endereço de pasta sem a barra no fim (/gincana): manda pro certo
+    if (!tipo && fs.existsSync(path.join(arquivo, 'index.html'))) { res.writeHead(301, { location: '/' + path.relative(PUBLICO, arquivo).split(path.sep).map(encodeURIComponent).join('/') + '/' }).end(); return; }
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Não achei essa página.');
+  }
 });
 
 const turmas = new Map(); // nome -> Map<id, { ws, estado }>, com .diario e .vazia (hora em que a última pessoa saiu)

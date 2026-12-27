@@ -14,12 +14,17 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5631356681027970"
      crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://recreio.games/">
+<link rel="stylesheet" href="paginas.css">
 <style>
 @font-face{font-family:"Bagel Fat One";src:url(fontes/bagel.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Onest;src:url(fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--piso:#2e78d2;--quadra:#ef5a40;--sol:#ffce2e;--tinta:#15233f;--giz:#fff;--suave:#e6eefb}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden}
+html{background:var(--piso)}body{margin:0}
+/* fora do pátio a página rola: a entrada em cima (#capa), a apresentação embaixo (#vitrine). Dentro, só o pátio */
+html.dentro,html.dentro body{height:100%;overflow:hidden}.dentro #capa,.dentro #vitrine{display:none}
+#capa{position:relative;z-index:6;min-height:calc(100svh - 76px);display:flex;align-items:flex-end;justify-content:center;padding:20px 12px max(20px,4vh)}
 body{background:var(--piso);color:var(--tinta);font:16px/1.4 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
@@ -36,8 +41,8 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 @media(max-width:560px){#topo{left:12px;gap:6px}#topo button{flex:1;padding:0 6px;font-size:14px}#aviso{top:66px}}
 
-#entrada{position:fixed;z-index:6;left:50%;bottom:max(20px,4vh);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--giz);border-radius:28px;padding:22px;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:center}
-#lema{grid-column:1/-1;margin:0 104px 8px 0;font-weight:600;font-size:17px;line-height:1.25}
+#entrada{position:relative;width:min(560px,100%);background:var(--giz);border-radius:28px;padding:22px;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:center}
+#lema{grid-column:1/-1;margin:0 104px 8px 0;font-family:inherit;font-weight:600;font-size:17px;line-height:1.25}
 #idioma{position:absolute;top:16px;right:18px;display:flex;background:var(--suave);border-radius:12px}#idioma button{background:none;width:44px;padding:0;font-size:15px}#idioma [aria-pressed=true]{background:var(--sol)}
 #entrada .boneco{grid-row:2/4;display:grid;justify-items:center;gap:6px}
 #espelho{width:150px;height:170px;background:var(--quadra);border-radius:20px}
@@ -135,7 +140,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   #painel header{position:sticky;top:0;background:var(--giz);padding:12px 0 8px;margin-bottom:6px;z-index:1}#painel header button{background:var(--suave)}
 }
 @media(max-height:480px){
-  #entrada{bottom:8px;max-height:calc(100% - 16px);overflow:auto;padding:14px 18px;grid-template-columns:110px 1fr;border-radius:22px}
+  #entrada{padding:14px 18px;grid-template-columns:110px 1fr;border-radius:22px}
   #espelho{width:96px;height:106px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
   #aviso{top:64px}
 }
@@ -163,8 +168,8 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <button id="b-jogos" class="vai">Jogos</button>
 </nav>
 
-<form id="entrada" autocomplete="off">
-  <p id="lema">Jogos rápidos pra jogar com os amigos e animar a confra.</p>
+<div id="capa"><form id="entrada" autocomplete="off">
+  <h1 id="lema">Jogos rápidos pra jogar com os amigos e animar a confra.</h1>
   <div id="idioma" role="group" aria-label="Idioma"><button type="button" lang="pt" aria-label="Português">PT</button><button type="button" lang="en" aria-label="English">EN</button></div>
   <div class="boneco"><canvas id="espelho" width="300" height="340" aria-hidden="true"></canvas><div id="chapeu" role="group" aria-label="Chapéu"><button type="button" id="ch-antes" aria-label="Chapéu anterior">‹</button><span id="ch-nome" aria-live="polite"></span><button type="button" id="ch-depois" aria-label="Próximo chapéu">›</button></div></div>
   <div><label for="nome">Seu nome</label><input id="nome" maxlength="14" required placeholder="Como te chamam"></div>
@@ -177,7 +182,28 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div id="convidado" hidden><p></p><button class="vai"></button><button type="button" id="b-outra">Ir pra outra sala</button></div>
   <p id="erro" role="alert"></p>
   <div id="anuncio-entrada" class="anuncio"></div>
-</form>
+</form></div>
+
+<main id="vitrine" class="vitrine">
+  <section class="v-corrida"><div><h2>Corrida</h2><p class="dado">Até 12 pessoas, de 1 a 5 voltas</p><p>Dois mapas com rampa, ponte e bola gigante atravessando a pista. Quem faz a curva direito sai com turbo.</p><p><a data-en-href="en/race/" href="corrida/">Como jogar a Corrida</a></p></div>
+    <div class="foto"><img src="imagens/corrida.webp" width="1200" height="750" alt="Carro amarelo na pista, com cones à esquerda e uma bola gigante à frente"></div></section>
+  <section class="v-gincana"><div class="fala"><div><h2>Gincana</h2><p class="dado">Até 12 pessoas, os bots completam a largada</p></div><div><p>Corrida de obstáculos em quatro pistas. Dá pra jogar uma só ou todas em sequência, somando pontos.</p><p><a data-en-href="en/field-day/" href="gincana/">Como jogar a Gincana</a></p></div></div>
+    <ul><li><img src="imagens/faixa-piscina.webp" loading="lazy" width="700" height="655" alt="">Piscina</li><li><img src="imagens/faixa-doceria.webp" loading="lazy" width="700" height="655" alt="">Doceria</li><li><img src="imagens/faixa-espaco.webp" loading="lazy" width="700" height="655" alt="">Espaço</li><li><img src="imagens/faixa-vulcao.webp" loading="lazy" width="700" height="655" alt="">Vulcão</li></ul></section>
+  <section class="v-arena"><h2>Amanhecer na Arena</h2><p class="dado">Até 12 pessoas, com bots até completar 48. Uns 10 minutos</p><p>48 entram e um sai. Procure arma, água e comida, ajude um rival ferido e ele pode virar seu aliado.</p><p><a data-en-href="en/dawn-in-the-arena/" href="arena/">Como jogar o Amanhecer na Arena</a></p></section>
+  <section class="v-interditado"><div class="lente"><img src="imagens/interditado.webp" loading="lazy" width="1200" height="750" alt="Cozinheira vista de cima dentro de um círculo de luz"></div>
+    <div><h2>Interditado</h2><p class="dado">De 4 a 12 pessoas, cada uma no seu aparelho</p><p>Uma equipe tenta arrumar um restaurante caindo aos pedaços, e alguém ali é da vigilância sanitária disfarçada. Você só enxerga o que está perto. Achou uma multa no chão? Hora de votar em quem demitir.</p><p><a data-en-href="en/shut-down/" href="interditado/">Como jogar o Interditado</a></p></div></section>
+  <section class="v-sala"><h2>Como entrar com a turma</h2>
+    <div class="dupla"><div><ol><li>Escreva seu nome e crie uma sala. Ela ganha um código de 4 letras.</li><li>Mande o link pro grupo. Quem abrir já cai na mesma sala.</li><li>Andem até o lugar de um jogo no pátio e comecem.</li></ol><a class="botao" href="#capa">Criar sala</a></div><img src="imagens/patio.webp" loading="lazy" width="1200" height="750" alt="Pátio visto de cima, com quadra, amarelinha e bonequinhos"></div></section>
+  <section class="v-duvidas"><h2>Dúvidas</h2><div class="duvidas">
+    <details><summary>É de graça?</summary><p>É. Se quiser ajudar a manter o site, tem uma barraquinha de café no pátio.</p></details>
+    <details><summary>Precisa instalar ou criar conta?</summary><p>Não. Abre no navegador e só pede um nome.</p></details>
+    <details><summary>Funciona no celular?</summary><p>Funciona. Os quatro jogos têm controle na tela, e dá pra misturar celular e computador na mesma sala.</p></details>
+    <details><summary>Quantas pessoas cabem?</summary><p>Até 60 na mesma sala. Cada partida leva até 12, e o resto pode ficar no pátio conversando e jogando bola.</p></details>
+    <details><summary>Dá pra jogar só?</summary><p>Dá. Na Gincana, na Arena e no Interditado os bots completam a partida. Na Corrida você treina sem adversários.</p></details>
+    <details><summary>Alguém de fora pode entrar na minha sala?</summary><p>Só quem tiver o link ou o código. As salas não aparecem em nenhuma lista.</p></details>
+  </div></section>
+  <footer class="pe"><b>Recreio Games</b><a data-en-href="en/about/" href="sobre/">Sobre e contato</a><a data-en-href="en/privacy/" href="privacidade/">Privacidade</a></footer>
+</main>
 
 <section id="roda" hidden aria-live="polite"><h2></h2><p></p><button class="vai"></button></section>
 
@@ -194,6 +220,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 <script src="ingles.js"></script>
 <script src="idioma.js"></script>
+<script>if ($idioma === 'en') for (const a of document.querySelectorAll('[data-en-href]')) a.setAttribute('href', a.dataset.enHref);</script>
 <script src="som.js"></script>
 <script src="jogos.js"></script>
 <script src="rede.js"></script>

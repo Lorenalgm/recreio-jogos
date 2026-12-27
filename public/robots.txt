@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /jogos/
+
+Sitemap: https://recreio.games/sitemap.xml

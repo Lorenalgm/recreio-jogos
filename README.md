@@ -16,6 +16,8 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/apoio.js`: café por Pix e o espaço de anúncio, que só aparece fora dos jogos.
 - `public/diario.js`: entradas, saídas e resultados da sala. O placar sai daqui.
 - `public/jogos/interditado/historia.js`: os quadros que explicam o Interditado na primeira vez.
+- `public/index.html`: a entrada e, embaixo dela, a apresentação dos jogos. O visual dessa parte está em `public/paginas.css`.
+- `ferramentas/paginas.js`: o texto das páginas de cada jogo, sobre e privacidade, em português e inglês. Depois de mudar, rode `npm run paginas`.
 - `server.js`: serve o site e repassa o estado de quem está online. Não grava nada.
 
 Só se entra numa sala: criando uma, digitando o código de 4 letras ou abrindo o link `/?sala=CÓDIGO`.
@@ -55,6 +57,5 @@ A conta já está ligada pelo script e pela tag `google-adsense-account` no `ind
 
 1. Quando o site for aprovado, crie um bloco de anúncio de display e preencha `bloco` em `public/apoio.js`.
 2. Deixe os anúncios automáticos desligados no AdSense. Ligados, o Google coloca anúncio por cima da tela.
-3. Publique uma página de política de privacidade e coloque o link na entrada.
 
-Ele aparece na tela de entrada e no painel do placar. Sem o bloco, o espaço mostra o convite do café.
+Ele aparece na tela de entrada e nas páginas de como jogar. No placar fica só o convite do café, porque o Google não aceita anúncio em tela sem conteúdo.
