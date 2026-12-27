@@ -44,7 +44,7 @@ export const TIPOS = {
   pia: { bt: 'Desentupir', nome: 'Pia entupida', faz: 'Desentupa a pia', perto: '' },
   frio: { bt: 'Consertar', nome: 'Geladeira quente', faz: 'Conserte a geladeira', perto: '' },
   louca: { bt: 'Empilhar', nome: 'Louça espalhada', faz: 'Empilhe a louça', perto: '' },
-  fogo: { nome: 'Fogo', faz: 'Apague o fogo!', perto: 'Fica perto até apagar!' },
+  fogo: { nome: 'Fogo', faz: 'Apague o fogo!', perto: 'Precisa de duas pessoas!' },
   luz: { bt: 'Religar', nome: 'Luz', faz: 'Religue a luz!', perto: '' },
 }
 export const MAO = ['gordura', 'podre', 'pia', 'frio', 'louca', 'luz'] // estes abrem um minijogo; os outros se resolvem andando

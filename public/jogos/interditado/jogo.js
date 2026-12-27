@@ -22,7 +22,7 @@ const falta = (ms, em) => Math.ceil((ms - (agora() - em)) / 1000)
 let audio = null
 const nota = (f, d = .15, v = .05, q = 0, tipo = 'triangle') => { if (!audio) return; const o = audio.createOscillator(), a = audio.createGain(), t = audio.currentTime + q; o.type = tipo; o.frequency.setValueAtTime(f, t); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(audio.destination); o.start(t); o.stop(t + d) }
 const melodia = (l, p = .12, v = .06) => l.forEach((f, i) => nota(f, p * 2, v, i * p))
-const acorda = () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume() }
+const acorda = () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume() }
 addEventListener('pointerdown', acorda); addEventListener('keydown', acorda)
 const estoura = (x, y, n, cores, v = 3) => { if (calmo) n = Math.min(n, 4); for (let i = 0; i < n; i++) { const a = Math.random() * 7, k = (.3 + Math.random() * .7) * v; po.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k - v * .3, t: 0, d: .35 + Math.random() * .4, c: cores[i % cores.length], r: .04 + Math.random() * .08 }) } }
 const dizer = (x, y, t, c = '#fff') => ditos.push({ x, y, t, c, i: 0 })
@@ -205,7 +205,7 @@ function objetivo() {
     const e = falta(s.desc, sEm)
     return { c: 'vigia', i: e > 0 ? q?.t : 'multa', t: e > 0 ? 'Disfarce' : 'Fotografe sem ninguém ver', d: e > 0 ? `A câmera volta em ${e} s.` : q ? `${TIPOS[q.t].nome} ${onde(q)}.` : '', alvo: leva ? lixeiraPerto(mim) : pos }
   }
-  if (fogo) return { c: 'urgente', i: 'fogo', t: 'Apague o fogo!', d: dist(fogo, mim) < 2.1 ? 'Fica perto até apagar!' : `${Math.max(0, falta(fogo.r, rEm))} s pra não virar multa.`, alvo: fogo }
+  if (fogo) return { c: 'urgente', i: 'fogo', t: 'Apague o fogo!', d: dist(fogo, mim) < 2.1 ? (fogo.j < fogo.k ? 'Sozinho não apaga. Segure aí até chegar ajuda!' : 'Isso! Fiquem juntos até apagar.') : fogo.j >= fogo.k ? 'Já tem gente apagando.' : fogo.j === 1 ? 'Tem alguém lá segurando. Vai ajudar!' : `Precisa de ${fogo.k > 1 ? 'duas pessoas' : 'você'}. Faltam ${Math.max(0, falta(fogo.r, rEm))} s.`, alvo: fogo }
   if (r.escuro) return { c: 'urgente', i: 'luz', t: 'Religue a luz!', d: 'O quadro fica no escritório.', alvo: QUADRO }
   if (leva) { const l = lixeiraPerto(mim); return { i: 'lixo', t: 'Leve até a lixeira', d: `Tem uma ${onde(l)}.`, alvo: l } }
   if (q) return { i: q.t, t: TIPOS[q.t].faz, d: (salaEm(q.x, q.y) === salaEm(mim.x, mim.y) && (TIPOS[q.t].perto || 'É aqui nesta sala.')) || `Está ${onde(q)}.`, alvo: pos }

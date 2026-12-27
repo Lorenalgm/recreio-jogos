@@ -12,6 +12,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/jogos/comum.js`: a conversa com o Recreio, que os quatro jogos usam.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
+- `public/som.js`: libera o som no celular (iPhone, principalmente). Todo jogo com som carrega este arquivo antes dos outros.
 - `public/apoio.js`: café por Pix e o espaço de anúncio, que só aparece fora dos jogos.
 - `public/diario.js`: entradas, saídas e resultados da sala. O placar sai daqui.
 - `public/jogos/interditado/historia.js`: os quadros que explicam o Interditado na primeira vez.

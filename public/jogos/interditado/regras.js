@@ -5,7 +5,7 @@ import { PONTOS, FOGOES, QUADRO, LIXEIRAS, SINETA, SALAS, MAO, andar, enxerga, l
 export const FOTO = 1800          // quanto tempo a foto leva
 const DESCANSO = 22000, DESCANSO_APRONTA = 30000, SINO_ESPERA = 20000
 const ALERTA = 2600, DEBATE = 45000, REVELA = 5500, PAPEL = 5500, SUMIU = 8000
-const FOGO_VIDA = 3200, FOGO_PRAZO = 22000
+const FOGO_VIDA = 6000, FOGO_PRAZO = 20000   // vida: quanto tempo uma dupla leva pra apagar
 export const VISAO = 3.5, VISAO_FISCAL = 4.2, VISAO_ESCURO = 1.7, PASSO = 4.7
 export const MINIMO = 4, MAXIMO = 12
 export const CORES = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b', '#e5432d', '#3f9b57', '#a0633c', '#c3d94e']
@@ -62,7 +62,7 @@ export class Partida {
     for (const p of this.gente) Object.assign(p, { vivo: true, fiscal: false, sino: 1, desc: 14000, ia: null, sus: {}, viu: null, vistos: {}, foto: null, t: 0, fez: 0 })
     const n = this.gente.length >= 8 ? 2 : 1, saco = [...this.gente]
     for (let i = 0; i < n; i++) saco.splice((Math.random() * saco.length) | 0, 1)[0].fiscal = true
-    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: (this.gente.length - n) * 13, multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 35000, fim: null, reun: null })
+    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: (this.gente.length - n) * 13, multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 40000 + Math.random() * 20000, fim: null, reun: null })
     this.roda()
     for (let i = 0; i < this.gente.length; i++) this.brotar()
     this.distribuir()
@@ -183,12 +183,15 @@ export class Partida {
     }
     const fogo = this.probs.find((q) => q.tipo === 'fogo')
     if (fogo) {
-      const ajuda = this.vivos.filter((p) => !p.fiscal && dist(p, fogo) < 2.1).length // só quem é da cozinha apaga de verdade
-      fogo.vida -= ms * Math.min(3, ajuda)
+      // fogo é de dupla: sozinho só segura, e o prazo corre mais devagar. Quem é da vigilância conta como gente, mas joga metade da água
+      const perto = this.vivos.filter((p) => dist(p, fogo) < 2.1), precisa = Math.min(2, this.vivos.filter((p) => !p.fiscal).length)
+      fogo.junto = perto.length; fogo.precisa = precisa
+      const apagando = perto.length >= precisa
+      if (apagando) fogo.vida -= (ms * Math.min(3, perto.reduce((n, p) => n + (p.fiscal ? 0.5 : 1), 0))) / 2
       if (fogo.vida <= 0) this.resolver(fogo, null)
-      else if ((fogo.prazo -= ms) <= 0) { this.probs.splice(this.probs.indexOf(fogo), 1); this.multas++; this.conferir() }
+      else if ((fogo.prazo -= ms * (apagando ? 0 : perto.length ? 0.4 : 1)) <= 0) { this.probs.splice(this.probs.indexOf(fogo), 1); this.multas++; this.conferir() }
       if (this.fase !== 'jogo') return
-    } else if ((this.chama -= ms) <= 0) { this.chama = 40000 + Math.random() * 15000; const f = sorte(FOGOES); this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO }) }
+    } else if ((this.chama -= ms) <= 0) { this.chama = 75000 + Math.random() * 30000; const f = sorte(FOGOES); this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO }) }
     this.brota += ms
     if (this.brota > 700 && this.probs.filter((q) => !q.m && q.tipo !== 'fogo').length < this.vivos.length + 2) { this.brota = 0; this.brotar() }
     this.distribuir()
@@ -272,10 +275,11 @@ export class Partida {
     b.w = q.n
     if ((b.ia.t += ms) >= b.ia.dura) { const foto = b.ia.modo === 'foto'; b.ia = null; b.pausa = 300 + Math.random() * 600; this.receber(b.id, foto ? { foto: q.n } : { fez: q.n }) }
   }
-  vaiNoFogo(b, fogo) { // vão os dois bots mais perto, e o resto segue trabalhando. A vigilância vai junto pra não dar na vista
+  vaiNoFogo(b, fogo) { // vão dois bots e o resto segue trabalhando. Com gente na cozinha, vai um só, e o segundo espera um pouco pra ver se alguém ajuda
     const l = this.vivos.filter((p) => p.bot && longe(p, fogo) >= 0).sort((x, y) => longe(x, fogo) - longe(y, fogo)), i = l.indexOf(b)
-    if (b.fiscal) return i >= 0 && i < 2 && b.desc > 0
-    return l.filter((p) => !p.fiscal).indexOf(b) < (fogo.prazo < 12000 ? 4 : 2)
+    if (b.fiscal) return i >= 0 && i < 2 && b.desc > 0 // vai junto pra não dar na vista
+    const k = l.filter((p) => !p.fiscal).indexOf(b), gente = this.vivos.filter((p) => !p.bot && !p.off), ajudando = gente.some((p) => dist(p, fogo) < 2.1)
+    return k < (fogo.prazo < 7000 ? 3 : gente.length && (ajudando || fogo.prazo > 15000) ? 1 : 2)
   }
   // Na reunião cada bot diz uma coisa só. Os outros bots escutam o que foi dito (this.ditos), nunca o que ele sabe por dentro
   falaDoBot(b, papel) {
@@ -335,7 +339,7 @@ export class Partida {
       seq: ++this.seq, fase: this.fase, tp: this.tp, falta: Math.max(0, (this.ate - this.agora) | 0),
       feitos: this.feitos, meta: this.meta, multas: this.multas, limite: this.limite, escuro: this.escuro, sino: Math.max(0, this.descSino | 0),
       ps: this.gente.map((p) => ({ i: p.id, n: p.nome, c: p.cor, x: f(p.x), y: f(p.y), v: +p.vivo, w: p.w, t: p.t, b: +p.bot, o: +!!p.off, s: p.sq })),
-      probs: this.probs.map((q) => ({ n: q.n, t: q.tipo, x: f(q.x), y: f(q.y), m: q.m, p: q.por || undefined, ...(q.tipo === 'fogo' ? { v: f(q.vida / FOGO_VIDA), r: q.prazo | 0 } : {}) })),
+      probs: this.probs.map((q) => ({ n: q.n, t: q.tipo, x: f(q.x), y: f(q.y), m: q.m, p: q.por || undefined, ...(q.tipo === 'fogo' ? { v: f(q.vida / FOGO_VIDA), r: q.prazo | 0, j: q.junto || 0, k: q.precisa || 2 } : {}) })),
       reun: this.reun && { ...this.reun, mexeu: undefined, votos: this.reun.sai ? this.reun.votos : Object.fromEntries(Object.keys(this.reun.votos).map((k) => [k, 1])) },
       fim: this.fim,
     }
