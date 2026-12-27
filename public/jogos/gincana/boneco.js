@@ -4,11 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const TINTA = '#15233f'
 const pintar = (g, cor) => { g = g.index ? g.toNonIndexed() : g; const c = new T.Color(cor), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g }
 const bola = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new T.SphereGeometry(r, 16, 12).scale(sx, sy, sz).translate(x, y, z)
-const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })
-// contorno claro na beirada, como brinquedo de borracha
-mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float beira = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);\n outgoingLight += vec3(1.0, 0.95, 0.98) * beira * 0.42;\n#include <opaque_fragment>') }
-const peGeo = pintar(bola(0.19, 0, 0, -0.05, 1, 0.78, 1.3), TINTA)
-const arco = (r, g, x, y, z, vira) => new T.TorusGeometry(r, g, 8, 16, Math.PI).rotateZ(vira ? Math.PI : 0).translate(x, y, z)
+const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
+const peGeo = pintar(bola(0.17, 0, 0, -0.04, 1, 0.75, 1.35), TINTA)
 
 function chapeu(n) {
   const p = []
@@ -22,21 +19,14 @@ function chapeu(n) {
   return p
 }
 export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
-  const base = new T.Color(cor), escuro = base.getHSL({}).l < 0.4, olho = escuro ? '#ffffff' : TINTA, brilho = escuro ? '#8ed0ff' : '#ffffff', barriga = '#' + base.clone().lerp(new T.Color('#ffffff'), escuro ? 0.3 : 0.55).getHexString()
-  const partes = [pintar(new T.CapsuleGeometry(0.54, 0.34, 8, 22).translate(0, 0.86, 0), cor), pintar(bola(0.4, 0, 0.66, -0.2, 1, 1, 0.92), barriga)]
-  // três caras: normal, tonta e feliz
-  const caras = [[], [], []]
-  for (const l of [-1, 1]) {
-    for (const c of caras) c.push(pintar(bola(0.1, l * 0.36, 0.93, -0.4, 1.25, 0.72, 0.4), '#ff8fa8'))
-    caras[0].push(pintar(bola(0.115, l * 0.2, 1.08, -0.475, 1, 1.35, 0.5), olho), pintar(bola(0.045, l * 0.2 + 0.035, 1.15, -0.525), brilho), pintar(bola(0.022, l * 0.2 - 0.035, 1.03, -0.53), brilho))
-    for (const q of [-1, 1]) caras[1].push(pintar(new T.CapsuleGeometry(0.026, 0.15, 3, 6).rotateZ(q * 0.8).translate(l * 0.2, 1.09, -0.52), olho))
-    caras[2].push(pintar(arco(0.095, 0.03, l * 0.2, 1.05, -0.515), olho))
-  }
-  caras[0].push(pintar(arco(0.065, 0.024, 0, 0.965, -0.535, 1), olho)); caras[1].push(pintar(bola(0.075, 0, 0.92, -0.52, 1, 1.2, 0.5), olho)); caras[2].push(pintar(bola(0.12, 0, 0.92, -0.49, 1, 0.8, 0.5), '#c2355f'))
-  for (const g of chapeu(ch)) partes.push(g.scale(1.08, 1, 1.08).translate(0, 1.14, 0))
-  const g = new T.Group(), corpo = new T.Mesh(mergeGeometries(partes), mat), pes = [-1, 1].map((s) => { const m = new T.Mesh(peGeo, mat); m.position.set(s * 0.23, 0.13, 0); g.add(m); return m })
-  const maoGeo = pintar(bola(0.17, 0, 0, 0), cor), maos = [-1, 1].map((s) => { const m = new T.Mesh(maoGeo, mat); g.add(m); return m })
-  corpo.castShadow = true; g.add(corpo); const rostos = caras.map((c) => { const m = new T.Mesh(mergeGeometries(c), mat); corpo.add(m); return m }); const raio = { t: Math.random() * 4 }; g.rotation.order = 'YXZ'; cena.add(g)
+  const escuro = new T.Color(cor).getHSL({}).l < 0.4, olho = escuro ? '#ffffff' : TINTA
+  const partes = [pintar(new T.CapsuleGeometry(0.46, 0.5, 6, 18).translate(0, 0.85, 0), cor)]
+  for (const s of [-1, 1]) { partes.push(pintar(bola(0.075, s * 0.17, 1.12, -0.43, 1, 1.5, 0.5), olho)); partes.push(pintar(bola(0.07, s * 0.29, 0.95, -0.385, 1.3, 0.7, 0.4), '#ff8fa3')) }
+  partes.push(pintar(new T.TorusGeometry(0.075, 0.022, 6, 12, Math.PI).rotateZ(Math.PI).translate(0, 0.98, -0.455), olho))
+  for (const g of chapeu(ch)) partes.push(g.translate(0, 1.16, 0))
+  const g = new T.Group(), corpo = new T.Mesh(mergeGeometries(partes), mat), pes = [-1, 1].map((s) => { const m = new T.Mesh(peGeo, mat); m.position.set(s * 0.2, 0.13, 0); g.add(m); return m })
+  const maoGeo = pintar(bola(0.15, 0, 0, 0), cor), maos = [-1, 1].map((s) => { const m = new T.Mesh(maoGeo, mat); g.add(m); return m })
+  corpo.castShadow = true; g.add(corpo); g.rotation.order = 'YXZ'; cena.add(g)
   const tag = document.createElement('b'); tag.textContent = nome; tag.className = eu ? 'tag eu' : 'tag'; document.getElementById('tags').append(tag)
   let fase = Math.random() * 6, sq = 1, gira = 0, ang = Math.PI, tomba = 0
   return {
@@ -51,12 +41,11 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
       g.rotation.set(tomba, ang + gira, p.chao ? Math.sin(fase) * 0.07 * Math.min(1, v / 5) : 0)
       sq += (1 - sq) * Math.min(1, dt * 11); const est = p.chao ? sq : Math.max(sq, 1 + Math.min(0.14, Math.abs(p.vy) * 0.012))
       corpo.scale.set(1 / Math.sqrt(est), est, 1 / Math.sqrt(est))
-      const a = p.chao ? Math.min(1, v / 6) : 0.25, festa = p.f ? 1 : 0, qual = p.tonto > 0 ? 1 : festa || p.peixe > 0 ? 2 : 0
-      rostos.forEach((m, i) => { m.visible = i === qual }); raio.t -= dt; if (raio.t < 0) raio.t = 2 + Math.random() * 3; rostos[0].scale.y = raio.t < 0.13 ? 0.9 : 1
+      const a = p.chao ? Math.min(1, v / 6) : 0.25, festa = p.f ? 1 : 0
       corpo.position.y = p.chao ? Math.abs(Math.sin(fase)) * 0.09 * a : 0
       pes.forEach((m, i) => { const q = fase + i * Math.PI; m.position.z = -Math.sin(q) * 0.3 * a; m.position.y = 0.13 + Math.max(0, Math.cos(q)) * 0.2 * a })
-      maos.forEach((m, i) => { const s = i ? 1 : -1, ar = !p.chao || festa || p.tonto > 0; m.position.set(s * (ar ? 0.72 : 0.64), ar ? 1.25 + Math.sin(t * 18 + i * 3) * 0.16 : 0.72 + Math.sin(fase + i * Math.PI) * 0.08, ar ? 0 : Math.sin(fase + i * Math.PI) * 0.28 * a) })
+      maos.forEach((m, i) => { const s = i ? 1 : -1, ar = !p.chao || festa || p.tonto > 0; m.position.set(s * (ar ? 0.62 : 0.55), ar ? 1.25 + Math.sin(t * 18 + i * 3) * 0.16 : 0.72 + Math.sin(fase + i * Math.PI) * 0.08, ar ? 0 : Math.sin(fase + i * Math.PI) * 0.28 * a) })
     },
-    tirar() { cena.remove(g); tag.remove(); corpo.geometry.dispose(); for (const m of rostos) m.geometry.dispose() },
+    tirar() { cena.remove(g); tag.remove(); corpo.geometry.dispose() },
   }
 }

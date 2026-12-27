@@ -49,7 +49,7 @@ function largar(e) {
 function comecar(p) {
   prova = p; trocarPista(p.fi); mundo = K.criarMundo(p.sem, p.fi); ultimaConta = 9; semFim = 0
   const vaga = (id) => { const i = p.vagas.indexOf(id); return i < 0 ? 12 : i }
-  Object.assign(eu, K.novoCorpo(vaga(sala.eu))); eu.v = null; resto = 0
+  Object.assign(eu, K.novoCorpo(vaga(sala.eu))); eu.v = null; dicaVista = -1; voltaVista = 0; chaoCam = 0; resto = 0
   gritar(p.tot > 1 ? `${p.n + 1}. ${FASES[p.fi].nome}` : FASES[p.fi].nome, 1.1, true); antes = agora()
   for (const [id, o] of outras) Object.assign(o, K.novoCorpo(vaga(id)), { a: null, f: 0, v: null })
   bots.forEach((b, i) => { Object.assign(b, K.novoCorpo(vaga('b' + i)), { a: null, nb: 0, v: null }); b.m = K.novaMente() })
@@ -184,6 +184,7 @@ let ultimaConta = 9, gritoAte = 0
 function gritar(txt, seg, nome) { const g = $('grito'); g.textContent = txt; g.classList.remove('p'); g.classList.toggle('leve', !nome && !/^\d$|Já/.test(txt)); g.classList.toggle('nome', !!nome); void g.offsetWidth; g.classList.add('p'); gritoAte = agora() + seg * 1000 }
 const v = new T.Vector3(), olha = new T.Vector3(0, 1, -10); let antes = agora(), hud = 0
 cam.position.set(0, 7, 6)
+let dicaVista = -1, dicaAte = 0, voltaVista = 0
 let chaoCam = 0   // altura do último chão pisado: na queda a câmera para aí
 function camera(dt) {
   if (eu.chao) chaoCam = eu.y
@@ -195,6 +196,8 @@ function camera(dt) {
   // sempre atrás do boneco, na espera e na chegada também: se a câmera vira, os comandos parecem invertidos
   if (prova.fase === 'espera') { py = y + 7; pz = -q.s + 11.5; oy = innerWidth < 560 ? y - 2.2 : y - 0.6 }
   if (eu.f && prova.fase !== 'espera') { py = y + 2.9; pz = -q.s + 7.5; oy = y + 1.4 }
+  // na descida a lente abre: dá sensação de velocidade
+  const lente = (cam.aspect < 0.8 ? 74 : 60) + Math.max(0, Math.min(12, (Math.hypot(eu.vx, eu.vs) - 9) * 1.6)) * (eu.f ? 0 : 1); if (Math.abs(cam.fov - lente) > 0.05) { cam.fov += (lente - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix() }
   const k = 1 - Math.exp(-dt * 7); cam.position.x += (px - cam.position.x) * k; cam.position.y += (py - cam.position.y) * k; cam.position.z += (pz - cam.position.z) * k
   olha.x += (ox - olha.x) * k * 1.2; olha.y += (oy - olha.y) * k * 1.2; olha.z += (oz - olha.z) * Math.min(1, k * 1.2)
   cam.up.set(0, 1, 0); cam.lookAt(olha); if (treme > 0) { treme -= dt; cam.position.x += (Math.random() - 0.5) * treme * 0.7; cam.position.y += (Math.random() - 0.5) * treme * 0.7 }
@@ -208,6 +211,7 @@ function etiquetas() {
 function placar() {
   const l = classificar(); $('lugar').textContent = `${l.indexOf(eu) + 1}º de ${l.length}`; $('tempo').textContent = fmt(eu.f || Math.max(1, tempo() * 1000))
   const tr = $('trilho'); while (tr.children.length < l.length) tr.append(document.createElement('i')); while (tr.children.length > l.length) tr.lastChild.remove()
+  if ($('marcos').dataset.f !== String(prova.fi)) { $('marcos').dataset.f = prova.fi; $('marcos').textContent = ''; for (const [s] of mundo.f.voltas.slice(1)) { const m = document.createElement('u'); m.style.left = `${(s / mundo.f.chegada) * 100}%`; $('marcos').append(m) } }
   corpos().forEach((p, i) => { const e = tr.children[i]; e.style.left = `${Math.min(1, Math.max(0, p.s / mundo.f.chegada)) * 100}%`; e.style.background = p.cor; e.className = p === eu ? 'eu' : '' })
 }
 function quadro() {
@@ -221,7 +225,10 @@ function quadro() {
   for (const p of corpos()) p.b3.mover(p, dt, t)
   let h = null; for (const c of mundo.f.chao) { const q = K.topo(c, eu.x, eu.s, t, 0.2, mundo); if (q !== null && q < eu.y + 0.3 && (h === null || q > h)) h = q }
   cen.alvo.visible = !eu.chao && h !== null && !(eu.morto > 0); if (h !== null) cen.alvo.position.set((eu.v || eu).x, h + 0.05, -(eu.v || eu).s)
-  camera(dt); cen.atualizar(t - (1 / 60), dt, mundo, aberto(), { s: (eu.v || eu).s, y: Math.max(0, (eu.v || eu).y) }); etiquetas()
+  camera(dt); cen.atualizar(t - (1 / 60), dt, mundo, aberto(), { volta: eu.volta, s: (eu.v || eu).s, y: Math.max(0, (eu.v || eu).y) }); etiquetas()
+  // cada trecho diz o que fazer, uma vez por prova
+  if (prova.fase === 'jogo') { const d = mundo.f.dicas, i = d.findLastIndex(([s]) => eu.s >= s); if (i > dicaVista) { dicaVista = i; dicaAte = n + 2600; $('trecho').textContent = d[i][1]; $('trecho').classList.add('v') } if (eu.volta > voltaVista) { voltaVista = eu.volta; Som.efeito('volta'); cen.estourar(eu.x, eu.y + 1.5, eu.s, 24, cen.LISTA, 7) } }
+  if (dicaAte && (n > dicaAte || prova.fase !== 'jogo')) { dicaAte = 0; $('trecho').classList.remove('v') }
   if ((hud -= dt) < 0) { hud = 0.12; if (prova.fase !== 'espera') placar() }
   cen.desenhar(dt)
 }
