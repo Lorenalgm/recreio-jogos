@@ -2,7 +2,7 @@
 // (largada, placar, chegada) e as outras recebem o retrato dela 20 vezes por segundo.
 // O Recreio leva os recados por postMessage. Se quem conduz sai, a próxima continua do último retrato.
 // Aberto sozinho, fora do Recreio, vira um treino solo.
-import { cars, paints, grid, L } from './course.js'
+import { cars, paints, grid, L, limite, percursos } from './course.js'
 const params = new URLSearchParams(location.search)
 export const COM_GENTE = params.has('sala') && parent !== window
 export const NOME = (params.get('nome') || '').slice(0, 16)
@@ -17,7 +17,7 @@ let eu = COM_GENTE ? null : 'eu',
   tomada = null
 const conduz = () => eu !== null && gente[0] === eu
 
-const nova = () => ({ people: new Map(), start: 0, end: 0, laps: 2, seq: 0 })
+const nova = () => ({ people: new Map(), start: 0, end: 0, laps: 2, mapa: 0, seq: 0 })
 let r = nova()
 const online = (p) => gente.includes(p.dono)
 function entregar(dono, msg) {
@@ -29,7 +29,7 @@ function voltarAoGrid() {
   const ativos = [...r.people.values()].filter(online).sort((a, b) => a.id - b.id)
   r.people.clear()
   ativos.forEach((p, i) => {
-    Object.assign(p, grid(i), { id: i, em: 0, visto: 0, out: false, watch: i >= PILOTOS })
+    Object.assign(p, grid(i), { id: i, s: null, out: false, watch: i >= PILOTOS })
     r.people.set(i, p)
     entregar(p.dono, { id: i })
   })
@@ -49,7 +49,7 @@ function receber(dono, m) {
       // prova andando: larga atrás do último carro. Se já está no fim, assiste e corre na próxima
       const agora = Date.now(),
         pista = [...r.people.values()].filter((q) => !q.watch && !q.f && !q.out && online(q)),
-        tarde = r.start && (r.end || [...r.people.values()].some((q) => q.f) || agora - r.start > r.laps * 75000 * 0.6)
+        tarde = r.start && (r.end || [...r.people.values()].some((q) => q.f) || agora - r.start > limite(r.laps) * 0.6)
       let id = tarde ? PILOTOS : 0
       while (r.people.has(id)) id++
       if (id >= MAXIMO) return entregar(dono, { recusa: 4001 })
@@ -65,33 +65,34 @@ function receber(dono, m) {
   const c = m.eu
   if (c && r.start && !r.end && !p.watch && !p.out && Date.now() >= r.start && [c.d, c.x, c.v, c.dx, c.b, c.hit].every(Number.isFinite)) {
     p.d = Math.min(r.laps * L, Math.max(p.d, c.d))
-    p.x = Math.max(-6.45, Math.min(6.45, c.x))
+    p.x = Math.max(-13, Math.min(13, c.x))
     p.v = Math.max(0, Math.min(60, c.v))
     p.dx = Math.max(-20, Math.min(20, c.dx))
     p.b = c.b
     p.hit = c.hit
     p.n = c.n | 0
-    p.em = Date.now()
+    p.h = Number.isFinite(c.h) ? Math.max(0, Math.min(6, c.h)) : 0
+    p.c = Number.isFinite(c.c) ? c.c : 0
+    p.s = Number.isFinite(c.s) ? c.s : null // hora de quem dirige; é por ela que as outras telas desenham
     if (!p.f && c.f > 0 && c.f <= Date.now() - r.start + 1500) {
       p.f = c.f
       p.d = r.laps * L
     }
   }
   if (m.ping) entregar(dono, { pong: m.ping })
-  if (m.reset && r.end) return voltarAoGrid() // depois da bandeirada qualquer pessoa chama a próxima
+  if (m.reset && r.end) {
+    // depois da bandeirada qualquer pessoa chama a próxima, e o mapa já vem trocado pra variar
+    r.mapa = (r.mapa + 1) % percursos.length
+    return voltarAoGrid()
+  }
   if (anfitria() !== p) return
   if (!r.start && Number.isInteger(m.laps) && m.laps >= 1 && m.laps <= 5) r.laps = m.laps
+  if (!r.start && percursos[m.mapa]) r.mapa = m.mapa
   if (m.start && !r.start) {
     voltarAoGrid()
-    r.start = Date.now() + 3500
+    r.start = Date.now() + 4200
   }
   if (m.reset && r.start) voltarAoGrid()
-}
-// entre um aviso e outro o carro segue na velocidade que vinha, para não andar aos trancos na tela das outras
-function adiantado(p, now) {
-  if (!p.em || p.f || p.out || !r.start || r.end) return p.d
-  p.visto = Math.max(p.visto || p.d, Math.min(r.laps * L, p.d + p.v * Math.min(0.3, (now - p.em) / 1000)))
-  return p.visto
 }
 function tique() {
   const now = Date.now()
@@ -108,14 +109,15 @@ function tique() {
     prova = todos.filter((p) => !p.watch),
     acabou = !!r.end
   if (r.start && now >= r.start && !r.end) {
-    if (prova.every((p) => p.f || p.out) || now - r.start >= r.laps * 75000) r.end = now
+    if (prova.every((p) => p.f || p.out) || now - r.start >= limite(r.laps)) r.end = now
   }
   r.seq++
   if (!((r.start && !r.end) || !!r.end !== acabou || r.seq % 4 === 0)) return
   const msg = {
     seq: r.seq,
-    ps: todos.map(({ offline, crashes, em, visto, ...p }) => ({ ...p, online: online(p), d: +adiantado(r.people.get(p.id), now).toFixed(2), x: +p.x.toFixed(2), v: +p.v.toFixed(1), dx: +p.dx.toFixed(1), b: +p.b.toFixed(2), hit: +p.hit.toFixed(2) })),
+    ps: todos.map(({ offline, solto, vh, voo, ...p }) => ({ ...p, online: online(p), d: +p.d.toFixed(2), x: +p.x.toFixed(2), v: +p.v.toFixed(1), dx: +p.dx.toFixed(1), b: +p.b.toFixed(2), hit: +p.hit.toFixed(2) })),
     laps: r.laps,
+    mapa: r.mapa,
     fora: gente.filter((id) => !todos.some((p) => p.dono === id)).length, // ainda escolhendo o carro
     host: anfitria()?.id,
     t: r.start ? (r.end || now) - r.start : null,
@@ -128,8 +130,8 @@ function assumir() {
   if (!ultimo) return
   const now = Date.now()
   r = nova()
-  Object.assign(r, { laps: ultimo.laps, seq: ultimo.seq + 100, start: ultimo.t === null ? 0 : now - ultimo.t, end: ultimo.end ? now : 0 })
-  for (const { online, ...p } of ultimo.ps) r.people.set(p.id, { ...p, crashes: 0 })
+  Object.assign(r, { laps: ultimo.laps, mapa: ultimo.mapa || 0, seq: ultimo.seq + 100, start: ultimo.t === null ? 0 : now - ultimo.t, end: ultimo.end ? now : 0 })
+  for (const { online, ...p } of ultimo.ps) r.people.set(p.id, { ...p })
 }
 
 // o relógio vive num worker porque o navegador segura os timers de aba escondida

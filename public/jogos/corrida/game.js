@@ -1,5 +1,5 @@
 import { rendererForGame } from './render.js'
-import { cars, paints, createPrediction, drive, L, grid } from './course.js'
+import { cars, paints, createPrediction, seguir, drive, L, M, grid, limite, percursos } from './course.js'
 import { Tomada, COM_GENTE, NOME, COR, avisar } from './sala.js'
 const guardar = (v) => { try { v === undefined || localStorage.setItem('corrida-graficos', v); return localStorage.getItem('corrida-graficos') } catch { return null } }
 const $ = (id) => document.getElementById(id),
@@ -12,9 +12,27 @@ const clock = (ms) =>
   (Math.floor(ms / 1000) % 60).toString().padStart(2, '0') +
   '.' +
   Math.floor((ms % 1000) / 100)
+const tracado = (q) => {
+  const xs = q.pontos.map((p) => -p[0]),
+    zs = q.pontos.map((p) => -p[2]),
+    k = 88 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)),
+    cx = (Math.max(...xs) + Math.min(...xs)) / 2,
+    cz = (Math.max(...zs) + Math.min(...zs)) / 2,
+    p = xs.map((x, i) => [(x - cx) * k, (zs[i] - cz) * k]),
+    n = p.length,
+    f = (v) => v.map((a) => a.toFixed(1)).join(' ')
+  let d = 'M' + f(p[0])
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, e] = [p[(i + n - 1) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]]
+    d += 'C' + f([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, ...c])
+  }
+  return d + 'Z'
+}
 export async function start() {
   const world = await rendererForGame()
-  const prediction = createPrediction()
+  const prediction = createPrediction(),
+    outros = seguir()
+  let mapa = 0
   $('quality').hidden = false
   $('quality').value = guardar() || 'auto'
   $('quality').onchange = () => {
@@ -35,10 +53,13 @@ export async function start() {
     keys = 0,
     meu = null, // o meu carro nesta prova
     quando = 0,
+    antes = false,
     tempo = 0,
     join,
     lag = 0,
     lastState = 0
+  let pisou = null // quando apertou o acelerador, pra largada com turbo
+  const chegadas = new Map() // quem já cruzou a linha segue andando um pouco
   let lastHUD = 0,
     retryStart = 0,
     retries = 0,
@@ -131,8 +152,19 @@ export async function start() {
       prior = state
       state = m
       received = performance.now()
-      if (m.t !== null && !m.end) prediction.packet(received, m.t, m.ps)
-      else prediction.reset()
+      if (percursos[m.mapa] && m.mapa !== mapa) {
+        mapa = m.mapa
+        world.mapa(mapa)
+        outros.limpar()
+      }
+      if (m.t !== null && !m.end) {
+        prediction.packet(received, m.t)
+        for (const p of m.ps) if (p.id !== id) outros.chegou(p, received)
+      } else {
+        prediction.reset()
+        outros.limpar()
+        chegadas.clear()
+      }
       if (m.t === null || m.end || (prior && m.t < prior.t - 2000)) meu = null
       if (
         m.t === null ||
@@ -161,7 +193,7 @@ export async function start() {
   }
   function list(ps, result) {
     const node = $('list')
-    const sig = JSON.stringify(ps.map((p) => [p.id, p.name, p.online, p.watch, p.car, p.paint, p.f, p.out]))
+    const sig = JSON.stringify(ps.map((p) => [p.id, p.name, p.online, p.watch, p.car, p.paint, p.f, p.out, p.id === state.host]))
     if (node.dataset.sig === sig) return
     node.dataset.sig = sig
     node.replaceChildren()
@@ -184,7 +216,9 @@ export async function start() {
           ? 'Reconectando'
           : p.watch
             ? 'Assistindo'
-            : cars[p.car].name
+            : p.id === state.host
+              ? 'Dá a largada'
+              : cars[p.car].name
       row.append(dot, title, right)
       node.append(row)
     }
@@ -203,19 +237,12 @@ export async function start() {
       }
       screen = next
       if (phase !== 'race') {
-        ui.innerHTML =
-          '<section class="card"><h2>' +
-          (end ? 'Bandeirada!' : 'Grid de largada') +
-          '</h2><div id="list"></div>' +
-          (end
-            ? '<p id="summary" class="muted"></p>'
-            : '<div id="laps"><b>Voltas</b></div><p class="muted">↑ acelera · ↓ freia · ← → dirigem<br>Estrelas e setas dão turbo. Freie antes das curvas e desvie das barreiras.</p>') +
-          '<p class="muted" id="fora"></p>' +
-          (admin || end
-            ? '<button class="primary" id="go">' + (end ? 'Correr de novo' : 'Dar a largada') + '</button>'
-            : '<p class="muted" id="waiting">Aguardando a largada…</p>') +
-          '</section>'
-        if (admin || end) $('go').onclick = () => send(end ? { reset: true } : { start: true })
+        ui.innerHTML = end
+          ? '<section class="card"><h2>Bandeirada!</h2><div id="list"></div><p id="summary" class="muted"></p><p class="muted" id="fora"></p><button class="primary" id="go">Correr de novo</button></section>'
+          : '<section class="card espera"><div id="aviso" class="' + (admin ? 'pode' : '') + '"><i></i><b></b><span></span></div><div id="mapas"></div><div id="laps"><b>Voltas</b></div><div id="list"></div>' +
+            (admin ? '<button class="primary" id="go">Dar a largada</button>' : '') +
+            '<p class="muted dica">Segure a curva até as faíscas ficarem laranja e solte: sai com turbo. Atrás de outro carro, o vácuo te puxa.</p></section>'
+        if ($('go')) $('go').onclick = () => send(end ? { reset: true } : { start: true })
         if (!end) {
           for (let i = 1; i <= 5; i++) {
             const b = document.createElement('button')
@@ -224,15 +251,24 @@ export async function start() {
             b.onclick = () => send({ laps: i })
             $('laps').append(b)
           }
+          percursos.forEach((q, i) => {
+            const b = document.createElement('button')
+            b.disabled = !admin
+            b.innerHTML = '<svg viewBox="-52 -52 104 104" aria-hidden="true"><path d="' + tracado(q) + '"/></svg><b></b><small></small>'
+            b.querySelector('b').textContent = q.nome
+            b.querySelector('small').textContent = q.info
+            b.onclick = () => send({ mapa: i })
+            $('mapas').append(b)
+          })
         }
       } else {
         ui.innerHTML =
-          '<div class="hud"><small id="lap"></small><strong id="pos"></strong><div id="stats"></div><progress id="track" max="1600"></progress><div id="place"></div></div><div class="hud right"><small id="time"></small><div id="first"></div>' +
+          '<div class="hud"><small id="lap"></small><strong id="pos"></strong><div id="stats"></div><div id="place"></div></div><div class="hud right"><small id="time"></small><canvas id="mini" width="220" height="220"></canvas><div id="first"></div>' +
           (admin ? '<button id="stop">Reiniciar</button>' : '') +
-          '</div><div class="center" id="count"></div>' +
+          '</div><div id="farol" hidden><div><i></i><i></i><i></i></div><b></b><span></span></div><div class="center" id="count"></div>' +
           (me.watch
             ? '<div class="keybar"><button id="switch">Trocar câmera →</button></div>'
-            : '<div class="keybar"><button data-k="1">◀</button><button data-k="2">▶</button><button data-k="8">↓ Frear</button><button data-k="4">↑ Acelerar</button></div>')
+            : '<div class="keybar guia"><div><button data-k="1" aria-label="Virar pra esquerda">◀</button><button data-k="2" aria-label="Virar pra direita">▶</button></div><div><button data-k="8">Frear</button><button data-k="4">Acelerar</button></div></div>')
         if (me.watch)
           $('switch').onclick = () => {
             watchId = drivers[(drivers.findIndex((q) => q.id === watchId) + 1) % drivers.length]?.id
@@ -259,11 +295,19 @@ export async function start() {
         avisei = true
         avisar({ tipo: 'recreio:resultado', lugar: me.f ? drivers.indexOf(me) + 1 : 0, texto: me.f ? 'Cheguei em ' + (drivers.indexOf(me) + 1) + 'º na Corrida, em ' + clock(me.f) : 'Não terminei a Corrida' })
       }
-      const fora = end ? 0 : state.fora || 0
-      $('fora').textContent = fora ? (fora === 1 ? '1 pessoa ainda está' : fora + ' pessoas ainda estão') + ' escolhendo o carro.' : ''
-      if (!end)
+      if (!end) {
         for (const b of $('laps').querySelectorAll('button'))
           b.setAttribute('aria-pressed', String(+b.textContent === laps))
+        Array.from($('mapas').children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === state.mapa)))
+        const fora = state.fora || 0,
+          prontos = ps.filter((p) => p.online && !p.watch).length,
+          quem = ps.find((p) => p.id === host)?.name || 'alguém',
+          falta = fora ? (fora === 1 ? '1 pessoa ainda está' : fora + ' pessoas ainda estão') + ' escolhendo o carro.' : ''
+        $('aviso').querySelector('b').textContent = admin ? 'A largada é com você' : 'Esperando ' + quem + ' dar a largada'
+        $('aviso').querySelector('span').textContent = admin
+          ? falta || (prontos > 1 ? 'Todo mundo no grid: ' + prontos + ' pilotos.' : COM_GENTE ? 'Por enquanto só você no grid.' : 'Treino solo.')
+          : 'A prova ainda não começou. ' + (falta || prontos + ' pilotos no grid.')
+      }
       else
         $('summary').textContent =
           laps +
@@ -276,44 +320,75 @@ export async function start() {
           ' concluíram'
       return
     }
-    const p = me.watch ? drivers.find((q) => q.id === watchId) || drivers[0] : meu ? { ...me, d: meu.d, x: meu.x, v: meu.v, b: meu.b, hit: meu.hit, n: meu.n, f: me.f || meu.f } : me
+    const p = me.watch ? drivers.find((q) => q.id === watchId) || drivers[0] : meu ? { ...me, d: meu.d, x: meu.x, v: meu.v, b: meu.b, hit: meu.hit, n: meu.n, vacuo: meu.vacuo, f: me.f || meu.f } : me
     if (!p) return
     if (me.watch) watchId = p.id
-    const d = p.f ? L : Math.max(0, p.d) % L
-    $('lap').textContent = 'Volta ' + Math.min(laps, Math.max(1, 1 + Math.floor(p.d / L))) + ' / ' + laps
+    $('lap').textContent = 'Volta ' + Math.min(laps, Math.max(1, 1 + Math.floor(p.d / L))) + ' de ' + laps
     $('pos').textContent = drivers.findIndex((q) => q.id === p.id) + 1 + 'º de ' + drivers.length
-    $('track').value = p.f ? L : d
-    $('place').textContent = me.watch
-      ? 'Assistindo · ' + p.name
-      : d < 105
-        ? 'Portão da escola'
-        : d < 350
-          ? 'Biblioteca e quadra'
-          : d < 450
-            ? 'Ponte do lago'
-            : d < 765
-              ? 'Laboratório'
-              : d < 1250
-                ? 'Rua dos jogos'
-                : d < 1430
-                  ? 'Túnel'
-                  : 'Pátio da escola'
+    $('place').textContent = me.watch ? 'Assistindo ' + p.name + '. Você corre na próxima' : ''
     $('stats').textContent = p.hit
-      ? 'Impacto!'
-      : Math.abs(p.x) > 5.72
-        ? 'Fora da pista'
-        : p.n + ' ★　' + (p.b ? 'TURBO' : Math.round(p.v * 3.6) + ' km/h')
-    $('time').textContent = clock(Math.max(0, laps * 75000 - Math.max(0, t)))
-    $('first').textContent = '1º  ' + drivers[0].name
-    if (me.watch) $('place').textContent += '. Você corre na próxima'
-    $('count').textContent =
-      t < 0 ? Math.min(3, Math.ceil(-t / 1000)) : t < 750 ? 'VAI!' : p.f ? 'Chegou!' : ''
+      ? 'Bateu!'
+      : p.n + ' ★　' + (p.b ? 'Turbo!' : p.vacuo ? 'No vácuo' : Math.round(p.v * 3.6) + ' km/h')
+    const resta = limite(laps) - t
+    $('time').textContent = resta < 20000 && !p.f ? 'Acaba em ' + Math.max(0, Math.ceil(resta / 1000)) + ' s' : clock(Math.max(0, p.f || t))
+    $('first').textContent = '1º ' + drivers[0].name
+    const farol = $('farol')
+    farol.hidden = t >= 0
+    if (t < 0) {
+      const n = Math.min(3, Math.ceil(-t / 1000))
+      Array.from(farol.querySelectorAll('i')).forEach((x, i) => (x.className = -t <= (3 - i) * 1000 ? 'on' : ''))
+      farol.querySelector('b').textContent = -t > 3000 ? 'Preparar' : n
+      farol.querySelector('span').textContent = me.watch ? '' : 'Acelere quando aparecer o 1 e saia com turbo'
+    }
+    $('count').textContent = t >= 0 && t < 900 ? 'VAI!' : p.f ? 'Chegou!' : ''
+  }
+  // desenho do percurso visto de cima, com um ponto por carro
+  let fundoMini = null,
+    ultimoMini = 0
+  function miniMapa(ps, now) {
+    const c = $('mini')
+    if (!c || now - ultimoMini < 66) return
+    ultimoMini = now
+    const g = c.getContext('2d')
+    if (fundoMini?.mapa !== mapa) {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9
+      for (const p of M.nodes) (x0 = Math.min(x0, -p.x)), (x1 = Math.max(x1, -p.x)), (z0 = Math.min(z0, -p.z)), (z1 = Math.max(z1, -p.z))
+      const k = 184 / Math.max(x1 - x0, z1 - z0)
+      fundoMini = { mapa, em: (p) => [110 + (-p.x - (x0 + x1) / 2) * k, 110 + (-p.z - (z0 + z1) / 2) * k] }
+      const o = (fundoMini.tela = document.createElement('canvas'))
+      o.width = o.height = 220
+      const f = o.getContext('2d')
+      f.lineJoin = 'round'
+      for (const [cor, w] of [['#0b1c30', 17], ['#ffffff', 9]]) {
+        f.strokeStyle = cor
+        f.lineWidth = w
+        f.beginPath()
+        for (let s = 0; s < L; s += 8) f.lineTo(...fundoMini.em(M.nodes[s]))
+        f.closePath()
+        f.stroke()
+      }
+      f.fillStyle = '#ef4b3a'
+      const [x, y] = fundoMini.em(M.nodes[0])
+      f.fillRect(x - 9, y - 3, 18, 6)
+    }
+    g.clearRect(0, 0, 220, 220)
+    g.drawImage(fundoMini.tela, 0, 0)
+    for (const p of [...ps].sort((a, b) => (a.id === id) - (b.id === id))) {
+      const [x, y] = fundoMini.em(M.nodes[((Math.floor(p.d) % L) + L) % L])
+      g.beginPath()
+      g.arc(x, y, p.id === id ? 13 : 9, 0, 7)
+      g.fillStyle = paints[p.paint][1]
+      g.fill()
+      g.lineWidth = p.id === id ? 5 : 3
+      g.strokeStyle = '#0b1c30'
+      g.stroke()
+    }
   }
   // O meu carro é simulado aqui, a cada quadro, sem esperar a rede. Os outros só recebem onde ele está.
-  function dirigir(p, now) {
+  function dirigir(p, now, rivais) {
     if (!meu) {
       if (p.f || p.out) return p
-      meu = { ...p, crashes: 0 }
+      meu = { ...p, vh: 0 }
       quando = now
       tempo = state.t
     }
@@ -321,19 +396,26 @@ export async function start() {
     quando = now
     tempo = prediction.clock(now) ?? tempo + dt
     meu.k = keys
+    if (tempo <= 0) antes = true
+    else if (antes) {
+      antes = false
+      if (keys & 4 && pisou > -1050) meu.b = 1.2 // largou no tempo certo
+    }
+    meu.vacuo = meu.v > 24 && rivais.some((q) => q.d - meu.d > 3.5 && q.d - meu.d < 17 && Math.abs(q.x - meu.x) < 1.7 && !q.f)
     if (tempo > 0)
       for (let falta = Math.min(dt, tempo); falta > 0 && !meu.f; falta -= 25) {
-        drive(meu, Math.min(falta, 25) / 1000, state.laps)
+        drive(meu, Math.min(falta, 25) / 1000, state.laps, tempo - falta)
         if (meu.d >= L * state.laps) meu.f = Math.max(1, Math.round(tempo - falta))
       }
-    return { ...p, d: meu.d, x: meu.x, v: meu.v, dx: meu.dx, b: meu.b, hit: meu.hit, n: meu.n, f: p.f || meu.f }
+    return { ...p, d: meu.d, x: meu.x, v: meu.v, dx: meu.dx, b: meu.b, hit: meu.hit, h: meu.h, c: meu.c, vacuo: meu.vacuo, n: meu.n, f: p.f || meu.f }
   }
   setInterval(() => {
     if (!joined || phase !== 'race' || !meu || !(tempo > 0)) return
     const a = (v) => +v.toFixed(2)
-    send({ eu: { d: a(meu.d), x: a(meu.x), v: a(meu.v), dx: a(meu.dx), b: a(meu.b), hit: a(meu.hit), n: meu.n, f: meu.f } })
+    send({ eu: { d: a(meu.d), x: a(meu.x), v: a(meu.v), dx: a(meu.dx), b: a(meu.b), hit: a(meu.hit), h: a(meu.h), c: a(meu.c), n: meu.n, f: meu.f, s: Math.round(quando) } })
   }, 50)
   function key(bit, down) {
+    if (bit === 4 && down && !(keys & 4)) pisou = tempo
     keys = down ? keys | bit : keys & ~bit
     document.querySelector('[data-k="' + bit + '"]')?.classList.toggle('held', down)
   }
@@ -358,7 +440,7 @@ export async function start() {
   setInterval(() => {
     if (joined) {
       send({ ping: performance.now() })
-      net.textContent = lag > 260 ? 'Conexão lenta · ' + lag + ' ms' : ''
+      net.textContent = lag > 260 ? 'Conexão lenta · ' + Math.round(lag) + ' ms' : ''
     }
   }, 2500)
   let lastLobbyFrame = 0
@@ -373,22 +455,31 @@ export async function start() {
       focus = 0
     if (state) {
       focus = state.ps.find((p) => p.id === id)?.watch ? watchId : id
-      const sampleOpponent = prediction.opponents(now)
+      const corre = phase === 'race'
+      // primeiro os outros, pra saber se tem alguém na frente fazendo vácuo
+      const vistos = new Map()
+      if (corre) for (const p of state.ps) if (p.id !== id && !p.watch) vistos.set(p.id, outros.ver(p, now))
       ps = state.ps
         .filter((p) => !p.watch)
         .sort(ranking)
         .map((p) => {
-          if (phase === 'race' && p.id === id) return dirigir(p, now)
-          if (phase !== 'race' || state.t < 0 || !p.online || !joined) return p
-          return sampleOpponent ? sampleOpponent(p) : p
+          const q = !corre ? p : p.id === id ? dirigir(p, now, [...vistos.values()]) : vistos.get(p.id)
+          if (!corre || !q.f) return q
+          // cruzou a linha: vai parando mais à frente em vez de estancar em cima dela
+          if (!chegadas.has(p.id)) chegadas.set(p.id, now)
+          const desde = now - chegadas.get(p.id)
+          return { ...q, h: 0, b: 0, c: 0, hit: 0, desde, d: L * state.laps + (16 + ((p.id * 7) % 4) * 6) * (1 - Math.exp(-desde / 900)) }
         })
+      if (corre) miniMapa(ps, now)
     }
+    const eu = ps.find((p) => p.id === focus)
     world.render(now, {
       ps,
       focus,
       phase,
       network: joined ? prediction.metrics() : null,
-      t: state?.t ?? null,
+      t: phase === 'race' ? (prediction.clock(now) ?? state.t) : null,
+      desde: eu?.desde,
       laps: state?.laps || 2,
     })
     requestAnimationFrame(draw)

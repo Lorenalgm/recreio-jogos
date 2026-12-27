@@ -1,7 +1,7 @@
 const ms = (value) => (value == null ? '—' : Math.round(value) + ' ms')
 import * as T from 'three'
-import { frame, point, L, paints } from './course.js'
-import { align, buildIsland } from './island.js'
+import { frame, point, L, M, paints, usarPercurso, CARGA } from './course.js'
+import { align, construir } from './mundo.js'
 const box = new T.BoxGeometry(),
   rod = new T.CylinderGeometry(1, 1, 1, 12),
   ball = new T.SphereGeometry(1, 12, 8),
@@ -116,12 +116,18 @@ function kart(scene, id, style, paint) {
   if (rs) part(box, dark, 0, 1.8, -0.23, 0.55, 0.22, 0.58)
   const flame = new T.Group()
   g.add(flame)
-  for (let x of [-0.76, 0.76]) mesh(flame, cone, 0x2ceeff, x, 0.36, -2.7, 0.2, 1.5, 0.2).rotation.x = -pi / 2
+  for (let x of [-0.76, 0.76]) {
+    mesh(flame, cone, 0xff8a1f, x, 0.36, -2.75, 0.26, 1.6, 0.26).rotation.x = -pi / 2
+    mesh(flame, cone, 0xfff1a8, x, 0.36, -2.5, 0.16, 1, 0.16).rotation.x = -pi / 2
+  }
   const tag = document.createElement('span')
   tag.className = 'label'
   document.getElementById('tags').append(tag)
+  const chama = bake(flame)
+  chama.material.emissive.setHex(0xff7a1f)
+  chama.material.emissiveIntensity = 0.6
   const body = bake(g),
-    surfaces = [body, ...wheels.map((w) => bake(w)), bake(flame)]
+    surfaces = [body, ...wheels.map((w) => bake(w)), chama]
   // A single low-poly silhouette for opponents in the distance.
   const simple = new T.Group()
   mesh(simple, box, c, 0, 0.69, 0, 2.24, 0.86, 3.7)
@@ -154,6 +160,7 @@ function kart(scene, id, style, paint) {
     surfaces,
     body,
     lite,
+    shadow,
     remove() {
       tag.remove()
       scene.remove(g)
@@ -168,33 +175,38 @@ function kart(scene, id, style, paint) {
 }
 export async function rendererForGame() {
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(58, 1, 0.17, 850)
-  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+    cam = new T.PerspectiveCamera(58, 1, 0.4, 1700)
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   document.body.append(renderer.domElement)
-  const sun = new T.DirectionalLight(0xffdfb0, 2.35)
-  scene.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xffcfbc, 1.68))
+  const sun = new T.DirectionalLight(),
+    ambiente = new T.HemisphereLight()
+  scene.add(sun, sun.target, ambiente)
   renderer.shadowMap.type = T.PCFSoftShadowMap
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
-  sun.shadow.bias = -0.00037
-  sun.shadow.normalBias = 0.045
-  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 0.1, far: 180 })
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.05
+  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 0.1, far: 220 })
   sun.shadow.camera.updateProjectionMatrix()
-  scene.fog = new T.FogExp2(0xffe1be, 0.0093)
-  scene.background = new T.Color(0xffe4be)
+  scene.fog = new T.Fog(0xffffff, 100, 400)
+  const ceu = { alto: { value: new T.Color() }, baixo: { value: new T.Color() }, halo: { value: new T.Color() }, sol: { value: new T.Vector3() } }
   const sky = new T.Mesh(
-    new T.SphereGeometry(750, 32, 24),
+    new T.SphereGeometry(1500, 32, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      vertexShader:
-        'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `
- varying vec3 dir;void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,normalize(vec3(-.65,.36,.67))));
- vec3 c=mix(vec3(1.,.87,.73),vec3(.38,.73,.95),smoothstep(-.06,.46,n.y));
- c+=vec3(.38,.22,.04)*pow(l,15.)+vec3(.55,.6,.55)*smoothstep(.998,.999,l);gl_FragColor=vec4(c,1.);}`,
+      uniforms: ceu,
+      vertexShader: 'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform vec3 alto,baixo,halo,sol;varying vec3 dir;
+void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
+ vec3 c=mix(baixo,alto,smoothstep(-.02,.5,n.y));
+ c=mix(c,halo,pow(l,7.)*.42);c+=halo*(pow(l,60.)*.35+smoothstep(.9975,.9985,l));
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+}`,
     }),
   )
+  sky.renderOrder = -1
   scene.add(sky)
   let low = false,
     mode = 'auto',
@@ -209,14 +221,7 @@ export async function rendererForGame() {
   meter.id = 'meter'
   document.body.append(meter)
   addEventListener('keydown', (e) => {
-    if (
-      e.code === 'KeyF' &&
-      !e.repeat &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)
-    ) {
+    if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
       stats = !stats
       meter.textContent = stats ? 'Medindo…' : ''
     }
@@ -225,16 +230,12 @@ export async function rendererForGame() {
     cam.aspect = innerWidth / innerHeight
     cam.updateProjectionMatrix()
     const maxPixels = low ? 720000 : mode === 'high' ? 2800000 : 1650000
-    const ratio =
-      Math.min(
-        low ? 0.8 : mode === 'high' ? 1.6 : 1.2,
-        devicePixelRatio,
-        Math.sqrt(maxPixels / (innerWidth * innerHeight)),
-      ) * scale
+    const ratio = Math.min(low ? 0.9 : mode === 'high' ? 1.75 : 1.4, devicePixelRatio, Math.sqrt(maxPixels / (innerWidth * innerHeight))) * scale
     renderer.setPixelRatio(ratio)
     renderer.setSize(innerWidth, innerHeight)
     renderer.shadowMap.enabled = !low
     renderer.shadowMap.needsUpdate = true
+    nevoa()
   }
   function quality(value) {
     mode = value
@@ -243,55 +244,81 @@ export async function rendererForGame() {
     slow = frames = fpsTime = 0
     resize()
   }
-  addEventListener('resize', resize)
-  resize()
-  const island = buildIsland(scene)
-  const clouds = new T.InstancedMesh(
-      new T.IcosahedronGeometry(1, 0),
-      new T.MeshBasicMaterial({ color: 0xfff8ed, fog: false }),
-      72,
-    ),
+  // ---------- mapa ----------
+  const mundos = []
+  let mundo = null
+  const nuvens = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ fog: false }), 90),
     tmp = new T.Object3D()
-  for (let i = 0; i < 72; i++) {
-    const a = Math.floor(i / 3) * 2.4,
-      r = 250 + 82 * Math.sin(a * 4)
-    tmp.position.set(Math.cos(a) * r + (i % 3) * 12, 39 + Math.sin(a * 5) * 15 + (i % 3) * 2, Math.sin(a) * r)
-    tmp.scale.set(17, 5 + (i % 3) * 2, 10)
+  for (let i = 0; i < 90; i++) {
+    const g = Math.floor(i / 5),
+      k = i % 5,
+      a = g * 2.4,
+      q = 620 + 200 * Math.sin(g * 4.1)
+    tmp.position.set(Math.cos(a) * q + (k - 2) * 21 * Math.sin(a), 150 + Math.sin(g * 5) * 55 + (k === 2 ? 9 : k % 2 ? 4 : 0), Math.sin(a) * q - (k - 2) * 21 * Math.cos(a))
+    tmp.scale.set(26, (k === 2 ? 17 : k % 2 ? 13 : 8), 22)
     tmp.updateMatrix()
-    clouds.setMatrixAt(i, tmp.matrix)
+    nuvens.setMatrixAt(i, tmp.matrix)
   }
-  scene.add(clouds)
-  const models = new Map(),
-    podium = new T.Group()
+  scene.add(nuvens)
+  function nevoa() {
+    if (!mundo) return
+    const { tema } = mundo
+    scene.fog.color.setHex(tema.nevoa)
+    scene.fog.near = low ? tema.perto * 0.55 : tema.perto
+    scene.fog.far = low ? tema.longe * 0.5 : tema.longe
+    Object.assign(mundo.cena.fog, { near: scene.fog.near, far: scene.fog.far })
+    mundo.aguaPerto?.(scene.fog.near, scene.fog.far)
+  }
+  const podium = new T.Group()
   scene.add(podium)
-  align(podium, 0)
+  function mapa(i) {
+    usarPercurso(i)
+    if (mundo) scene.remove(mundo.cena)
+    mundo = mundos[i] ||= construir(i)
+    scene.add(mundo.cena)
+    const { ceu: c, luz: l, nuvem } = mundo.tema
+    ceu.alto.value.setHex(c.alto)
+    ceu.baixo.value.setHex(c.baixo)
+    ceu.halo.value.setHex(c.halo)
+    ceu.sol.value.set(...c.sol).normalize()
+    sun.color.setHex(l.sol)
+    sun.intensity = l.forca
+    ambiente.color.setHex(l.ceu)
+    ambiente.groundColor.setHex(l.chao)
+    ambiente.intensity = l.ambiente
+    nuvens.material.color.setHex(nuvem)
+    align(podium, 0)
+    lastShadow = -Infinity
+    previous = ''
+    nevoa()
+  }
+  const models = new Map()
   for (let i = 0; i < 3; i++) {
-    const o = mesh(
-      podium,
-      box,
-      [0xffc33e, 0xc4d3e4, 0xd98a57][i],
-      [0, 3.8, -3.8][i],
-      [1, 0.66, 0.38][i],
-      0,
-      3.63,
-      [2, 1.32, 0.76][i],
-      5,
-    )
+    const o = mesh(podium, box, [0xffc33e, 0xc4d3e4, 0xd98a57][i], [0, 3.8, -3.8][i], [1, 0.66, 0.38][i], 0, 3.63, [2, 1.32, 0.76][i], 5)
     o.receiveShadow = true
   }
   const confetti = new T.InstancedMesh(box, new T.MeshBasicMaterial(), 155)
   podium.add(confetti)
-  for (let i = 0; i < 155; i++)
-    confetti.setColorAt(i, new T.Color([0xf7673e, 0x1ac098, 0xffcb43, 0x5784ee][i % 4]))
-  const streaks = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 0),
-    new T.MeshBasicMaterial({ color: 0xffcf58 }),
-    16,
-  )
-  scene.add(streaks)
+  for (let i = 0; i < 155; i++) confetti.setColorAt(i, new T.Color([0xf7673e, 0x1ac098, 0xffcb43, 0x5784ee][i % 4]))
+  // faíscas da curva, rastro do turbo e poeira fora da pista
+  const FAISCAS = 36,
+    faiscas = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial(), FAISCAS),
+    corF = new T.Color()
+  for (let i = 0; i < FAISCAS; i++) faiscas.setColorAt(i, corF.setHex(0xffffff))
+  faiscas.frustumCulled = false
+  scene.add(faiscas)
+  // riscos de vento, presos na câmera
+  const vento = new T.InstancedMesh(box, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, fog: false, depthWrite: false }), 26)
+  vento.frustumCulled = false
+  scene.add(vento)
   let last = performance.now(),
-    previous = ''
+    previous = '',
+    balanco = 0,
+    antesNoAr = false
   const cameraTarget = new T.Vector3()
+  addEventListener('resize', resize)
+  mapa(0)
+  resize()
   function render(now, view) {
     const dt = Math.min(0.1, (now - last) * 0.001)
     last = now
@@ -305,11 +332,11 @@ export async function rendererForGame() {
     if (!me) return
     const d = preview ? 8 : end ? 0 : me.d
     const speed = me.v || 0
-    island.update(now, d, speed, t, Math.min(laps - 1, Math.max(0, Math.floor(d / L))), low)
+    const alcance = scene.fog.far
+    mundo.update(now, { d: d < 0 ? 0 : d % L, v: speed, t, L }, cam.position, alcance)
     sky.position.copy(cam.position)
-    clouds.position.copy(cam.position)
-    clouds.position.y = 0
-    clouds.rotation.y = now * 0.000005
+    nuvens.position.set(cam.position.x, 0, cam.position.z)
+    nuvens.rotation.y = now * 0.000004
     podium.visible = end
     for (const [id, a] of models)
       if (!ps.some((p) => p.id === id)) {
@@ -326,15 +353,16 @@ export async function rendererForGame() {
       }
       const own = p.id === focus
       const delta = ((p.d - me.d + L * 10 + L / 2) % L) - L / 2
-      a.g.visible = end || preview || room || (delta > -13 && delta < (low ? 85 : 152))
+      a.g.visible = end || preview || room || (delta > -13 && delta < (low ? 130 : 230))
       if (!a.g.visible) {
         a.tag.hidden = true
         continue
       }
-      const simplified = !own && !end && !room && (low || delta > 35)
+      const simplified = !own && !end && !room && delta > (low ? 16 : 40)
       a.body.visible = !simplified
       a.lite.visible = simplified
       for (const w of a.wheels) w.visible = !simplified
+      const h = p.h || 0
       if (end) {
         const x = i < 3 ? [0, -3.8, 3.8][i] : (i - 7) * 3.05
         align(a.g, i < 3 ? 0 : 7, x, i < 3 ? [2.04, 1.36, 0.8][i] : 0)
@@ -343,11 +371,21 @@ export async function rendererForGame() {
         align(a.g, 8, 0, 0.03)
         a.g.rotateY(0.35 * Math.sin(now * 0.00056) - 0.18)
       } else {
-        align(a.g, p.d, p.x, 0.035)
-        a.g.rotateY(-p.dx * 0.019)
-        a.g.rotateZ(p.dx * 0.005)
+        align(a.g, p.d, p.x, 0.035 + h)
+        // na curva carregada o carro atravessa um pouco
+        a.vira = (a.vira || 0) + ((p.c > 0.15 ? Math.sign(-p.dx || 0) * Math.min(0.2, p.c * 0.16) : 0) - (a.vira || 0)) * Math.min(1, dt * 7)
+        a.g.rotateY(-p.dx * 0.019 + a.vira)
+        a.g.rotateZ(p.dx * 0.006)
+        const sobe = h - (a.h ?? h)
+        a.h = h
+        a.bico = (a.bico || 0) + ((h > 0.02 && dt ? Math.max(-0.3, Math.min(0.3, (sobe / dt) * -0.028)) : 0) - (a.bico || 0)) * Math.min(1, dt * 12)
+        a.g.rotateX(a.bico)
+        if (p.hit) a.g.rotateY(Math.sin(now * 0.03) * 0.16 * p.hit)
       }
+      a.shadow.position.y = 0.109 - (end || preview ? 0 : h)
+      a.shadow.scale.set(1.56 * (1 + h * 0.08), 2.29 * (1 + h * 0.08), 1)
       a.flame.visible = !!p.b && !end
+      if (p.b) a.flame.scale.z = 0.8 + 0.35 * Math.sin(now * 0.05 + p.id)
       if (!simplified) for (const wheel of a.wheels) wheel.rotation.x += dt * p.v * 2
       const fade = !own && !room && !end && delta < 3 && delta > -10 && Math.abs(p.x - me.x) < 2.45
       for (const o of a.surfaces) {
@@ -358,7 +396,7 @@ export async function rendererForGame() {
           o.material.needsUpdate = true
         }
       }
-      a.near = delta > 0 && delta < 54 && !own && !fade
+      a.near = delta > 0 && delta < 70 && !own && !fade
     }
     let eye, target
     const tall = cam.aspect < 0.92
@@ -366,8 +404,11 @@ export async function rendererForGame() {
       eye = point(2.55, 5.1, 2.64)
       target = point(8, tall ? 0 : -3.7, tall ? -1.9 : 1.04)
     } else if (room) {
-      eye = point(-22, 7.8, 7.4)
-      target = point(-4, -5.7, 1.38)
+      // de frente pro grid, passeando devagar
+      const g = now * 0.00022,
+        fundo = Math.min(17, 4 + Math.ceil(ps.length / 4) * 5.8)
+      eye = point(tall ? 15 : 12, (tall ? 0 : 3) + Math.sin(g) * 4, tall ? 6.5 : 4.4)
+      target = point(-fundo / 2, tall ? 0 : 5, tall ? -4.5 : 1)
     } else if (end) {
       eye = point(-15, 1, 5.1)
       target = point(0, tall ? 0 : -4.2, tall ? 0 : 2.48)
@@ -379,33 +420,45 @@ export async function rendererForGame() {
         confetti.setMatrixAt(i, tmp.matrix)
       }
       confetti.instanceMatrix.needsUpdate = true
-    } else if (t < -1200) {
-      const u = (t + 3500) / 2300
-      eye = point(d - 15 + 5 * u, me.x + 7 * (1 - u), 8 - 3 * u)
-      target = point(d + 7, me.x, 1.1)
+    } else if (t < -1500) {
+      const u = Math.max(0, Math.min(1, (t + 4200) / 2700)),
+        e = u * u * (3 - 2 * u)
+      eye = point(d + 15 - 24.7 * e, me.x + 9 * Math.sin(e * pi) + 3 * (1 - e), 6.2 - 1.4 * e)
+      target = point(d + 7 * e, me.x, 1.1)
+    } else if (me.f) {
+      // chegou: a câmera dá a volta no carro
+      const g = Math.min(1.9, (view.desde || 0) / 1500)
+      eye = point(d - 9.7 * Math.cos(g), me.x + 8.5 * Math.sin(g), 3.6)
+      target = point(d + 1, me.x, 1)
     } else {
-      eye = point(d - 9.7, me.x * 0.86, 4.65)
-      target = point(d + 10 + speed * 0.06, me.x * 0.68, 0.55)
+      const h = me.h || 0
+      eye = point(d - 9.4 - (me.b ? 1.2 : 0), me.x * 0.86, 4.6 + h * 0.62)
+      target = point(d + 10 + speed * 0.07, me.x * 0.66, 0.75 + h * 0.45)
     }
-    const snap = change || eye.distanceTo(cam.position) > 18
+    const snap = change || eye.distanceTo(cam.position) > 26
     cam.position.lerp(eye, snap ? 1 : 1 - Math.exp(-dt * 19))
     cameraTarget.lerp(target, snap ? 1 : 1 - Math.exp(-dt * 15))
+    const noAr = (me.h || 0) > 1.2
+    if (me.hit > 0.5 || (antesNoAr && !noAr && phase === 'race')) balanco = Math.max(balanco, me.hit > 0.5 ? 0.34 : 0.16)
+    antesNoAr = noAr
+    balanco *= Math.exp(-dt * 7)
+    if (balanco > 0.01) cam.position.y += Math.sin(now * 0.055) * balanco
     cam.up.set(0, 1, 0)
     cam.lookAt(cameraTarget)
-    if (!room && !preview && !end) cam.rotateZ(-me.dx * 0.002)
-    cam.fov += ((preview ? 54 : me.b ? 65 : 58) - cam.fov) * Math.min(1, dt * 6)
+    if (!room && !preview && !end) cam.rotateZ(-me.dx * 0.0035)
+    cam.fov += ((preview ? 54 : (me.b && !me.f ? 70 : 60) + (tall ? 8 : 0)) - cam.fov) * Math.min(1, dt * 6)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     if (!low && (change || Math.abs(d - lastShadow) > 5)) {
-      const center = point(d + 14)
+      const center = point(d + 16)
       sun.target.position.copy(center)
-      sun.position.copy(center).add(new T.Vector3(-58, 58, 32))
+      sun.position.copy(center).add(new T.Vector3(...mundo.tema.luz.dir))
       lastShadow = d
       renderer.shadowMap.needsUpdate = true
     }
     for (const p of ps) {
       const a = models.get(p.id)
-      if (!a.g.visible || preview || room || (!end && !a.near) || (end && ps.indexOf(p) > 2)) {
+      if (!a.g.visible || preview || (!end && !room && !a.near) || (end && ps.indexOf(p) > 2)) {
         a.tag.hidden = true
         continue
       }
@@ -419,27 +472,40 @@ export async function rendererForGame() {
       if (a.tag.textContent !== p.name) a.tag.textContent = p.name
       a.tag.hidden = false
       a.tag.style.transform =
-        'translate3d(' +
-        Math.round((q.x + 1) * innerWidth * 0.5) +
-        'px,' +
-        Math.round((1 - q.y) * innerHeight * 0.5) +
-        'px,0) translate(-50%,-100%)'
+        'translate3d(' + Math.round((q.x + 1) * innerWidth * 0.5) + 'px,' + Math.round((1 - q.y) * innerHeight * 0.5) + 'px,0) translate(-50%,-100%)'
     }
-    streaks.visible = !!me.b && !end
-    if (streaks.visible)
-      for (let i = 0; i < 16; i++) {
-        tmp.position.copy(
-          point(
-            d - 1.8 - ((now * 0.012 + i * 0.45) % 5),
-            me.x + (i % 2 ? 1 : -1) * (0.77 + 0.2 * Math.sin(i)),
-            0.42 + 0.12 * Math.sin(i),
-          ),
-        )
-        tmp.scale.set(0.065, 0.055, 0.09)
+    const corre = phase === 'race' && !me.f,
+      carga = corre && me.c > 0.2 && !(me.h > 0.05),
+      poeira = corre && Math.abs(me.x) > M.meia[Math.floor(d < 0 ? 0 : d % L)] && speed > 6
+    faiscas.visible = corre && (!!me.b || carga || poeira)
+    if (faiscas.visible) {
+      const c = me.b ? 0xffb52e : carga ? (me.c > CARGA[1] ? 0xff5ad1 : me.c > CARGA[0] ? 0xffa21f : 0x6fd8ff) : 0xe9d3a0
+      for (let i = 0; i < FAISCAS; i++) {
+        const u = (now * 0.0034 + i * 0.381) % 1,
+          l = i % 2 ? 1 : -1
+        tmp.position.copy(point(d - 1.3 - u * (carga ? 2.6 : 4.5), me.x + l * (1 + u * (carga ? 1.3 : 0.5) * ((i % 5) / 3)), (me.h || 0) + 0.18 + u * (1 - u) * (1.2 + (i % 4) * 0.7)))
+        tmp.scale.setScalar((poeira && !me.b && !carga ? 0.3 : 0.13) * (1.15 - u))
+        tmp.rotation.set(i, now * 0.01, 0)
         tmp.updateMatrix()
-        streaks.setMatrixAt(i, tmp.matrix)
-        streaks.instanceMatrix.needsUpdate = true
+        faiscas.setMatrixAt(i, tmp.matrix)
+        faiscas.setColorAt(i, corF.setHex(i % 4 ? c : 0xffffff))
       }
+      faiscas.instanceMatrix.needsUpdate = faiscas.instanceColor.needsUpdate = true
+    }
+    vento.visible = corre && (!!me.b || !!me.vacuo)
+    if (vento.visible) {
+      vento.material.opacity = me.b ? 0.5 : 0.28
+      for (let i = 0; i < 26; i++) {
+        const u = (now * 0.0021 + i * 0.617) % 1,
+          a = i * 2.4
+        tmp.position.set(Math.cos(a) * (3.6 + (i % 4)) * cam.aspect * 0.75, Math.sin(a) * (3 + (i % 3) * 0.8), -26 + u * 24).applyMatrix4(cam.matrixWorld)
+        tmp.quaternion.copy(cam.quaternion)
+        tmp.scale.set(0.028, 0.028, 2.6)
+        tmp.updateMatrix()
+        vento.setMatrixAt(i, tmp.matrix)
+      }
+      vento.instanceMatrix.needsUpdate = true
+    }
     renderer.render(scene, cam)
     if (!fpsTime || change) {
       fpsTime = now
@@ -448,7 +514,7 @@ export async function rendererForGame() {
     if (++frames && now - fpsTime >= 1600) {
       const fps = Math.round((frames * 1000) / (now - fpsTime))
       if (!document.hidden && mode === 'auto') {
-        slow = fps < (preview || room ? 21 : low ? 26 : 35) ? slow + 1 : 0
+        slow = fps < (preview || room ? 21 : low ? 26 : 38) ? slow + 1 : 0
         if (slow >= 2 && (!low || scale > 0.72)) {
           if (low) scale = 0.72
           low = true
@@ -460,21 +526,10 @@ export async function rendererForGame() {
       fpsTime = now
       if (stats)
         meter.textContent =
-          fps +
-          ' FPS · ' +
-          (low ? 'Desempenho' : 'Qualidade') +
-          ' · ' +
-          renderer.info.render.calls +
-          ' desenhos' +
-          (view.network
-            ? '\nPing ' +
-              ms(view.network.ping) +
-              ' · Variação ' +
-              ms(view.network.jitter) +
-              ' · Intervalo ' +
-              ms(view.network.gap)
-            : '')
+          fps + ' FPS · ' + (low ? 'Desempenho' : 'Qualidade') + ' · ' + renderer.info.render.calls + ' desenhos' +
+          (view.network ? '\nPing ' + ms(view.network.ping) + ' · Intervalo ' + ms(view.network.gap) : '')
     }
   }
-  return { render, quality }
+  const info = () => ({ desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles })
+  return { render, quality, mapa, info }
 }
