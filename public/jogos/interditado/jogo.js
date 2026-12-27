@@ -28,8 +28,9 @@ const estoura = (x, y, n, cores, v = 3) => { if (calmo) n = Math.min(n, 4); for 
 const dizer = (x, y, t, c = '#fff') => ditos.push({ x, y, t, c, i: 0 })
 
 /* ---------- historinha e dicas da primeira vez ---------- */
-const historia = criarHistoria({ nota, aoFechar: () => tela.focus() })
+const historia = criarHistoria({ nota, aoFechar: () => { tela.focus(); $('b-hist').classList.remove('chama') } })
 $('b-hist').onclick = () => { acorda(); teclas.clear(); historia.abrir() }
+if (historia.nova) $('b-hist').classList.add('chama') // primeira visita: o botão pisca, mas a história não cobre os botões da sala
 const DICAS = {
   cozinha: 'A barra verde é da equipe, e as multas são da vigilância. Quem encher primeiro ganha.',
   vigilancia: 'Arrume um pouco também. Quem nunca arruma nada fica suspeito, mas cada conserto ajuda a cozinha.',
@@ -62,7 +63,7 @@ sala.aoRetrato = (n) => {
 }
 function mudou(f) {
   const antes = fase; fase = f; document.body.className = f; largar(); voto = undefined; dedo = null; semDica()
-  if (f !== 'espera') historia.fechar(false); else if (historia.nova && !antes) historia.abrir()
+  if (f !== 'espera') historia.fechar(false)
   if (f === 'reuniao') { chat(true); $('mesa').scrollTop = 0 } else if (antes === 'reuniao') chat(false)
   if (f === 'alerta') { melodia([660, 520, 660, 520, 780], .13, .08); teclas.clear() }
   if (f === 'papel') melodia([196, 262, 330], .2)
