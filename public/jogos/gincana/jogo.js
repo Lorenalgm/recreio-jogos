@@ -151,6 +151,9 @@ function eventos(p, meu) {
     if (v.startsWith('porta:')) { mandar({ t: 'porta', p: prova.id, id: +v.slice(6) }); if (meu) Som.efeito('porta'); continue }
     if (v.startsWith('biscoito:')) { const id = +v.slice(9); mandar({ t: 'bisc', p: prova.id, id, q: n2(mundo.pisados.get(id)) }); if (meu) Som.efeito('pisa'); continue }
     if (v === 'amassa') { p.b3.pulso(0.35); continue }
+    if (v.startsWith('pino:')) { cen.rebater(+v.slice(5)); p.b3.pulso(0.7); if (meu) { Som.efeito('pino'); treme = 0.15 } continue }
+    if (v === 'turbo') { p.b3.pulso(1.7); cen.estourar(p.x, p.y, p.s, meu ? 30 : 8, cen.LISTA, 8); if (meu) gritar($t('Uhuuu!'), 0.9) }
+    if (v === 'molha') { cen.estourar(p.x, p.y + 1, p.s, 10, ['#ffffff', '#9fefff'], 5); if (meu) gritar($t('Splash!'), 0.6) }
     if (v === 'bate') { p.nb = (p.nb || 0) + 1; cen.estourar(p.x, p.y + 1, p.s, 8, ['#ffffff', '#ffe14d'], 5) }
     if (v === 'quica') { p.b3.pulso(1.5); cen.quicar(p.s) } if (v === 'pousa') { p.b3.pulso(0.68); if (meu) cen.estourar(p.x, p.y, p.s, 5, ['#ffffff'], 2.4) } if (v === 'pulo') p.b3.pulso(1.35)
     if (v === 'volta') p.v = null
@@ -194,6 +197,8 @@ function camera(dt) {
   if (mundo.f.paredes.some((w) => q.s > w - 6 && q.s < w + 11)) { py = y + 8.4; pz = -q.s + 6.6; oz = -q.s - 4 }   // por cima das paredes de porta
   if (mundo.f.prensas.some((w) => q.s > w.s - 8 && q.s < w.s + 5)) { py = y + 7.2; pz = -q.s + 8.4 }
   // sempre atrás do boneco, na espera e na chegada também: se a câmera vira, os comandos parecem invertidos
+  if (mundo.f.chao.some((c) => c.trilha && q.s > c.s0 - 5 && q.s < c.s1 + 1)) { py = y + 8; pz = -q.s + 7.4 }   // de cima, pra ver o caminho
+  if (eu.lanca) { py = y + 4.2; pz = -q.s + 11 }
   if (prova.fase === 'espera') { py = y + 7; pz = -q.s + 11.5; oy = innerWidth < 560 ? y - 2.2 : y - 0.6 }
   if (eu.f && prova.fase !== 'espera') { py = y + 2.9; pz = -q.s + 7.5; oy = y + 1.4 }
   // na descida a lente abre: dá sensação de velocidade

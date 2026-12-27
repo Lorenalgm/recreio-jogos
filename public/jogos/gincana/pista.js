@@ -15,9 +15,16 @@ export function criarMundo(semente, fase = 0) {
   const r = sorteio(semente), f = FASES[fase]
   // em cada parede, duas portas de mentira (atravessam) e duas de verdade (não)
   const portas = f.paredes.map(() => { const l = [true, true, false, false]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } return l })
-  return { semente, f, portas, quebradas: new Set(), pisados: new Map() }
+  // caminho secreto: a trilha de verdade anda no máximo uma coluna por fileira, e às vezes sobra um quadrado bom
+  const falsas = new Set(), q = f.chao.filter((c) => c.trilha); let col = Math.floor(r() * 4)
+  for (const i of new Set(q.map((c) => c.trilha[0]))) {
+    const de = col; col = lim(col + Math.floor(r() * 3) - 1, 0, 3); const extra = r() < 0.55 ? Math.floor(r() * 4) : -1
+    for (const c of q) if (c.trilha[0] === i && c.trilha[1] !== col && c.trilha[1] !== extra && !(i && c.trilha[1] === de)) falsas.add(c.some)
+  }
+  return { semente, f, portas, falsas, quebradas: new Set(), pisados: new Map() }
 }
 export const desvio = (c, t, eixo = 'x') => (c.onda && (c.onda.eixo || 'x') === eixo ? c.onda.a * Math.sin(t * c.onda.w + c.onda.f) : 0)
+export const inclina = (c, t) => c.balanca.a * Math.sin(t * c.balanca.w + c.balanca.f)
 export const giro = (g, t) => g.w * t
 export const martelo = (m, t) => { const a = m.a * Math.sin(t * m.w + m.f); return { a, x: Math.sin(a) * (m.alto - 1.4), y: m.y + m.alto - Math.cos(a) * (m.alto - 1.4) } }
 export function bolas(mundo, t) {
@@ -31,6 +38,17 @@ export function bolas(mundo, t) {
   })
   return l
 }
+// baleia: enche a bochecha, cospe água de um lado pro outro e descansa
+export function jato(j, t) { const u = (((t / j.per + j.f) % 1) + 1) % 1; return { enche: u > 0.3 && u < 0.5 ? (u - 0.3) / 0.2 : 0, sai: u < 0.5 ? 0 : Math.min(1, (u - 0.5) / 0.07, (1 - u) / 0.07) } }
+export const rolo = (q, t) => q.s + q.a * Math.sin(t * q.w + q.f)
+export const pino = (q, t) => q.x + (q.a ? q.a * Math.sin(t * q.w + q.s) : 0)
+export const pinoY = (f, q) => q.y ?? alturaEm(f, q.s)
+export const AVISO = 1.25   // quanto tempo a sombra do meteoro aparece antes dele
+export function meteoros(mundo, t) {
+  const l = []
+  mundo.f.meteoros.forEach((m, k) => { for (let n = Math.max(0, Math.ceil((t - 0.35) / m.cada)); n * m.cada <= t + AVISO; n++) { const r = sorteio(mundo.semente * 17 + n * 7 + k * 999); r(); l.push({ n, x: (r() - 0.5) * m.larg, s: m.s0 + (m.s1 - m.s0) * r(), falta: n * m.cada - t, r: m.r, y: m.y }) } })
+  return l
+}
 function alturaEm(f, s) { const c = f.chao.find((c) => c.k === 'caixa' && s >= c.s0 && s <= c.s1); return c ? c.y0 + (c.y1 - c.y0) * ((s - c.s0) / (c.s1 - c.s0)) : 0 }
 // prensa: espera lá em cima, treme, despenca, descansa e sobe. Devolve a altura da parte de baixo
 export function prensa(p, t) {
@@ -40,22 +58,58 @@ export function prensa(p, t) {
   if (u < 0.72) return { h: 0, cai: u < 0.6 }
   return { h: alto * ((u - 0.72) / 0.28), cai: false }
 }
-export const sumiu = (mundo, c, t) => { if (c.some === undefined) return false; const q = mundo.pisados.get(c.some); return q !== undefined && t > q + TREME && t < q + SUMIDO }
+export const sumiu = (mundo, c, t) => { if (c.some === undefined) return false; const q = mundo.pisados.get(c.some); if (c.trilha) return q !== undefined && mundo.falsas.has(c.some) && t > q + 0.12; return q !== undefined && t > q + TREME && t < q + SUMIDO }
 export function topo(c, x, s, t, m = 0.2, mundo = null) {
   if (c.k === 'disco') return Math.hypot(x - c.x, s - c.s) < c.r + m ? c.y : null
   if (s < c.s0 - m || s > c.s1 + m || Math.abs(x - c.x - desvio(c, t)) > c.w / 2 + m) return null
   if (mundo && sumiu(mundo, c, t)) return null
-  return c.y0 + (c.y1 - c.y0) * lim((s - c.s0) / (c.s1 - c.s0), 0, 1) + desvio(c, t, 'y')
+  return c.y0 + (c.y1 - c.y0) * lim((s - c.s0) / (c.s1 - c.s0), 0, 1) + desvio(c, t, 'y') + (c.balanca ? Math.tan(inclina(c, t)) * (x - c.x) : 0)
 }
 export const temChao = (mundo, x, s, t, m = 0) => mundo.f.chao.find((c) => (c.k === 'disco' ? Math.abs(c.s - s) < 9 : s > c.s0 - 1 && s < c.s1 + 1) && topo(c, x, s, t, m, mundo) !== null)
 
 export const novoCorpo = (vaga = 0) => ({ x: ((vaga % 6) - 2.5) * 2.4, s: 11 - Math.floor(vaga / 6) * 2.6, y: 0, vx: 0, vs: 0, vy: 0, ang: 0, chao: true, ar: 0, tonto: 0, peixe: 0, usou: false, morto: 0, volta: 0, f: 0, ev: [] })
 
+// quem já está tonto não apanha de novo, mas também não atravessa: vai sendo empurrado
+const fora = (p, dx, ds) => { const d = Math.hypot(dx, ds) || 1; p.x += (dx / d) * 0.1; p.s += (ds / d) * 0.1 }
 function bater(p, vx, vs, vy, tonto) {
   if (p.tonto > 0.15) return
   if (p.leve) { vx *= 0.62; vs *= 0.62; vy *= 0.6 }   // com pouca gravidade a pancada levaria longe demais
-  p.vx = vx; p.vs = vs; p.vy = vy; p.tonto = tonto; p.peixe = 0; p.chao = false; p.ar = 1; p.ev.push('bate')
+  p.lanca = false; p.vx = vx; p.vs = vs; p.vy = vy; p.tonto = tonto; p.peixe = 0; p.chao = false; p.ar = 1; p.ev.push('bate')
 }
+
+// coisa redonda e sólida: por cima quica, pelos lados empurra pra fora. Devolve a direção se encostou
+function coluna(p, y0, x, s, r, y, alto) {
+  const dx = p.x - x, ds = p.s - s, d = Math.hypot(dx, ds), R = r + RAIO
+  if (d >= R || p.y >= y + alto || p.y + ALTO < y) return null
+  const n = d > 0.01 ? [dx / d, ds / d] : [0, -1]
+  if (y0 >= y + alto - 0.25 && p.vy < 0) { p.y = y + alto; p.vy = 6.5; p.vx += n[0] * 3; p.vs += n[1] * 3; p.usou = false; p.peixe = 0; p.ev.push('quica'); return null }
+  p.x = x + n[0] * R; p.s = s + n[1] * R
+  const v = p.vx * n[0] + p.vs * n[1]; if (v < 0) { p.vx -= v * n[0]; p.vs -= v * n[1] }
+  return n
+}
+// a lateral e a barriga das plataformas também são sólidas: quem erra o pulo bate e escorrega pra baixo
+function laterais(p, t, mundo) {
+  const R = 0.35
+  for (const c of mundo.f.chao) {
+    const disco = c.k === 'disco', a = disco ? c.s - c.r : c.s0, b = disco ? c.s + c.r : c.s1
+    if (c === p.piso || p.s < a - R || p.s > b + R) continue
+    const cx = c.x + (disco ? 0 : desvio(c, t)), dx = p.x - cx
+    if (Math.abs(dx) > (disco ? c.r : c.w / 2) + R) continue
+    let q
+    if (disco) { const d = Math.hypot(dx, p.s - c.s); if (d >= c.r + R) continue; q = c.y } else q = topo(c, lim(p.x, cx - c.w / 2, cx + c.w / 2), lim(p.s, a, b), t, 0.01, mundo)
+    if (q === null || p.y >= q - 0.6) continue
+    const baixo = q - (disco ? 1.2 : c.some !== undefined ? 0.8 : 2), cabeca = p.y + ALTO - baixo
+    if (cabeca <= 0) continue
+    if (cabeca < 0.4 && p.vy > 0) { p.y -= cabeca; p.vy = 0; continue }
+    if (disco) { const ds = p.s - c.s, d = Math.hypot(dx, ds) || 1, nx = dx / d, ns = ds / d, v = p.vx * nx + p.vs * ns; p.x = cx + nx * (c.r + R); p.s = c.s + ns * (c.r + R); if (v < 0) { p.vx -= v * nx; p.vs -= v * ns } continue }
+    const px = c.w / 2 + R - Math.abs(dx), pa = p.s - (a - R), pb = b + R - p.s
+    if (px < pa && px < pb) { const l = Math.sign(dx || 1); p.x += l * px; if (p.vx * l < 0) p.vx = 0 }
+    else if (pa < pb) { p.s = a - R; p.vs = Math.min(0, p.vs) } else { p.s = b + R; p.vs = Math.max(0, p.vs) }
+    p.lanca = false
+  }
+}
+// altura em que já não dá pra se salvar: bem abaixo do chão mais baixo por perto
+const fundo = (F, s) => { let m = 99; for (const c of F.chao) { const a = c.k === 'disco' ? c.s - c.r : c.s0, b = c.k === 'disco' ? c.s + c.r : c.s1; if (s > a - 16 && s < b + 16) m = Math.min(m, c.k === 'disco' ? c.y : Math.min(c.y0, c.y1)) } return m - 7 }
 
 // um passo de física; `e` = { x, s, pulo }, a vontade de quem controla
 export function passo(p, e, dt, t, mundo, aberto) {
@@ -63,7 +117,7 @@ export function passo(p, e, dt, t, mundo, aberto) {
   p.leve = G < 20
   if (p.morto > 0) {
     p.morto -= dt
-    if (p.morto <= 0) { const [s, y] = VOLTAS[p.volta]; Object.assign(p, { x: (Math.random() - 0.5) * 5, s: s + (p.volta ? 0 : 8), y: y + 3.5, vx: 0, vs: 0, vy: 0, tonto: 0, peixe: 0, usou: false, chao: false }); p.ev.push('volta') }
+    if (p.morto <= 0) { const [s, y, x = 0] = VOLTAS[p.volta]; Object.assign(p, { lanca: false, x: x + (Math.random() - 0.5) * 5, s: s + (p.volta ? 0 : 8), y: y + 3.5, vx: 0, vs: 0, vy: 0, tonto: 0, peixe: 0, usou: false, chao: false }); p.ev.push('volta') }
     return
   }
   p.tonto = Math.max(0, p.tonto - dt)
@@ -72,7 +126,7 @@ export function passo(p, e, dt, t, mundo, aberto) {
   if (livre) {
     const a = 1 - Math.exp(-(p.chao ? 12 : 4.5) * dt)
     p.vx += (e.x * k * VEL - p.vx) * a
-    p.vs += (e.s * k * VEL + (p.chao && em?.escorrega ? 9 : 0) - p.vs) * a
+    if (!p.lanca) p.vs += (e.s * k * VEL + (p.chao && em?.escorrega ? 9 : 0) - p.vs) * a
     if (l > 0.15) p.ang = Math.atan2(e.x, e.s)
   } else if (p.chao) { const a = Math.exp(-(p.peixe > 0 ? 2.2 : 5) * dt); p.vx *= a; p.vs *= a }
   if (e.pulo && p.tonto <= 0) {
@@ -95,27 +149,30 @@ export function passo(p, e, dt, t, mundo, aberto) {
     const queda = -p.vy
     p.y = h
     if (piso.pula) { p.vy = piso.pula; p.chao = false; p.ar = 1; p.usou = false; p.peixe = 0; p.ev.push('quica') }
+    else if (piso.turbo) { p.vy = piso.turbo.vy; p.vs = piso.turbo.vs; p.vx *= 0.4; p.lanca = p.usou = true; p.chao = false; p.ar = 1; p.tonto = p.peixe = 0; p.ang = 0; p.ev.push('turbo') }
     else {
-      p.vy = 0; p.chao = true; p.ar = 0; p.usou = false
+      p.vy = 0; p.chao = true; p.ar = 0; p.usou = p.lanca = false
       if (!antes && queda > 5) p.ev.push('pousa')
       if (p.peixe > 0) p.peixe -= dt
       if (piso.onda) p.x += desvio(piso, t) - desvio(piso, t - dt)
+      if (piso.balanca) p.x -= Math.sin(inclina(piso, t)) * 9 * dt
       if (piso.leva) p.s += piso.leva * dt
       if (piso.roda) { const a = piso.roda * dt, dx = p.x - piso.x, ds = p.s - piso.s; p.x = piso.x + dx * Math.cos(a) - ds * Math.sin(a); p.s = piso.s + dx * Math.sin(a) + ds * Math.cos(a) }
-      if (piso.some !== undefined && aberto) { const q = mundo.pisados.get(piso.some); if (q === undefined || t > q + SUMIDO) { mundo.pisados.set(piso.some, t); p.ev.push('biscoito:' + piso.some) } }
+      if (piso.some !== undefined && aberto) { const q = mundo.pisados.get(piso.some); if (q === undefined || (!piso.trilha && t > q + SUMIDO)) { mundo.pisados.set(piso.some, t); p.ev.push('biscoito:' + piso.some) } }
       if (piso.esteira) p.x += piso.esteira.a * Math.sin(t * piso.esteira.w) * dt
     }
   } else { p.chao = false; p.ar += dt }
-  p.piso = piso
+  p.piso = p.chao ? piso : null
+  laterais(p, t, mundo)
 
   // portão da largada
   if (!aberto && p.s > PORTAO - RAIO) { p.s = PORTAO - RAIO; p.vs = Math.min(0, p.vs) }
   if (p.s < 0.5 && p.s > -1.5 && p.y > -1) { p.s = 0.5; p.vs = Math.max(0, p.vs) }
   // paredes com portas
   F.paredes.forEach((w, i) => {
-    if (p.y > 4.4 || Math.abs(p.x) > LARGURA / 2 || (s0 - w) * (p.s - w) > 0 && Math.abs(p.s - w) > RAIO) return
+    if (p.y > 4.4 || Math.abs(p.x) > LARGURA / 2 + 1.2 || (s0 - w) * (p.s - w) > 0 && Math.abs(p.s - w) > RAIO) return
     const j = lim(Math.floor((p.x + LARGURA / 2) / (LARGURA / PORTAS)), 0, PORTAS - 1), id = i * PORTAS + j
-    if (mundo.portas[i][j]) {
+    if (mundo.portas[i][j] && Math.abs(p.x) <= LARGURA / 2) {
       if (!mundo.quebradas.has(id)) { mundo.quebradas.add(id); p.ev.push('porta:' + id); p.vs *= 0.55 }
       return
     }
@@ -127,9 +184,9 @@ export function passo(p, e, dt, t, mundo, aberto) {
   // giradores: barra na altura do joelho, dá pra pular
   for (const g of F.giradores) {
     const dx = p.x - g.x, ds = p.s - g.s
-    if (Math.abs(ds) > g.l + 1 || p.y > g.y + 1.05 || p.y < g.y - 1) continue
-    const d = Math.hypot(dx, ds)
-    if (d < 1.15) { p.x += (dx / (d || 1)) * (1.15 - d); p.s += (ds / (d || 1)) * (1.15 - d) }
+    if (Math.abs(ds) > g.l + 1 || p.y < g.y - 1) continue
+    coluna(p, y0, g.x, g.s, 0.75, g.y, 2.85)
+    if (p.y > g.y + 1.05) continue
     for (let b = 0; b < g.n * 2; b++) {
       const a = giro(g, t) + (b * Math.PI) / g.n, ux = Math.cos(a), us = Math.sin(a), ao = dx * ux + ds * us
       if (ao < 0.6 || ao > g.l + 0.3 || Math.abs(dx * us - ds * ux) > 0.78) continue
@@ -140,17 +197,37 @@ export function passo(p, e, dt, t, mundo, aberto) {
   for (const m of F.martelos) {
     if (Math.abs(p.s - m.s) > 3) continue
     const c = martelo(m, t), dx = p.x - c.x, ds = p.s - m.s, dy = lim(c.y, p.y + 0.3, p.y + ALTO) - c.y
-    if (Math.hypot(dx, ds, dy) < m.r + RAIO) bater(p, Math.sign(dx || 1) * 6.5, ds * 2, 6, 0.7)
+    if (Math.hypot(dx, ds, dy) < m.r + RAIO) { bater(p, Math.sign(dx || 1) * 6.5, ds * 2, 6, 0.7); fora(p, dx, ds) }
   }
+  for (const q of F.rolos) {
+    const c = rolo(q, t), ds = p.s - c
+    if (Math.abs(p.x - q.x) > q.l + 0.2 || Math.abs(ds) > 1.5 || p.y > q.y + 3) continue
+    const dy = lim(q.y + q.r, p.y + 0.25, p.y + ALTO) - q.y - q.r
+    if (Math.hypot(ds, dy) < q.r + 0.32) { bater(p, (Math.random() - 0.5) * 3, Math.sign(ds || -1) * 7, 5, 0.6); fora(p, 0, ds) }
+  }
+  F.pinos.forEach((q, i) => {
+    if (Math.abs(p.s - q.s) > 3) return
+    const n = coluna(p, y0, pino(q, t), q.s, q.r, pinoY(F, q), q.alto)
+    if (n) { p.lanca = false; p.vx = n[0] * q.forca; p.vs = n[1] * q.forca; if (p.tonto <= 0) { p.vy = Math.max(p.vy, G < 20 ? 2.6 : 3.5); p.chao = false; p.ar = 1; p.tonto = 0.28; p.peixe = 0 } p.ev.push('pino:' + i) }
+  })
+  for (const j of F.jatos) if (Math.abs(p.s - j.s) < j.r + 0.2 && p.y < j.y + 2.1 && p.y > j.y - 1.5 && Math.abs(p.x) < j.w / 2 + 2 && jato(j, t).sai > 0.6) { p.vx += (-j.lado * 12 - p.vx) * (1 - Math.exp(-16 * dt)); if (!(p.molha > 0)) p.ev.push('molha'); p.molha = 0.5 }
+  p.molha = Math.max(0, (p.molha || 0) - dt)
+  if (F.meteoros.some((m) => p.s > m.s0 - 3 && p.s < m.s1 + 3)) for (const m of meteoros(mundo, t)) {
+    const dx = p.x - m.x, ds = p.s - m.s, d = Math.hypot(dx, ds)
+    if (m.falta <= 0 && m.falta > -0.09 && d < m.r + 0.2 && p.y < m.y + 2.2) bater(p, (dx / (d || 1)) * 11, (ds / (d || 1)) * 11, 8, 0.9)
+  }
+  // pés dos arcos infláveis
+  VOLTAS.forEach(([s, y], i) => { if (i && Math.abs(p.s - s - 0.6) < 1.2) for (const l of [-6.4, 6.4]) coluna(p, y0, l, s + 0.6, 0.5, y, 4) })
   if (F.bolas.some((b) => (b.x0 !== undefined ? Math.abs(p.s - b.s) < 4 : p.s > b.s1 - 3 && p.s < b.s0 + 3))) for (const b of bolas(mundo, t)) {
     const dx = p.x - b.x, ds = p.s - b.s, dy = lim(b.y, p.y + 0.3, p.y + ALTO) - b.y
-    if (Math.hypot(dx, ds, dy) < b.r + RAIO) bater(p, b.vx || dx * 4, b.vs || ds * 3, 6, 0.8)
+    if (Math.hypot(dx, ds, dy) < b.r + RAIO) { bater(p, b.vx || dx * 4, b.vs || ds * 3, 6, 0.8); fora(p, dx, ds) }
   }
   for (const q of F.prensas) {
     const dx = p.x - q.x, ds = p.s - q.s, l = q.w / 2 + 0.25
     if (Math.abs(dx) > l || Math.abs(ds) > l || p.y > q.y + 4) continue
     const h = prensa(q, t)
     if (q.y + h.h > p.y + ALTO - 0.15) continue
+    if (!h.cai && h.h > ALTO) { p.y = q.y + h.h - ALTO; p.vy = Math.min(0, p.vy); continue }   // bateu a cabeça embaixo dela
     if (h.cai) { bater(p, dx * 2, ds < 0 ? -9 : 9, 4.5, 0.75); p.ev.push('amassa') }
     else if (l - Math.abs(dx) < l - Math.abs(ds)) p.x = q.x + Math.sign(dx || 1) * (l + 0.02)
     else { p.s = q.s + Math.sign(ds || -1) * (l + 0.02); p.vs = 0 }
@@ -160,10 +237,10 @@ export function passo(p, e, dt, t, mundo, aberto) {
 
   for (let i = p.volta + 1; i < VOLTAS.length; i++) if (p.s > VOLTAS[i][0] - 1 && p.chao) p.volta = i
   if (!p.f && aberto && p.s >= F.chegada && p.y > 0) { p.f = Math.max(1, Math.round(t * 1000)); p.ev.push('chegou') }
-  if (p.f && p.s < F.chegada + 1) { p.s = F.chegada + 1; p.vs = Math.max(0, p.vs) }
+  if (p.f && p.s < F.chegada) { p.s = F.chegada; p.vs = Math.max(0, p.vs) }
   if (p.s > F.fim - 1) { p.s = F.fim - 1; p.vs = 0 }
-  if (p.f && p.chao) p.x = lim(p.x, -9.5, 9.5)
-  if (p.y < VOLTAS[p.volta][1] - 9) { p.morto = 0.8; p.ev.push('cai') }
+  if (p.f) p.x = lim(p.x, -9.4, 9.4)
+  if (p.y < fundo(F, p.s)) { p.morto = 0.8; p.ev.push('cai') }
 }
 
 // empurra `p` pra fora de quem está em cima dele
@@ -200,11 +277,11 @@ export function pensar(p, m, dt, t, mundo) {
   } else m.bateu = p.nb
   // discos e plataformas soltas: mira no meio da próxima
   const s0 = (c) => (c.k === 'disco' ? c.s : c.s0)
-  const prox = F.chao.find((c) => (c.k === 'disco' ? c.s - 0.6 > p.s : c.onda && c.s0 > p.s - 0.3) && s0(c) - p.s < (F.g < 20 ? 15 : 9))
+  const prox = F.chao.find((c) => (c.k === 'disco' ? c.s - 0.6 > p.s : (c.onda || c.balanca) && c.s0 > p.s - 0.3) && s0(c) - p.s < (F.g < 20 ? 15 : 9))
   if (prox) alvo = prox.x + desvio(prox, t + ar * 0.6)
-  const estreito = F.chao.find((c) => c.w < 10 && !c.onda && c.some === undefined && c.leva === undefined && c.s0 > p.s && c.s0 - p.s < 9)
+  const estreito = F.chao.find((c) => c.w < 10 && !c.onda && !c.balanca && c.some === undefined && c.leva === undefined && c.s0 > p.s && c.s0 - p.s < 9)
   if (estreito && !prox) alvo = lim(alvo, -estreito.w / 5, estreito.w / 5)
-  if (p.piso?.w < 11 && !p.piso.onda && !prox && p.piso.some === undefined && !p.piso.leva) alvo = p.piso.tronco ? -Math.sin(t * p.piso.esteira.w) * 0.8 : lim(m.x, -1.6, 1.6)
+  if (p.piso?.w < 11 && !p.piso.onda && !prox && p.piso.some === undefined && !p.piso.leva) alvo = p.piso.balanca ? 0 : p.piso.tronco ? -Math.sin(t * p.piso.esteira.w) * 0.8 : lim(m.x, -1.6, 1.6)
   // esteira que ajuda, se for esperto
   const faixa = F.chao.filter((c) => c.leva && c.s1 > p.s + 1 && c.s0 < p.s + 4)
   if (faixa.length && m.erro < 0.27) { const boa = faixa.filter((c) => c.leva > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (boa) alvo = boa.x }
@@ -214,6 +291,17 @@ export function pensar(p, m, dt, t, mundo) {
     let melhor = 1e9
     for (const c of F.chao) if (c.some !== undefined && c.s0 > p.s - 0.2 && c.s0 < p.s + 5.6 && !sumiu(mundo, c, t + 0.4)) { const d = Math.abs(c.x - p.x) + (c.s0 - p.s) * 0.3; if (d < melhor) { melhor = d; alvo = c.x } }
   }
+  // caminho secreto: prefere quadrado que alguém já provou; senão chuta
+  if (F.chao.some((c) => c.trilha && c.s1 > p.s && c.s0 < p.s + 4)) {
+    let melhor = 1e9
+    for (const c of F.chao) if (c.trilha && c.s0 > p.s - 0.6 && c.s0 < p.s + 3.9 && !sumiu(mundo, c, t + 0.3)) {
+      const d = Math.abs(c.x - p.x) * 0.5 + (mundo.pisados.has(c.some) && !mundo.falsas.has(c.some) ? -9 : ((c.some * 7 + Math.floor(m.esp * 1e4) + (p.nq || 0) * 3) % 5))
+      if (d < melhor) { melhor = d; alvo = c.x }
+    }
+    if (Math.abs(alvo - p.x) > 1.3 && melhor < 90) e.s = 0.25
+  }
+  for (const q of F.pinos) { const x = pino(q, t + 0.3), d = q.s - p.s; if (d > -0.5 && d < 5 && Math.abs(x - p.x) < q.r + 1 && esperto) alvo = x + (p.x >= x ? 1 : -1) * (q.r + 1.5) * (Math.abs(x + (p.x >= x ? 3 : -3)) > 6.5 ? -1 : 1) }
+  if (F.meteoros.length && esperto) for (const q of meteoros(mundo, t)) if (q.falta > 0 && q.falta < 0.7 && Math.hypot(q.x - p.x, q.s - p.s - p.vs * q.falta) < q.r + 0.4) { alvo = p.x + (p.x > q.x ? 3 : -3); e.s *= 0.35 }
   if (prox?.k === 'disco' && !p.chao && prox.s - p.s < 0.5) e.s = 0.3
   if (F.bolas.length) for (const b of bolas(mundo, t)) {
     if (!b.vx && b.s > p.s && b.s - p.s < 9 && Math.abs(b.x - p.x) < 2.4 && esperto) alvo = p.x + (p.x > b.x ? 4 : -4) * (Math.abs(p.x) > 5 ? -1 : 1)
@@ -223,6 +311,8 @@ export function pensar(p, m, dt, t, mundo) {
   if (!p.chao) return e
   for (const h of F.martelos) if (h.s - p.s > 1.6 && h.s - p.s < 3.4 && esperto) { const c = martelo(h, t + (h.s - p.s) / VEL); if (Math.abs(c.x) < 2.4) e.s = 0 }
   for (const q of F.prensas) if (q.s - p.s > 2.4 && q.s - p.s < 4 && Math.abs(q.x - p.x) < 2.7 && esperto) { const a = prensa(q, t + 0.35), b = prensa(q, t + 0.75); if (a.h < 2 || b.h < 2) e.s = 0 }
+  for (const j of F.jatos) if (j.s - p.s > 1.5 && j.s - p.s < 2.7 && esperto && (jato(j, t + 0.25).sai > 0 || jato(j, t + 0.5).sai > 0)) e.s = 0
+  for (const q of F.rolos) { const d = rolo(q, t) - p.s, v = VEL * m.esp - q.a * q.w * Math.cos(t * q.w + q.f); if (d > 0 && d < v * (0.36 + m.erro * 0.25) && d > 0.9 && m.sorte > m.erro * 0.8) e.pulo = true }
   for (const g of F.giradores) {
     const T = 0.22
     for (let b = 0; b < g.n * 2; b++) {
@@ -234,7 +324,7 @@ export function pensar(p, m, dt, t, mundo) {
   // beirada: pula se tem onde cair, senão espera
   if (!temChao(mundo, p.x, p.s + 0.9, t)) {
     const vento = F.ventos.some((v) => p.s + 1 > v.s0 && p.s < v.s1), longe = VEL * m.esp * ar
-    const cai = vento || [1, 0.85, 0.7].some((k) => temChao(mundo, p.x + p.vx * ar * 0.5, p.s + longe * k, t + ar * k))
+    const cai = vento || [1, 0.85, 0.7].some((k) => { const x = p.x + p.vx * ar * 0.5, s = p.s + longe * k, c = temChao(mundo, x, s, t + ar * k); if (!c) return false; if (c.onda?.eixo !== 'y') return true; const q = (c.s0 - p.s) / (VEL * m.esp); return topo(c, x, s, t + q) < p.y + PULO * q - F.g * q * q / 2 + 0.3 && topo(c, x, s, t + 0.6) < p.y + 1.9 })
     if (cai || m.r() < 0.01) { e.pulo = true; e.s = 1 } else e.s = -0.05
   }
   return e

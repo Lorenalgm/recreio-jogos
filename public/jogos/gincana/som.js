@@ -40,6 +40,9 @@ export function efeito(k) {
   if (k === 'quica') nota(180, t, 0.32, 0.3, 'sine', geral, 760)
   if (k === 'bate') { nota(190, t, 0.22, 0.4, 'triangle', geral, 60); chiado(t, 0.12, 0.35, 700) }
   if (k === 'porta') { chiado(t, 0.16, 0.5, 1200); nota(520, t, 0.1, 0.16) }
+  if (k === 'pino') { nota(880, t, 0.14, 0.2, 'triangle', geral, 1500); nota(300, t, 0.1, 0.2) }
+  if (k === 'turbo') nota(220, t, 0.7, 0.26, 'sawtooth', geral, 1300)
+  if (k === 'molha') chiado(t, 0.3, 0.5, 1400)
   if (k === 'pisa') nota(620 + Math.random() * 200, t, 0.06, 0.1, 'triangle')
   if (k === 'cai') { chiado(t, 0.5, 0.6, 900); nota(420, t, 0.4, 0.14, 'sine', geral, 90) }
   if (k === 'volta') [392, 523].forEach((f, i) => nota(f, t + i * 0.08, 0.12, 0.12))

@@ -47,7 +47,7 @@ O `url` também pode ser um endereço de outro site.
 
 ## Fase nova na Gincana
 
-Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, giradores, martelos, portas, bolas, prensas e ventos. Copie uma, mude os números e ela já aparece na escolha e no circuito.
+Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, giradores, martelos, portas, bolas, prensas, ventos, jatos, rolos, pinos e meteoros. Cada obstáculo mora numa fase só, e entre um e o próximo tem sempre um ponto de volta (`voltas`). Copie uma, mude os números e ela já aparece na escolha e no circuito.
 
 ## Ligar o anúncio do Google
 
