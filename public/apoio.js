@@ -1,13 +1,13 @@
 // O que ajuda a pagar o Recreio: o café por Pix e, quando o Google aprovar, um anúncio pequeno fora dos jogos.
 //
 // CAFE.pix  é o Pix copia e cola. Se trocar, gere de novo o pix.svg com o mesmo código (o QR é uma imagem pronta).
-// ANUNCIO   fica vazio até a conta do AdSense ser aprovada. Enquanto isso, o espaço mostra o convite do café.
-//           Depois: cliente é o "ca-pub-..." e bloco é o número do bloco de anúncio de display.
+// ANUNCIO   sem o bloco, o espaço mostra o convite do café e nenhum código do Google é carregado.
+//           Quando o AdSense aprovar o site, coloque em bloco o número do bloco de anúncio de display.
 window.CAFE = {
   pix: '00020126950014BR.GOV.BCB.PIX013602cddb48-1a07-4e0d-b4a9-84a9e0569d5d0233Apoie a evolução do Recreio Jogos5204000053039865802BR5918Lorena Goes Montes6009SAO PAULO62140510OF4Xkp0MAf63044716',
   nome: 'Lorena Goes Montes',
 };
-window.ANUNCIO = { cliente: '', bloco: '' };
+window.ANUNCIO = { cliente: 'ca-pub-5631356681027970', bloco: '' };
 
 // Preenche um espaço de anúncio. Só chamar com o espaço visível: o Google mede a largura na hora.
 window.mostrarAnuncio = function (espaco, abrirCafe) {

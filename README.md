@@ -38,10 +38,10 @@ Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, gira
 
 ## Ligar o anúncio do Google
 
-O AdSense só aceita domínio próprio. Depois de aprovado:
+A conta já está ligada pela tag `google-adsense-account` no `index.html` e pelo `public/ads.txt`.
 
-1. Crie um bloco de anúncio de display e preencha `cliente` e `bloco` em `public/apoio.js`.
-2. Crie `public/ads.txt` com a linha que o AdSense mostrar.
+1. Quando o site for aprovado, crie um bloco de anúncio de display e preencha `bloco` em `public/apoio.js`.
+2. Deixe os anúncios automáticos desligados no AdSense. Ligados, o Google coloca anúncio por cima da tela.
 3. Publique uma página de política de privacidade e coloque o link na entrada.
 
-Ele aparece na tela de entrada e no painel do placar. Enquanto estiver vazio, o espaço mostra o convite do café.
+Ele aparece na tela de entrada e no painel do placar. Sem o bloco, o espaço mostra o convite do café.
