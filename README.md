@@ -38,7 +38,7 @@ Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, gira
 
 ## Ligar o anúncio do Google
 
-A conta já está ligada pela tag `google-adsense-account` no `index.html` e pelo `public/ads.txt`.
+A conta já está ligada pelo script e pela tag `google-adsense-account` no `index.html` e pelo `public/ads.txt`.
 
 1. Quando o site for aprovado, crie um bloco de anúncio de display e preencha `bloco` em `public/apoio.js`.
 2. Deixe os anúncios automáticos desligados no AdSense. Ligados, o Google coloca anúncio por cima da tela.
