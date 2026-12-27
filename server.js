@@ -8,6 +8,11 @@ const { anotar, resultado } = require('./public/diario.js');
 
 const PORTA = process.env.PORT || 3000;
 const MAX_POR_TURMA = 60, MAX_CONEXOES = 1500, MAX_TURMAS = 1000;
+// Limite por endereço (escola ou prédio inteiro dividem um IP, então os números são folgados).
+// Entradas: quantas vezes um IP pode conectar por janela. Salas novas: quantas vezes pode abrir código que não existe,
+// que é a forma de testar códigos no chute. Abertas: conexões ao mesmo tempo.
+const JANELA_IP = 10 * 60000, MAX_ABERTAS_IP = 50, MAX_ENTRADAS_IP = 300, MAX_SALAS_NOVAS_IP = 40;
+const porIp = new Map();      // ip -> { abertas, entradas: [hora], novas: [hora] }
 const MAX_FILA = 1 << 20;     // quem não dá conta de receber é desligado, senão a memória enche
 const GUARDA = 30 * 60000;
 const CAMPOS = new Set(['n', 'c', 'h', 'x', 'y', 'e', 'm', 'j', 's', 'b', 'bt', 'sb', 'u']);
@@ -68,11 +73,24 @@ function mandar(ws, texto) {
   if (ws.bufferedAmount > MAX_FILA) ws.terminate(); else ws.send(texto);
 }
 
+// Quem está na frente do servidor (Render) põe o IP de quem conectou no fim de x-forwarded-for; o começo pode ser mentira.
+const ipDe = req => (String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
+const janela = lista => { const corte = Date.now() - JANELA_IP; while (lista.length && lista[0] < corte) lista.shift(); return lista; };
+
 wss.on('connection', (ws, req) => {
   const nome = (new URL(req.url, 'http://x').searchParams.get('turma') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
   ws.on('error', () => {});
   if (!nome) { ws.close(4000, 'sem sala'); return; }
-  if (wss.clients.size > MAX_CONEXOES || (!turmas.has(nome) && turmas.size >= MAX_TURMAS)) { ws.close(4001, 'cheio'); return; }
+  const ip = ipDe(req), agora = Date.now();
+  const reg = porIp.get(ip) || { abertas: 0, entradas: [], novas: [] };
+  porIp.set(ip, reg);
+  const sala_nova = !turmas.has(nome);
+  if (reg.abertas >= MAX_ABERTAS_IP || janela(reg.entradas).length >= MAX_ENTRADAS_IP || (sala_nova && janela(reg.novas).length >= MAX_SALAS_NOVAS_IP)) {
+    ws.close(4003, 'muitas tentativas'); return;
+  }
+  reg.abertas++; reg.entradas.push(agora); if (sala_nova) reg.novas.push(agora);
+  ws.on('close', () => { reg.abertas--; });
+  if (wss.clients.size > MAX_CONEXOES || (sala_nova && turmas.size >= MAX_TURMAS)) { ws.close(4001, 'cheio'); return; }
   if (!turmas.has(nome)) turmas.set(nome, Object.assign(new Map(), { diario: [], vazia: 0 }));
   const turma = turmas.get(nome);
   if (turma.size >= MAX_POR_TURMA) { ws.close(4001, 'cheio'); return; }
@@ -124,6 +142,7 @@ wss.on('connection', (ws, req) => {
 
 setInterval(() => {
   for (const [nome, t] of turmas) if (!t.size && t.vazia && Date.now() - t.vazia > GUARDA) turmas.delete(nome);
+  for (const [ip, r] of porIp) if (!r.abertas && !janela(r.entradas).length && !janela(r.novas).length) porIp.delete(ip);
   for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); }
 }, 25000);
 servidor.listen(PORTA, () => console.log(`Recreio em http://localhost:${PORTA}`));
