@@ -14,7 +14,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--piso);color:var(--tinta);font:16px/1.4 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:var(--giz);min-height:44px;padding:0 16px;border-radius:12px;font-weight:600}
+button{touch-action:manipulation;cursor:pointer;border:0;background:var(--giz);min-height:44px;padding:0 16px;border-radius:12px;font-weight:600}
 button:hover{background:var(--suave)}
 .vai{background:var(--sol)}.vai:hover{background:#ffdc66}
 :focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
@@ -90,14 +90,37 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #jogo{position:fixed;inset:0;z-index:4;background:var(--tinta);color:#fff;display:flex;flex-direction:column;padding-bottom:76px}
 #jogo button{color:var(--tinta)}
 #jogo header{display:flex;align-items:center;gap:14px;padding:10px 12px}
-#jogo header h2{font-size:22px;flex:1}
+#jogo header h2{font-size:22px;flex:1;order:-1}
 #palco{flex:1;position:relative;display:grid;place-items:center}
 #palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 #palco div{max-width:460px;padding:24px}
 #palco h3{font-size:34px;margin-bottom:12px}
 #papo{position:fixed;z-index:5;left:16px;bottom:78px;max-width:min(360px,80vw);font-size:15px;color:#fff;pointer-events:none}
 #papo p{margin:4px 0 0;background:rgba(21,35,63,.86);border-radius:10px;padding:5px 10px;width:fit-content;overflow-wrap:anywhere}
-.emjogo #gestos,.emjogo #topo{display:none}
+.emjogo #gestos,.emjogo #topo,.emjogo #b-gestos{display:none}
+
+#b-chat,#b-gestos,#b-som svg{display:none}
+#b-som[aria-pressed=true] .off,#b-som[aria-pressed=false] .on{display:none}
+/* celular, em pé ou deitado: o jogo e o pátio ficam com a tela, o resto abre quando precisa */
+@media(max-width:560px),(max-height:480px){
+  #b-som{flex:none!important;width:44px;padding:0!important;display:grid;place-items:center}#b-som svg{display:block}#b-som span{display:none}
+  #doca{flex-wrap:wrap;bottom:10px}#b-gestos{display:block;height:52px;border-radius:14px;padding:0 14px}#b-gestos[aria-expanded=true]{background:var(--sol)}
+  #gestos{display:none;flex:1 1 100%;order:-1}#gestos button{flex:1;height:48px;padding:0 4px}
+  .gestos #gestos{display:flex}#roda{bottom:72px}.gestos #roda{bottom:128px}
+  .emjogo #doca,.emjogo #gestos,.emjogo #b-gestos{display:none}.emjogo.chat #doca{display:flex}
+  #jogo{padding-bottom:0}.chat #jogo{padding-bottom:68px}
+  #jogo header{padding:4px 8px;gap:10px}#jogo header h2{order:0;font-size:19px;text-align:center}#volta span{display:none}#b-chat{display:block}.chat #b-chat{background:var(--sol)}
+  #papo{bottom:auto;top:108px;left:10px}
+}
+@media(max-width:560px){
+  #painel{top:auto;left:0;width:auto;max-height:74%;border-radius:24px 24px 0 0;padding:0 16px 20px;box-shadow:0 0 0 100vmax rgba(21,35,63,.35)}
+  #painel header{position:sticky;top:0;background:var(--giz);padding:12px 0 8px;margin-bottom:6px;z-index:1}#painel header button{background:var(--suave)}
+}
+@media(max-height:480px){
+  #entrada{bottom:8px;max-height:calc(100% - 16px);overflow:auto;padding:14px 18px;grid-template-columns:110px 1fr;border-radius:22px}
+  #espelho{width:96px;height:106px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
+  #aviso{top:64px}
+}
 </style>
 </head>
 <body>
@@ -105,7 +128,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 <div id="aviso" role="status" hidden></div>
 <nav id="topo" hidden>
-  <button id="b-som" aria-pressed="true">Som ligado</button>
+  <button id="b-som" aria-pressed="true" aria-label="Som"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg><span>Som ligado</span></button>
   <button id="b-gente">Sala</button>
   <button id="b-placar">Placar</button>
   <button id="b-jogos" class="vai">Jogos</button>
@@ -128,12 +151,13 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 <div id="doca" hidden>
   <form id="fala"><input id="msg" maxlength="90" placeholder="Fala alguma coisa" aria-label="Mensagem" autocomplete="off"><button>Falar</button></form>
+  <button id="b-gestos" aria-expanded="false" aria-controls="gestos">Gestos</button>
   <div id="gestos"><button data-g="pular">Pular</button><button data-g="dancar">Dançar</button><button data-g="tchau">Acenar</button><button data-g="rir">Rir</button></div>
 </div>
 
 <aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section></aside>
 
-<section id="jogo" hidden><header><h2></h2><button id="volta">Voltar pro pátio</button></header><div id="palco"></div></section>
+<section id="jogo" hidden><header><button id="volta">Voltar<span> pro pátio</span></button><h2></h2><button id="b-chat" aria-expanded="false" aria-controls="doca">Chat</button></header><div id="palco"></div></section>
 <div id="papo" aria-live="polite" hidden></div>
 
 <script src="jogos.js"></script>

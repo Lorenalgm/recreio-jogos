@@ -557,13 +557,14 @@ function abrirJogo(j, sala) {
 }
 function fecharJogo() {
   if (!jogando) return;
-  jogando = null; quadroJogo = null; $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
+  jogando = null; quadroJogo = null; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
   publicar({ j: null }); tela.focus();
 }
 addEventListener('message', e => {
   if (!quadroJogo || e.source !== quadroJogo.contentWindow || !e.data) return;
   if (e.data.tipo === 'recreio:sair') return fecharJogo();
   if (e.data.tipo === 'sala:oi') avisarSala(true);
+  if (e.data.tipo === 'recreio:chat' && innerWidth <= 560 && (e.data.aberto || document.activeElement !== $('msg'))) abrirChat(!!e.data.aberto);
   if (e.data.tipo === 'sala:enviar' && jogando) publicar.jogo(jogando.r, e.data.para, e.data.d);
   if (e.data.tipo === 'recreio:resultado') {
     const { texto, lugar, venceu } = e.data;
@@ -577,15 +578,21 @@ addEventListener('message', e => {
 $('volta').onclick = fecharJogo;
 
 /* ---------- interface ---------- */
+const pequena = matchMedia('(max-width:560px),(max-height:480px)'), noDedo = matchMedia('(hover:none)').matches;
+let papoT;
+function abrirChat(sim) { document.body.classList.toggle('chat', sim); $('b-chat').setAttribute('aria-expanded', sim); if (sim) mostrarPapo(); }
+$('b-chat').onclick = () => { const abre = !document.body.classList.contains('chat'); abrirChat(abre); if (abre) $('msg').focus(); else quadroJogo?.focus(); };
+$('b-gestos').onclick = () => $('b-gestos').setAttribute('aria-expanded', document.body.classList.toggle('gestos'));
 function mostrarPapo() {
   const p = $('papo'); p.hidden = !jogando || !conversa.length; if (p.hidden) return;
+  clearTimeout(papoT); if (pequena.matches) papoT = setTimeout(() => { p.hidden = true; }, 6000);   // no celular a conversa não fica em cima do jogo
   p.textContent = ''; for (const [n, t] of conversa) { const l = document.createElement('p'), b = document.createElement('b'); b.textContent = n + ': '; l.append(b, t); p.append(l); }
 }
 function dizer(t) { t = t.trim(); if (!t) return; falar(eu, t); publicar({ m: { i: novoId(), t } }); }
 function gesto(k) { eu.gesto = { k, t: relogio }; publicar({ e: { i: novoId(), k } }); if (k === 'pular') nota(330, .15, .06); }
 $('fala').onsubmit = e => { e.preventDefault(); dizer($('msg').value); $('msg').value = ''; if (!jogando) tela.focus(); };
 $('gestos').onclick = e => { const k = e.target.dataset.g; if (k) { gesto(k); tela.focus(); } };
-$('b-som').onclick = () => { som = !som; $('b-som').textContent = som ? 'Som ligado' : 'Sem som'; $('b-som').setAttribute('aria-pressed', som); };
+$('b-som').onclick = () => { som = !som; $('b-som').lastElementChild.textContent = som ? 'Som ligado' : 'Sem som'; $('b-som').setAttribute('aria-pressed', som); };
 const linkDaSala = () => { const u = new URL(location.pathname, location.href); u.searchParams.set('sala', turma); return u.href; };
 $('b-link').onclick = async () => {
   const link = modo === 'servidor' ? linkDaSala() : turma;         // na prévia do Claude só o código funciona
@@ -681,7 +688,7 @@ function entrarNoPatio() {
   $('entrada').hidden = true; $('topo').hidden = $('doca').hidden = false; tela.focus(); pintarChao();
   publicar({ n: eu.n, c: eu.c, h: eu.h, x: Math.round(eu.x), y: Math.round(eu.y) }); atualizarGente();
   registrar({ k: 'e', n: eu.n, t: Date.now() });
-  avisar('Toque no chão ou use as setas pra andar.', 6);
+  avisar(noDedo ? 'Toque ou arraste o dedo no chão pra andar.' : 'Clique no chão ou use as setas pra andar.', 6);
 }
 function mostrarConvite() {
   $('escolha').hidden = !!turma; $('convidado').hidden = !turma; if (!turma) return;

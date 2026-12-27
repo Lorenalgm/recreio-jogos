@@ -1,6 +1,6 @@
 import { QUADRO, SINETA, SALAS, TIPOS, MAO, W, H, andar, raio, enxerga, salaEm, longe, rumo, LIXEIRAS, lixeiraPerto } from './mapa.js'
 import { VISAO, VISAO_FISCAL, VISAO_ESCURO, PASSO, FOTO, MINIMO } from './regras.js'
-import { sala, agir, contar, estouDentro } from './sala.js'
+import { sala, agir, contar, chat, estouDentro } from './sala.js'
 import { planta, problema, cozinheiro, bola, pose, FOGOES } from './desenho.js'
 import { abrir } from './tarefas.js'
 
@@ -46,6 +46,7 @@ sala.aoRetrato = (n) => {
 }
 function mudou(f) {
   const antes = fase; fase = f; document.body.className = f; largar(); voto = undefined; dedo = null
+  if (f === 'reuniao') { chat(true); $('mesa').scrollTop = 0 } else if (antes === 'reuniao') chat(false)
   if (f === 'alerta') { melodia([660, 520, 660, 520, 780], .13, .08); teclas.clear() }
   if (f === 'papel') melodia([196, 262, 330], .2)
   if (f === 'fim') {
@@ -160,7 +161,7 @@ function acoes() {
   else if (r.escuro && dist(QUADRO, mim) < 1.7) l.push({ t: 'Religar a luz', c: 'e', forte: 1, f: () => arrumar({ n: -1, t: 'luz' }) })
   else if (leva && s.fiscal) { if (LIXEIRAS.some((x) => dist(x, mim) < 1.6)) l.push({ t: 'Jogar fora', c: 'e', f: () => agir({ jogou: 1 }) }) }
   else if (q) {
-    if (MAO.includes(q.t)) l.push({ t: s.fiscal ? 'Arrumar pra disfarçar' : TIPOS[q.t].bt, c: 'e', forte: !s.fiscal, f: () => arrumar(q) })
+    if (MAO.includes(q.t)) l.push({ t: s.fiscal ? lados <= 700 ? 'Disfarçar' : 'Arrumar pra disfarçar' : TIPOS[q.t].bt, c: 'e', forte: !s.fiscal, f: () => arrumar(q) })
     else if (s.fiscal) l.push({ t: q.t === 'rato' ? 'Pegar o rato' : 'Pegar o lixo', c: 'e', f: () => agir(q.t === 'rato' ? { fez: q.n } : { pegou: q.n }) })
     if (s.fiscal) { const e = falta(s.desc, sEm); l.push({ t: e > 0 ? `Foto em ${e} s` : 'Fotografar', c: 'f', forte: 1, nao: e > 0, f: () => fotografar(q) }) }
   } else if (dist(SINETA, mim) < 2 && s.sinos > 0) { const e = falta(r.sino, rEm); l.push({ t: r.escuro ? 'Sineta sem luz' : e > 0 ? `Sineta em ${e} s` : 'Tocar a sineta e votar', c: 'e', nao: r.escuro || e > 0, f: () => agir({ sino: 1 }) }) }
@@ -177,7 +178,7 @@ const usar = (c) => { const a = acoes().find((a) => a.c === c); if (a && !a.nao)
 // o que fazer agora: um objetivo só, com destino. Vira o cartão de baixo e o símbolo na borda. Trilha e seta, só no que é urgente
 function objetivo() {
   const m = eu(); if (!m) return null
-  if (fase === 'espera') { const q = r.probs[0]; return q && lados > 700 && { i: 'rato', t: 'Enquanto espera, pega o rato!', d: 'Ande com as setas, WASD ou segurando o clique.', alvo: coisas.get(q.n) } }
+  if (fase === 'espera') { const q = r.probs[0]; return q && largo() && { i: 'rato', t: 'Enquanto espera, pega o rato!', d: 'Ande com as setas, WASD ou segurando o clique.', alvo: coisas.get(q.n) } }
   if (fase !== 'jogo') return null
   if (!m.v) return { i: 'rato', t: 'Você virou um rato', d: 'Corra por aí e guinche perto de quem estiver aprontando.' }
   const fogo = r.probs.find((q) => q.t === 'fogo'), leva = levando(), q = r.probs.find((q) => q.n === m.t && !q.m), papel = !faz && papelPerto(), pos = q && (coisas.get(q.n) || q)
@@ -212,16 +213,23 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') usar('r')
 })
 addEventListener('keyup', (e) => { teclas.delete(e.code); if (e.code === 'Space') faz?.jogo?.tecla(false) }); addEventListener('blur', () => { teclas.clear(); dedo = null })
-tela.onpointerdown = (e) => { tela.setPointerCapture(e.pointerId); dedo = [e.clientX, e.clientY]; tela.focus() }
-tela.onpointermove = (e) => { if (dedo) dedo = [e.clientX, e.clientY] }
-tela.onpointerup = tela.onpointercancel = () => (dedo = null)
+// no toque, o direcional nasce onde o dedo encostar, pra mão não tapar o boneco. No mouse, anda na direção do ponteiro
+let base = null, dono = null
+const ALCANCE = 44
+tela.onpointerdown = (e) => { if (dedo) return; dono = e.pointerId; tela.setPointerCapture(dono); dedo = [e.clientX, e.clientY]; base = e.pointerType === 'mouse' ? null : [...dedo]; tela.focus() }
+tela.onpointermove = (e) => {
+  if (!dedo || e.pointerId !== dono) return
+  dedo = [e.clientX, e.clientY]
+  if (base) { const x = dedo[0] - base[0], y = dedo[1] - base[1], d = Math.hypot(x, y); if (d > ALCANCE) { base[0] += x * (1 - ALCANCE / d); base[1] += y * (1 - ALCANCE / d) } }
+}
+tela.onpointerup = tela.onpointercancel = (e) => { if (e.pointerId === dono) dedo = null }
 
 /* ---------- quadro ---------- */
 function mover(dt, t) {
   const m = eu(); if (!m || (fase !== 'jogo' && fase !== 'espera')) return
   let x = 0, y = 0
   for (const c of teclas) { x += DIRECOES[c][0]; y += DIRECOES[c][1] }
-  if (dedo) { const [cx, cy] = centro(); x = dedo[0] - cx; y = dedo[1] - cy; if (Math.hypot(x, y) < 14) x = y = 0 }
+  if (dedo) { const [cx, cy] = base || centro(); x = dedo[0] - cx; y = dedo[1] - cy; if (Math.hypot(x, y) < (base ? 8 : 14)) x = y = 0 }
   if (faz?.jogo) x = y = 0 // dentro do minijogo o corpo fica parado
   const d = Math.hypot(x, y), v = PASSO * (m.v ? (levando() ? .88 : 1) : 1.25)
   if (d && faz?.foto) largar()
@@ -242,9 +250,9 @@ function mover(dt, t) {
 }
 let ultPos = 0, pos = ''
 function avisarPos(t) { const p = mim.x.toFixed(2) + ',' + mim.y.toFixed(2); if (eu() && t - ultPos > (p === pos ? 1000 : 90)) { ultPos = t; pos = p; agir({ pos: p.split(',').map(Number), tp }) } }
-const largo = () => lados > 700
-const centro = () => fase === 'espera' ? (largo() ? [lados / 2 + 200, altos / 2 - 30] : [lados / 2, altos * .15 + 10]) : [lados / 2, (altos - 80) / 2]
-function casa() { const m = Math.min(lados, altos); if (fase === 'espera') return largo() ? Math.min((lados - 440) / 2.2, altos / 2 - 90, 250) / VISAO : (altos * .15) / VISAO; return Math.max(24, Math.min(m * .4, (altos - 215) / 2)) / (s.fiscal && eu()?.v ? VISAO_FISCAL : VISAO) }
+const deitado = () => altos <= 480, largo = () => lados > 700 && !deitado(), emPe = () => lados <= 700 && !deitado()
+const centro = () => fase === 'espera' ? (largo() ? [lados / 2 + 200, altos / 2 - 30] : [lados / 2, altos * .15 + 10]) : deitado() ? [lados / 2, altos / 2] : emPe() ? [lados / 2, 62 + (altos - 224) / 2] : [lados / 2, (altos - 80) / 2]
+function casa() { const m = Math.min(lados, altos); if (fase === 'espera') return largo() ? Math.min((lados - 440) / 2.2, altos / 2 - 90, 250) / VISAO : (altos * .15) / VISAO; return (deitado() ? altos / 2 - 14 : emPe() ? Math.max(90, Math.min(lados * .44, (altos - 224) / 2)) : Math.max(24, Math.min(m * .4, (altos - 215) / 2))) / (s.fiscal && eu()?.v ? VISAO_FISCAL : VISAO) }
 
 function desenhar(t) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight
@@ -307,9 +315,10 @@ function desenhar(t) {
   for (const d of ditos) { g.globalAlpha = Math.min(1, (1 - d.i) * 3); g.font = '.52px "Bagel Fat One"'; g.lineWidth = .14; g.strokeStyle = '#142b27'; g.strokeText(d.t, d.x, d.y - d.i * .8); g.fillStyle = d.c; g.fillText(d.t, d.x, d.y - d.i * .8) }
   g.restore(); g.restore()
   if (faz?.foto) { const f = Math.min(1, (agora() - faz.foto) / FOTO); g.strokeStyle = '#142b27'; g.lineWidth = 14; g.beginPath(); g.arc(cx, cy, px * 1.25, 0, 7); g.stroke(); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, px * 1.25, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke() }
+  if (dedo && base && !faz?.jogo) { bola(g, ...base, ALCANCE + 14, 'rgba(251,247,236,.14)'); g.strokeStyle = 'rgba(251,247,236,.45)'; g.lineWidth = 2; g.beginPath(); g.arc(...base, ALCANCE + 14, 0, 7); g.stroke(); bola(g, ...dedo, 24, 'rgba(251,247,236,.75)') }
   if (fase !== 'jogo') return
   // na borda do círculo: a seta do objetivo, e pra vigilância também o resto da bagunça
-  const R = visao * px + 26, na = (a, z, c, i, seta, fg = {}) => { const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; if (seta) { g.save(); g.translate(x, y); g.rotate(a); const p = 4 + Math.sin(seg * 6) * 3; g.fillStyle = c; g.beginPath(); g.moveTo(z + 13 + p, 0); g.lineTo(z * .55 + p, -z * .75); g.lineTo(z * .55 + p, z * .75); g.fill(); g.restore() } bola(g, x, y, z, c); g.save(); g.translate(x, y + (i === 'fogo' ? z * .4 : 0)); g.scale(z * 1.35, z * 1.35); problema[i](g, 0, fg); g.restore() }
+  const R = visao * px + 26, na = (a, z, c, i, seta, fg = {}) => { const x = Math.max(z + 6, Math.min(w - z - 6, cx + Math.cos(a) * R)), y = Math.max(z + 6, Math.min(h - z - 6, cy + Math.sin(a) * R)); if (seta) { g.save(); g.translate(x, y); g.rotate(a); const p = 4 + Math.sin(seg * 6) * 3; g.fillStyle = c; g.beginPath(); g.moveTo(z + 13 + p, 0); g.lineTo(z * .55 + p, -z * .75); g.lineTo(z * .55 + p, z * .75); g.fill(); g.restore() } bola(g, x, y, z, c); g.save(); g.translate(x, y + (i === 'fogo' ? z * .4 : 0)); g.scale(z * 1.35, z * 1.35); problema[i](g, 0, fg); g.restore() }
   if (vigia) for (const q of r.probs) if (!q.m && !q.p && q.t !== 'fogo' && q.n !== m.t && dist(q, mim) > visao) na(Math.atan2(q.y - mim.y, q.x - mim.x), 13, '#7d7a5c', q.t)
   if (alvo && !(dist(alvo, mim) < visao && enxerga(mim, alvo, visao))) {
     let p = alvo; if (guia) p = mim, [0, 0, 0, 0, 0].every(() => { const n = rumo(p, alvo), fim = n === alvo || !enxerga(mim, n, 9); p = n; return !fim })

@@ -8,6 +8,7 @@ export const NOME = (q.get('nome') || 'Você').slice(0, 14)
 const COR = q.get('cor')
 const pra = (d) => COM_GENTE && parent.postMessage(d, '*')
 const enviar = (para, d) => pra({ tipo: 'sala:enviar', para, d })
+export const chat = (aberto) => pra({ tipo: 'recreio:chat', aberto })
 export const contar = (texto, venceu) => pra({ tipo: 'recreio:resultado', texto, venceu })
 
 export const sala = { eu: COM_GENTE ? null : 'eu', aoRetrato() {}, aoSegredo() {} }
