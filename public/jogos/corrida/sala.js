@@ -3,11 +3,9 @@
 // O Recreio leva os recados por postMessage. Se quem conduz sai, a próxima continua do último retrato.
 // Aberto sozinho, fora do Recreio, vira um treino solo.
 import { cars, paints, grid, L, limite, percursos } from './course.js'
-const params = new URLSearchParams(location.search)
-export const COM_GENTE = params.has('sala') && parent !== window
-export const NOME = (params.get('nome') || '').slice(0, 16)
-export const COR = params.get('cor')
-export const avisar = (d) => COM_GENTE && parent.postMessage(d, '*')
+import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome } from '../comum.js'
+export { COM_GENTE, COR, avisar }
+export const NOME = nome('', 16)
 
 const ESPERA = 8000, PILOTOS = 12, MAXIMO = 18
 let eu = COM_GENTE ? null : 'eu',
@@ -19,10 +17,11 @@ const conduz = () => eu !== null && gente[0] === eu
 
 const nova = () => ({ people: new Map(), start: 0, end: 0, laps: 2, mapa: 0, seq: 0 })
 let r = nova()
+const tem = (lista, i) => Number.isInteger(i) && i >= 0 && i < lista.length
 const online = (p) => gente.includes(p.dono)
 function entregar(dono, msg) {
   if (dono === eu) tomada?.chegou(msg)
-  else avisar({ tipo: 'sala:enviar', para: [dono], d: msg })
+  else enviar(msg, [dono])
 }
 function voltarAoGrid() {
   r.start = r.end = 0
@@ -40,8 +39,8 @@ function receber(dono, m) {
   let p = [...r.people.values()].find((q) => q.dono === dono)
   if (!p) {
     if (!m.entrar) return
-    const name = typeof m.name === 'string' ? m.name.trim().slice(0, 16) : ''
-    if (!name || !cars[m.car] || !paints[m.paint]) return entregar(dono, { recusa: 4002 })
+    const name = curto(m.name, 16)
+    if (!name || !tem(cars, m.car) || !tem(paints, m.paint)) return entregar(dono, { recusa: 4002 })
     // quem caiu e voltou retoma o próprio carro
     p = [...r.people.values()].find((q) => !online(q) && !q.out && q.name === name)
     if (p) p.dono = dono
@@ -74,7 +73,7 @@ function receber(dono, m) {
     p.h = Number.isFinite(c.h) ? Math.max(0, Math.min(6, c.h)) : 0
     p.c = Number.isFinite(c.c) ? c.c : 0
     p.s = Number.isFinite(c.s) ? c.s : null // hora de quem dirige; é por ela que as outras telas desenham
-    if (!p.f && c.f > 0 && c.f <= Date.now() - r.start + 1500) {
+    if (!p.f && Number.isFinite(c.f) && c.f >= (r.laps * L) / 60 * 1000 && c.f <= Date.now() - r.start + 1500) {
       p.f = c.f
       p.d = r.laps * L
     }
@@ -87,7 +86,7 @@ function receber(dono, m) {
   }
   if (anfitria() !== p) return
   if (!r.start && Number.isInteger(m.laps) && m.laps >= 1 && m.laps <= 5) r.laps = m.laps
-  if (!r.start && percursos[m.mapa]) r.mapa = m.mapa
+  if (!r.start && tem(percursos, m.mapa)) r.mapa = m.mapa
   if (m.start && !r.start) {
     voltarAoGrid()
     r.start = Date.now() + 4200
@@ -124,7 +123,7 @@ function tique() {
     end: !!r.end,
   }
   tomada?.chegou(msg)
-  if (gente.length > 1) avisar({ tipo: 'sala:enviar', para: null, d: msg })
+  if (gente.length > 1) enviar(msg)
 }
 function assumir() {
   if (!ultimo) return
@@ -134,31 +133,24 @@ function assumir() {
   for (const { online, ...p } of ultimo.ps) r.people.set(p.id, { ...p })
 }
 
-// o relógio vive num worker porque o navegador segura os timers de aba escondida
-new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)']))).onmessage = tique
-
-if (COM_GENTE) {
-  addEventListener('message', (e) => {
-    if (e.source !== parent || !e.data) return
-    const m = e.data
-    if (m.tipo === 'sala:gente' && Array.isArray(m.gente)) {
-      const trocou = eu !== null && eu !== m.eu
-      eu = m.eu
-      gente = m.gente
-      if (conduz() && !conduzia) assumir()
-      conduzia = conduz()
-      if (trocou) tomada?.cair()
+relogio(tique, 50)
+ouvir(
+  (id, lista) => {
+    const trocou = eu !== null && eu !== id
+    eu = id
+    gente = lista
+    if (conduz() && !conduzia) assumir()
+    conduzia = conduz()
+    if (trocou) tomada?.cair()
+  },
+  (de, d) => {
+    if (conduz()) receber(de, d)
+    else if (de === gente[0]) {
+      if (d.ps) ultimo = d
+      tomada?.chegou(d)
     }
-    if (m.tipo === 'sala:msg' && m.d) {
-      if (conduz()) receber(m.de, m.d)
-      else if (m.de === gente[0]) {
-        if (m.d.ps) ultimo = m.d
-        tomada?.chegou(m.d)
-      }
-    }
-  })
-  avisar({ tipo: 'sala:oi' })
-}
+  },
+)
 
 // mesma cara de um WebSocket, para o jogo não precisar saber de nada disso
 export class Tomada {
@@ -178,12 +170,12 @@ export class Tomada {
       // repete até alguém responder: quem conduz pode ainda estar carregando
       this.pedido = texto
       clearInterval(this.insiste)
-      const pedir = () => (conduz() ? receber(eu, m) : avisar({ tipo: 'sala:enviar', para: [gente[0]], d: m }))
+      const pedir = () => (conduz() ? receber(eu, m) : enviar(m, [gente[0]]))
       this.insiste = setInterval(pedir, 1000)
       return pedir()
     }
     if (conduz()) receber(eu, m)
-    else avisar({ tipo: 'sala:enviar', para: [gente[0]], d: m })
+    else enviar(m, [gente[0]])
   }
   chegou(msg) {
     if (msg.id != null || msg.recusa) clearInterval(this.insiste)

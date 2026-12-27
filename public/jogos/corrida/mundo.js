@@ -1,6 +1,6 @@
 // Monta o cenário do percurso em uso: chão, água, pista, o que fica na pista e o entorno de cada mapa.
 import { M, L, point, frame, meia, curva, canteiro, bola, RAMPA, ALTO } from './course.js'
-import { T, align, tela, sorteio, suave, criarPecas, criarMedidor, criarTerreno, criarPista, caixa, bolota, bolinha, tubo, cone, piramide, anel } from './terreno.js'
+import { T, align, tela, sorteio, criarPecas, criarMedidor, criarTerreno, criarPista, caixa, bolota, tubo, cone } from './terreno.js'
 import { escola } from './mapa-escola.js'
 import { rio } from './mapa-rio.js'
 export { align }

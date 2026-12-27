@@ -386,10 +386,11 @@
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" integrity="sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv" crossorigin>
 
 <script type="module">
 import * as THREE from 'three';
@@ -400,11 +401,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+import { COM_GENTE as MULTI, avisar, enviar as mandar, ouvir, relogio, curto, nome } from '../comum.js';   // MULTI: aberto pelo Recreio, ver a seção "várias pessoas"
+
 const isTouchDevice = matchMedia('(pointer: coarse)').matches;
 const Q = isTouchDevice ? .45 : 1;          // qualidade: menos instâncias no celular
-const PARAMS = new URLSearchParams(location.search);
-const MULTI = PARAMS.has('sala') && parent !== window;          // aberto pelo Recreio: ver a seção "várias pessoas"
-const NOME = (PARAMS.get('nome') || 'Alguém').slice(0, 14);
+const NOME = nome('Alguém');
 const humano = (e) => e.isPlayer || !!e.pessoa;
 
 // ---------------------------------------------------------------- constantes
@@ -2299,7 +2300,7 @@ function takeResult(won) {
   const day = Math.floor(gameMin / 1440) + 1;
   G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.T / 60)}:${String(Math.floor(G.T % 60)).padStart(2, '0')}`,
     until: `Aguentou até o dia ${day}, às ${fmtTime(gameMin)}, na fase “${stageAt(G.M).toLowerCase()}”, e andou ${fmtKm(P.dist)} km.`, verdict: verdictFor(won, place, kills), test: TEST };
-  if (MULTI) parent.postMessage({ tipo: 'recreio:resultado', lugar: place, texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` }, '*');
+  avisar({ tipo: 'recreio:resultado', lugar: place, texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` });
 }
 function verdictFor(won, place, kills) {
   if (won) return kills === 0 ? 'A plateia não sabe se aplaude ou se pede o dinheiro de volta: você venceu sem encostar em ninguém.'
@@ -3334,7 +3335,7 @@ for (const b of document.querySelectorAll('#testPanel button')) b.addEventListen
 $('testBtn').addEventListener('click', () => { TEST = true; begin(); });
 $('shareBtn').addEventListener('click', share);
 $('saveBtn').addEventListener('click', saveImage);
-$('againBtn').addEventListener('click', () => { if (MULTI) return parent.postMessage({ tipo: 'recreio:sair' }, '*'); location.href = location.pathname + (TEST ? '?teste' : ''); });
+$('againBtn').addEventListener('click', () => { if (MULTI) return avisar({ tipo: 'recreio:sair' }); location.href = location.pathname + (TEST ? '?teste' : ''); });
 $('watchBtn').addEventListener('click', () => { $('end').hidden = true; hud.hidden = false; $('spec').hidden = false; G.watching = true; });
 $('skipBtn').addEventListener('click', () => {
   // resolve o resto da arena de uma vez
@@ -3358,7 +3359,6 @@ const rede = { eu: null, gente: [], prontos: new Map(), vagas: {}, minha: OESTE,
 // só conduz quem está dentro da partida; antes dela, quem chegou primeiro
 const condutor = () => rede.gente.find((id) => Object.values(rede.vagas).some((v) => v[0] === id)) || rede.gente[0];
 const conduz = () => !MULTI || condutor() === rede.eu;
-const mandar = (d, para = null) => { if (MULTI) parent.postMessage({ tipo: 'sala:enviar', para, d }, '*'); };
 const paraConduz = (d) => mandar(d, [condutor()]);
 const doGlobal = (g) => g >= 100 ? feras.find((f) => f.id === g - 100) || null : g === rede.minha ? PL : tributes[g === OESTE ? rede.minha : g] || null;
 const global = (v) => !v ? null : v.fera ? 100 + v.id : v.isPlayer ? rede.minha : v.i === rede.minha ? OESTE : v.i;
@@ -3506,14 +3506,14 @@ function atualizarEspera() {
 
 const receber = {
   pronto(id, d) {
-    const nome = String(d.nome || 'Alguém').slice(0, 14); rede.prontos.set(id, nome);
+    const nome = curto(d.nome, 14) || 'Alguém'; rede.prontos.set(id, nome);
     if (!d.eco) mandar({ t: 'pronto', nome: NOME, eco: 1 }, [id]);
     if (d.quer && conduz() && rede.comecou && !dePessoa(id)) encaixar(id, nome);
     atualizarEspera();
   },
-  comeca(id, d) { if (!rede.comecou || !conduz()) entrar(d); },
+  comeca(id, d) { if (!rede.comecou || (id === condutor() && !conduz())) entrar(d); },
   tarde() { $('espera').textContent = 'A partida já está no fim. Volte pro pátio e espere a próxima.'; },
-  vagas(id, d) { if (rede.comecou ? conduz() : false) return; if (rede.comecou) aplicarVagas(d.v); else { rede.vagas = d.v; atualizarEspera(); } },
+  vagas(id, d) { if (rede.comecou && (conduz() || id !== condutor())) return; if (rede.comecou) aplicarVagas(d.v); else { rede.vagas = d.v; atualizarEspera(); } },
   itens(id, d) {
     if (conduz()) return;
     if (d.novo) while (pickups.length) takePickup(pickups[0]);
@@ -3559,24 +3559,18 @@ const receber = {
 };
 const ANTES = ['pronto', 'comeca', 'tarde', 'vagas', 'itens'];   // o que vale para quem ainda não entrou na partida
 if (MULTI) {
-  addEventListener('message', (e) => {
-    if (e.source !== parent || !e.data) return;
-    const m = e.data;
-    if (m.tipo === 'sala:gente' && Array.isArray(m.gente)) {
-      const novoEu = rede.eu !== m.eu, novos = m.gente.filter((id) => !rede.gente.includes(id) && id !== m.eu);
-      rede.eu = m.eu; rede.gente = m.gente;
-      if (rede.pronto && (novoEu || novos.length)) mandar({ t: 'pronto', nome: NOME, quer: novoEu && (!started || PL.alive) ? 1 : 0 }, novoEu ? null : novos);
-      mudouGente();
-    }
-    if (m.tipo === 'sala:msg' && m.d && Object.hasOwn(receber, m.d.t) && (rede.comecou || ANTES.includes(m.d.t)) && m.de !== rede.eu && rede.gente.includes(m.de)) receber[m.d.t](m.de, m.d);
-  });
   // com a aba escondida o navegador para de desenhar; quem conduz continua a partida mesmo assim
-  const relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'])));
-  relogio.onmessage = () => { if (document.hidden && started && !G.over && conduz()) { if (countdown > 0) updateCountdown(.1); updateGame(.1); tiqueRede(.1); } };
+  relogio(() => { if (document.hidden && started && !G.over && conduz()) { if (countdown > 0) updateCountdown(.1); updateGame(.1); tiqueRede(.1); } }, 100);
   $('testBtn').hidden = true; $('againBtn').textContent = 'Voltar pro pátio'; $('skipBtn').hidden = true;
   document.querySelector('.tribute strong').textContent = NOME; document.querySelector('.tribute .district').id = 'espera'; document.querySelector('.tribute q').textContent = 'Seus amigos também estão entre os 48. Só um sai.';
   document.querySelector('.cta + .small').textContent = 'Uma partida leva uns 10 minutos. Use fones.';
-  atualizarEspera(); parent.postMessage({ tipo: 'sala:oi' }, '*');
+  atualizarEspera();
+  ouvir((eu, gente) => {
+    const novoEu = rede.eu !== eu, novos = gente.filter((id) => !rede.gente.includes(id) && id !== eu);
+    rede.eu = eu; rede.gente = gente;
+    if (rede.pronto && (novoEu || novos.length)) mandar({ t: 'pronto', nome: NOME, quer: novoEu && (!started || PL.alive) ? 1 : 0 }, novoEu ? null : novos);
+    mudouGente();
+  }, (de, d) => { if (Object.hasOwn(receber, d.t) && (rede.comecou || ANTES.includes(d.t)) && de !== rede.eu) receber[d.t](de, d); });
 }
 function cliqueComecar() {
   if (!MULTI) return begin();
@@ -3587,7 +3581,7 @@ function cliqueComecar() {
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
-let pr = PR, perfAcc = 0, perfFrames = 0;
+let pr = PR, perfAcc = 0, perfFrames = 0, quadroPar = false;
 function adaptResolution(rawDt) {
   perfAcc += rawDt; perfFrames++;
   if (perfAcc < 1.5) return;
@@ -3597,8 +3591,7 @@ function adaptResolution(rawDt) {
   else if (avg < 1 / 40) next = Math.min(PR, pr + .1);
   if (Math.abs(next - pr) > .01) {
     pr = next;
-    renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
-    renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(pr); composer.setPixelRatio(pr);   // já refaz o tamanho sozinho
   }
 }
 function frame() {
@@ -3650,6 +3643,9 @@ function frame() {
   const streamNear = 1 - smooth(4, 40, Math.abs(P.pos.x - streamX(P.pos.z)));
   audio.update(live && !G.dead ? P.hs : 0, t, dt, el, streamNear);
   if (started) updateHUD(dt, el);
+  // no celular, ou quando a máquina não dá conta, a sombra é refeita um quadro sim, outro não
+  renderer.shadowMap.autoUpdate = !(isTouchDevice || pr < PR);
+  if (!renderer.shadowMap.autoUpdate && (quadroPar = !quadroPar)) renderer.shadowMap.needsUpdate = true;
   composer.render();
   requestAnimationFrame(frame);
 }

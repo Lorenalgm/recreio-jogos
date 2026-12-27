@@ -116,7 +116,7 @@ export class Partida {
   receber(id, m) {
     const p = this.achar(id)
     if (!p || !m) return
-    if (Array.isArray(m.pos) && m.tp === this.tp && m.pos.every(Number.isFinite)) { p.x = m.pos[0]; p.y = m.pos[1] }
+    if (Array.isArray(m.pos) && m.pos.length === 2 && m.tp === this.tp && m.pos.every(Number.isFinite)) { p.x = m.pos[0]; p.y = m.pos[1] }
     if (m.comecar) return this.comecar()
     if ('bots' in m) return this.bots(m.bots)
     if (m.denovo && this.fase === 'fim') {

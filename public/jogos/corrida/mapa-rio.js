@@ -1,6 +1,6 @@
 // Beira-rio: fim de tarde, trapiche por cima da água, palafitas, barcos, açaizeiros e a mata no alto.
-import { M, L, point, frame, meia, ponte, canteiro } from './course.js'
-import { T, tela, suave, ruido, caixa, bolota, bolinha, tubo, cone, piramide, juntar } from './terreno.js'
+import { M, L, point, frame, meia, ponte } from './course.js'
+import { T, suave, ruido, caixa, bolota, bolinha, tubo, cone, piramide, juntar } from './terreno.js'
 import { criarEnfeites, cartazes } from './enfeites.js'
 const pi = Math.PI,
   NIVEL = -1.6

@@ -1,6 +1,6 @@
 const ms = (value) => (value == null ? '—' : Math.round(value) + ' ms')
 import * as T from 'three'
-import { frame, point, L, M, paints, usarPercurso, CARGA } from './course.js'
+import { point, L, M, paints, usarPercurso, CARGA } from './course.js'
 import { align, construir } from './mundo.js'
 const box = new T.BoxGeometry(),
   rod = new T.CylinderGeometry(1, 1, 1, 12),

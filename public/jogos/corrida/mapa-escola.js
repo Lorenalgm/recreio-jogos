@@ -1,6 +1,6 @@
 // Morro da Escola: dia claro, morro com a escola em cima e material escolar gigante pelo caminho.
-import { M, L, point, frame, meia, ponte, canteiro } from './course.js'
-import { T, tela, suave, ruido, caixa, bolota, bolinha, tubo, cone, piramide, anel } from './terreno.js'
+import { L, point, frame, meia, ponte } from './course.js'
+import { T, tela, suave, ruido, caixa, bolota, tubo, cone, piramide, anel } from './terreno.js'
 import { criarEnfeites, cartazes } from './enfeites.js'
 const pi = Math.PI
 const LAGO = [-292, -76],

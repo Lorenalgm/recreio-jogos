@@ -290,9 +290,9 @@ function receber(mapa, id) {
     if (s.u && s.u.i !== p.ui) { p.ui = s.u.i; if (!chegou) registrar(Diario.resultado(s.u, p.n, Date.now())); }
     p.c = lim(s.c | 0, 0, 7); p.h = lim(s.h | 0, 0, 6);
     p.ax = lim(num(s.x, p.x), 20, W - 20); p.ay = lim(num(s.y, p.y), PAREDE + 20, H - 12);
-    p.j = s.j && JOGOS.some(j => j.id === s.j.g) ? { g: s.j.g, r: String(s.j.r).slice(0, 12), t: num(s.j.t, 0) } : null;
+    p.j = s.j && JOGOS.some(j => j.id === s.j.g) ? { g: s.j.g, r: Diario.curto(s.j.r, 12), t: num(s.j.t, 0) } : null;
     if (s.e && s.e.i !== p.ei) { p.ei = s.e.i; if (!chegou) p.gesto = { k: s.e.k, t: relogio }; }
-    if (s.m && s.m.i !== p.mi) { p.mi = s.m.i; if (!chegou) falar(p, String(s.m.t).slice(0, 90)); }
+    if (s.m && s.m.i !== p.mi) { p.mi = s.m.i; if (!chegou) falar(p, Diario.curto(s.m.t, 90)); }
     const bt = Array.isArray(s.bt) ? s.bt.slice(0, 4) : null;
     p.bots = bt && bt.filter(Array.isArray).map(([x, y, k, i], n) => {
       const b = p.bots?.[n] || { n: BOTS[n][0], c: BOTS[n][1], h: BOTS[n][2], x: num(x, 1000), y: num(y, 965), lado: 1, bot: true, gi: i };
@@ -639,7 +639,7 @@ $('b-mandar').onclick = () => navigator.share({ title: NOME, text: `Entra na min
 $('b-sair').onclick = () => { if (modo === 'servidor') location.href = location.pathname; else location.reload(); };
 const onde = p => p.j ? 'jogando ' + (JOGOS.find(j => j.id === p.j.g).curto || JOGOS.find(j => j.id === p.j.g).nome) : (z => z?.jogo ? 'na roda: ' + (z.jogo.curto || z.jogo.nome) : p.x > Q.x && p.x < Q.x + Q.w && p.y > Q.y && p.y < Q.y + Q.h ? 'na quadra' : 'no pátio')(zonaDe(p));
 function atualizarGente() {
-  const l = todos(), temBots = l.some(p => p.bot); n = pessoas().length;
+  const l = todos(), temBots = l.some(p => p.bot), n = pessoas().length;
   if (!dentro && turma && !ocupado) mostrarConvite();
   $('b-gente').textContent = modo === 'sozinho' ? 'Gente' : `Sala ${turma}: ${n}`;
   if ($('painel').hidden || $('gente').hidden) return;

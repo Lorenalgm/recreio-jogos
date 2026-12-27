@@ -263,7 +263,7 @@ export function criarCenario(tela3d) {
   function estourar(x, y, s, n, cores, forca = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, f = forca * (0.4 + Math.random()); Object.assign(ps[ip], { x, y, z: -s, vx: Math.cos(a) * f * 0.7, vy: f * (0.7 + Math.random() * 0.7), vz: Math.sin(a) * f * 0.7, v: 0.7 + Math.random() * 0.9, g: Math.random() * 6 }); part.setColorAt(ip, cor.set(cores[i % cores.length])); ip = (ip + 1) % N } part.instanceColor.needsUpdate = true }
   const alvo = new T.Mesh(new T.RingGeometry(0.38, 0.58, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false })); raiz.add(alvo)
 
-  let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.75), soma = 0, quadros = 0, calma = 0, meio = false, par = 0
+  let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.75), soma = 0, quadros = 0, calma = 0, meio = leve, par = 0
   function medir() { r.setPixelRatio(qual); r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 74 : 60; cam.updateProjectionMatrix() }
   addEventListener('resize', medir); medir()
   let velho = -1
@@ -285,7 +285,7 @@ export function criarCenario(tela3d) {
       portao.position.y += ((aberto ? -2.6 : 0) - portao.position.y) * Math.min(1, dt * 12)
       if (velho !== mundo.semente) { velho = mundo.semente; for (const p of portasM) { p.voa = 0; p.m.visible = true; p.m.position.copy(p.casa); p.m.rotation.set(0, 0, 0) } }
       portasM.forEach((p, i) => { if (!mundo.quebradas.has(i) || p.voa > 1.6) return; if (!p.voa) estourar(p.casa.x, 1.5, -p.casa.z, 16, LISTA, 6); p.voa += dt; p.m.position.z -= dt * 9; p.m.position.y = p.casa.y + p.voa * 6 - p.voa * p.voa * 13; p.m.rotation.x -= dt * 7; p.m.rotation.z += dt * (i % 2 ? 3 : -3); if (p.voa > 1.6) p.m.visible = false })
-      for (let i = 0; i < N; i++) { const p = ps[i]; if (p.v <= 0) continue; p.v -= dt; p.vy -= 15 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.g + t * 7, p.g * 2 + t * 5, 0); tmp.scale.setScalar(p.v > 0 ? Math.min(1, p.v * 3) : 0); tmp.updateMatrix(); part.setMatrixAt(i, tmp.matrix) } part.instanceMatrix.needsUpdate = true
+      let vivas = 0; for (let i = 0; i < N; i++) { const p = ps[i]; if (p.v <= 0) continue; vivas++; p.v -= dt; p.vy -= 15 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.g + t * 7, p.g * 2 + t * 5, 0); tmp.scale.setScalar(p.v > 0 ? Math.min(1, p.v * 3) : 0); tmp.updateMatrix(); part.setMatrixAt(i, tmp.matrix) } if (vivas) part.instanceMatrix.needsUpdate = true; part.visible = vivas > 0
       sol.target.position.set(0, foco.y, -foco.s - 6); sol.position.set(9, foco.y + 34, -foco.s + 12)
     },
     quicar(s) { const q = moveis.find((m) => m.disco && Math.abs(m.c.s - s) < 3.5); if (q) q.g.scale.y = 0.45 },

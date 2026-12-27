@@ -9,6 +9,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 
 - `public/jogos.js`: a lista de jogos. Preencha `url` pra ligar um jogo.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
+- `public/jogos/comum.js`: a conversa com o Recreio, que os quatro jogos usam.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
 - `public/apoio.js`: café por Pix e o espaço de anúncio, que só aparece fora dos jogos.
@@ -28,7 +29,9 @@ Pra trocar o nome: `NOME` em `patio.js` e o `<title>` do `index.html`.
 
 1. Crie `public/jogos/<nome>/index.html`. O jogo é uma página comum, sem build.
 2. Adicione uma linha em `public/jogos.js`, com `url: 'jogos/<nome>/index.html'`. Ele ganha um lugar no pátio.
-3. Pra ser multiplayer, troque recados com o Recreio por `postMessage`. O formato está no topo do `jogos.js`, e `jogos/corrida/sala.js` é um exemplo.
+3. Pra ser multiplayer, troque recados com o Recreio por `postMessage`. O formato está no topo do `jogos.js`, e `jogos/comum.js` já faz essa parte (`jogos/gincana/sala.js` é o exemplo mais curto).
+
+Os jogos só podem carregar coisas daqui, a three.js do jsdelivr e as fontes do Google. Pra usar outro endereço, libere em `CSP_JOGOS`, no `server.js`.
 
 O `url` também pode ser um endereço de outro site.
 

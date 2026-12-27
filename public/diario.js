@@ -15,9 +15,10 @@
     if (d.length > MAXIMO) d.splice(Math.max(0, d.findIndex(x => x.k !== 'r')), 1);          // o que é partida fica por último
     return true;
   }
+  const curto = (v, n) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '';   // String() num objeto estranho dá erro
   function resultado(u, n, t) {
     if (!u || typeof u !== 'object' || typeof n !== 'string' || !n) return null;
-    const e = { k: 'r', i: String(u.i).slice(0, 12), n: n.slice(0, 14), g: String(u.g).slice(0, 24), r: String(u.r).slice(0, 12), l: Number.isInteger(u.l) && u.l > 0 && u.l < 1000 ? u.l : 0, t };
+    const e = { k: 'r', i: curto(u.i, 12), n: n.slice(0, 14), g: curto(u.g, 24), r: curto(u.r, 12), l: Number.isInteger(u.l) && u.l > 0 && u.l < 1000 ? u.l : 0, t };
     if (typeof u.v === 'boolean') e.v = u.v;
     return e;
   }
@@ -48,6 +49,6 @@
     l.forEach((x, i) => { x.lugar = i && l[i - 1].v === x.v ? l[i - 1].lugar : i + 1; });
     return l;
   }
-  raiz.Diario = { anotar, resultado, partidas, ranking };
+  raiz.Diario = { curto, anotar, resultado, partidas, ranking };
   if (typeof module !== 'undefined') module.exports = raiz.Diario;
 })(globalThis);

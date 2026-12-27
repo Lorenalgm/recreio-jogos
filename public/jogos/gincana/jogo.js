@@ -3,7 +3,7 @@ import * as K from './pista.js'
 import { FASES } from './fases.js'
 import { criarCenario } from './cenario.js'
 import { criarBoneco } from './boneco.js'
-import { sala, conduz, mandar, avisar, relogio, NOME, COR, CHAPEU, COM_GENTE } from './sala.js'
+import { sala, conduz, mandar, avisar, relogio, curto, NOME, COR, CHAPEU, COM_GENTE } from './sala.js'
 import * as Som from './som.js'
 const $ = (id) => document.getElementById(id), agora = () => performance.now()
 const TOTAL = 12, CORES_BOT = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b']
@@ -89,9 +89,10 @@ function desenharEscolhas() {
 const n2 = (v) => Math.round(v * 100) / 100
 const bandeira = (p) => (p.chao ? 1 : 0) | (p.tonto > 0 ? 2 : 0) | (p.peixe > 0 ? 4 : 0) | (p.morto > 0 ? 8 : 0)
 const compacto = (p) => [n2(p.x), n2(p.s), n2(p.y), n2(p.vx), n2(p.vs), n2(p.ang), bandeira(p), p.f]
-function receberCorpo(o, a) {
-  if (!Array.isArray(a) || a.length < 8 || !a.every(Number.isFinite)) return
+function receberCorpo(o, a, pessoa) {
+  if (!o || !Array.isArray(a) || a.length < 8 || !a.every(Number.isFinite)) return
   const [x, s, y, vx, vs, ang, b, f] = a, novo = !o.a
+  if (pessoa && f && !o.f && (f < 0 || f > tempo() * 1000 + 1500 || s < mundo.f.chegada - 5)) return   // chegada que não aconteceu
   o.a = { x, s, y, t: agora() }; o.vx = vx; o.vs = vs; o.ang = ang; const chao = !!(b & 1); if (o.chao && !chao) o.vy = 6; o.chao = chao; o.tonto = b & 2 ? 0.3 : 0; o.peixe = b & 4 ? 0.3 : 0; o.morto = b & 8 ? 1 : 0; o.f = f
   if (novo || Math.hypot(x - o.x, s - o.s) > 9) { o.x = x; o.s = s; o.y = y }
 }
@@ -119,8 +120,8 @@ sala.aoMudar = () => {
 }
 sala.aoRecado = (de, d) => {
   const o = outras.get(de); if (!o) return
-  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = String(d.nome).slice(0, 14); o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(6, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
-  if (d.t === 'eu' && d.p === prova.id) receberCorpo(o, d.d)
+  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || 'Alguém'; o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(6, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
+  if (d.t === 'eu' && d.p === prova.id) receberCorpo(o, d.d, true)
   if (d.t === 'porta' && d.p === prova.id && Number.isInteger(d.id)) mundo.quebradas.add(d.id)
   if (d.t === 'bisc' && d.p === prova.id && Number.isInteger(d.id) && Number.isFinite(d.q)) { const q = mundo.pisados.get(d.id); if (q === undefined || d.q > q + K.SUMIDO || d.q < q) mundo.pisados.set(d.id, d.q) }
   if (d.t === 'largar' && conduz()) largar(d.e)
@@ -137,9 +138,8 @@ function textoEspera() {
   const l = [...outras.values()].map((o) => o.nome); $('largar').hidden = false
   $('texto').textContent = l.length ? `Na piscina com você: ${l.join(', ')}. O resto é bot.` : 'Só você e os bots por enquanto. Corre, pula e não cai!'
 }
-let quantos = 0
 relogio(() => {
-  quantos++; mandar({ t: 'eu', p: prova.id, d: compacto(eu) })
+  mandar({ t: 'eu', p: prova.id, d: compacto(eu) })
   if (!conduz()) return
   if (document.hidden) simular(0.08, false)      // aba escondida não desenha, mas os bots não podem parar
   arbitrar(); retrato()

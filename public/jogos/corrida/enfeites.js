@@ -1,5 +1,5 @@
 // Peças que os dois mapas usam: plantas, gente, arquibancada, letreiros.
-import { T, tela, caixa, bolota, bolinha, tubo, cone, anel } from './terreno.js'
+import { T, tela, caixa, bolota, bolinha, tubo, cone } from './terreno.js'
 const pi = Math.PI
 
 export function criarEnfeites({ cena, peca, luz, r, vivos }) {

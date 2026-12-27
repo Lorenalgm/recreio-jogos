@@ -2,42 +2,84 @@
 // Também leva recados entre quem está na mesma partida, sem olhar o que tem dentro.
 // Guarda também o diário da sala (entradas, saídas e resultados), que é de onde sai o placar.
 // Nada vai pra disco: quando a última pessoa sai, a turma some. Se já teve partida, o placar espera meia hora.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const { anotar, resultado } = require('./public/diario.js');
 
 const PORTA = process.env.PORT || 3000;
-const MAX_POR_TURMA = 60;
+const MAX_POR_TURMA = 60, MAX_CONEXOES = 1500, MAX_TURMAS = 1000;
+const MAX_FILA = 1 << 20;     // quem não dá conta de receber é desligado, senão a memória enche
 const GUARDA = 30 * 60000;
 const CAMPOS = new Set(['n', 'c', 'h', 'x', 'y', 'e', 'm', 'j', 's', 'b', 'bt', 'sb', 'u']);
 const PUBLICO = path.join(__dirname, 'public');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 
-const servidor = http.createServer((req, res) => {
+// Os jogos só carregam o que é daqui, a three.js do jsdelivr e as fontes do Google.
+const CSP_JOGOS = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+const COMPRIME = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt']);
+
+// Cada arquivo fica na memória já comprimido, e só é lido de novo se mudar no disco.
+const prontos = new Map(); // caminho -> { hora, tamanho, etag, dados, br, gzip }
+async function ler(arquivo) {
+  const { mtimeMs: hora, size: tamanho } = await fs.promises.stat(arquivo), p = prontos.get(arquivo);
+  if (p && p.hora === hora && p.tamanho === tamanho) return p;
+  const dados = await fs.promises.readFile(arquivo), novo = { hora, tamanho, dados, etag: crypto.createHash('sha1').update(dados).digest('base64url') };
+  if (COMPRIME.has(path.extname(arquivo))) {
+    [novo.br, novo.gzip] = await Promise.all([
+      new Promise((ok, no) => zlib.brotliCompress(dados, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }, (e, d) => e ? no(e) : ok(d))),
+      new Promise((ok, no) => zlib.gzip(dados, (e, d) => e ? no(e) : ok(d))),
+    ]);
+  }
+  prontos.set(arquivo, novo);
+  return novo;
+}
+const servidor = http.createServer(async (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
   let rota;
   try { rota = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (rota.endsWith('/')) rota += 'index.html';
-  const arquivo = path.join(PUBLICO, rota);
+  const arquivo = path.join(PUBLICO, rota), tipo = path.extname(arquivo);
   if (!arquivo.startsWith(PUBLICO + path.sep) || rota.includes('\0')) { res.writeHead(404).end(); return; }
-  fs.readFile(arquivo, (erro, dados) => {
-    if (erro) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Não achei essa página.'); return; }
-    res.writeHead(200, { 'content-type': TIPOS[path.extname(arquivo)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(dados);
-  });
+  try {
+    const p = await ler(arquivo), aceita = req.headers['accept-encoding'] || '';
+    const cod = p.br && /\bbr\b/.test(aceita) ? 'br' : p.gzip && /\bgzip\b/.test(aceita) ? 'gzip' : '';
+    const etag = `"${p.etag}${cod && '-' + cod}"`;
+    const cab = {
+      'content-type': TIPOS[tipo] || 'application/octet-stream', etag, vary: 'accept-encoding',
+      'cache-control': tipo === '.woff2' ? 'public, max-age=2592000' : 'no-cache',   // o resto pergunta se mudou e, se não, não baixa
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
+    };
+    if (tipo === '.html') cab['content-security-policy'] = rota.startsWith('/jogos/') ? CSP_JOGOS : "frame-ancestors 'self'";
+    // o proxy da hospedagem pode enfraquecer a etiqueta com W/
+    if ((req.headers['if-none-match'] || '').split(',').some(e => e.trim().replace(/^W\//, '') === etag)) { res.writeHead(304, cab).end(); return; }
+    const corpo = cod ? p[cod] : p.dados;
+    if (cod) cab['content-encoding'] = cod;
+    cab['content-length'] = corpo.length;
+    res.writeHead(200, cab).end(req.method === 'HEAD' ? undefined : corpo);
+  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Não achei essa página.'); }
 });
 
 const turmas = new Map(); // nome -> Map<id, { ws, estado }>, com .diario e .vazia (hora em que a última pessoa saiu)
-const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 8192 });
+// página de outro site não abre conexão aqui
+const daqui = ({ origin, req }) => { try { return !origin || [req.headers.host, req.headers['x-forwarded-host']].includes(new URL(origin).host); } catch { return false; } };
+const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 8192, verifyClient: daqui });
+function mandar(ws, texto) {
+  if (ws.readyState !== 1) return;
+  if (ws.bufferedAmount > MAX_FILA) ws.terminate(); else ws.send(texto);
+}
 
 wss.on('connection', (ws, req) => {
   const nome = (new URL(req.url, 'http://x').searchParams.get('turma') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+  ws.on('error', () => {});
   if (!nome) { ws.close(4000, 'sem sala'); return; }
+  if (wss.clients.size > MAX_CONEXOES || (!turmas.has(nome) && turmas.size >= MAX_TURMAS)) { ws.close(4001, 'cheio'); return; }
   if (!turmas.has(nome)) turmas.set(nome, Object.assign(new Map(), { diario: [], vazia: 0 }));
   const turma = turmas.get(nome);
   if (turma.size >= MAX_POR_TURMA) { ws.close(4001, 'cheio'); return; }
 
   const id = crypto.randomBytes(6).toString('hex');
   const eu = { ws, estado: {} };
-  const avisar = o => { const t = JSON.stringify(o); for (const [i, p] of turma) if (i !== id && p.ws.readyState === 1) p.ws.send(t); };
+  const avisar = o => { const t = JSON.stringify(o); for (const [i, p] of turma) if (i !== id) mandar(p.ws, t); };
   turma.vazia = 0;
   ws.send(JSON.stringify({ agora: Date.now(), diario: turma.diario, eu: id, todos: Object.fromEntries([...turma].map(([i, p]) => [i, p.estado])) }));
   turma.set(id, eu);
@@ -45,18 +87,18 @@ wss.on('connection', (ws, req) => {
 
   let creditos = 120, ultimo = Date.now();
   ws.on('pong', () => { ws.vivo = true; });
-  ws.on('error', () => {});
-  ws.on('message', bruto => {
+  ws.on('message', bruto => { try { receber(bruto); } catch {} });   // recado estragado não pode derrubar o servidor
+  function receber(bruto) {
     const agora = Date.now();
     creditos = Math.min(120, creditos + (agora - ultimo) * 0.08); ultimo = agora;
     if (creditos < 1) return;
     creditos--;
-    let m; try { m = JSON.parse(bruto); } catch { return; }
+    const m = JSON.parse(bruto);
     if (!m || typeof m !== 'object') return;
     if ('jogo' in m) {                                     // recado de jogo: só pra quem está na mesma sala
       const sala = eu.estado.j?.r; if (!sala) return;
       const t = JSON.stringify({ jogo: m.jogo, de: id });
-      for (const [i, p] of turma) if (i !== id && p.estado.j?.r === sala && (!Array.isArray(m.para) || m.para.includes(i)) && p.ws.readyState === 1) p.ws.send(t);
+      for (const [i, p] of turma) if (i !== id && p.estado.j?.r === sala && (!Array.isArray(m.para) || m.para.includes(i))) mandar(p.ws, t);
       return;
     }
     const c = {};
@@ -69,7 +111,7 @@ wss.on('connection', (ws, req) => {
     const r = c.u && resultado(c.u, n, agora); if (r) anotar(turma.diario, r);
     eu.estado = novo;
     avisar({ id, c });
-  });
+  }
   ws.on('close', () => {
     turma.delete(id);
     avisar({ saiu: id });
