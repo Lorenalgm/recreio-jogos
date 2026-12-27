@@ -51,6 +51,7 @@ export async function start() {
     received = 0,
     screen = '',
     keys = 0,
+    teclado = 0,
     meu = null, // o meu carro nesta prova
     quando = 0,
     antes = false,
@@ -59,6 +60,7 @@ export async function start() {
     lag = 0,
     lastState = 0
   let pisou = null // quando apertou o acelerador, pra largada com turbo
+  const dedos = new Map() // cada dedo na tela e o botão em que ele está
   const chegadas = new Map() // quem já cruzou a linha segue andando um pouco
   let lastHUD = 0,
     retryStart = 0,
@@ -181,7 +183,7 @@ export async function start() {
     socket.onclose = (e) => {
       if (socket !== ws || stopped) return
       joined = false
-      keys = 0
+      soltarTudo()
       if (e.code === 4001) return fail('O grid está cheio.')
       if (e.code === 4002) return fail('Confira seu nome e seu carro.')
       retryStart ||= Date.now()
@@ -232,9 +234,7 @@ export async function start() {
     const next = phase + '-' + admin + '-' + me.watch
     if (next !== screen) {
       // virar anfitriã no meio da prova não pode soltar o acelerador
-      if (phase !== 'race' || !screen.startsWith('race')) {
-        keys = 0
-      }
+      if (phase !== 'race' || !screen.startsWith('race')) soltarTudo()
       screen = next
       if (phase !== 'race') {
         ui.innerHTML = end
@@ -268,7 +268,7 @@ export async function start() {
           '</div><div id="farol" hidden><div><i></i><i></i><i></i></div><b></b><span></span></div><div class="center" id="count"></div>' +
           (me.watch
             ? '<div class="keybar"><button id="switch">Trocar câmera →</button></div>'
-            : '<div class="keybar guia"><div><button data-k="1" aria-label="Virar pra esquerda">◀</button><button data-k="2" aria-label="Virar pra direita">▶</button></div><div><button data-k="8">Frear</button><button data-k="4">Acelerar</button></div></div>')
+            : '<div class="keybar guia"><div><button data-k="1" aria-label="Virar pra esquerda"><svg viewBox="0 0 24 24"><path d="M17 3.5v17L4 12z"/></svg></button><button data-k="2" aria-label="Virar pra direita"><svg viewBox="0 0 24 24"><path d="M7 3.5v17L20 12z"/></svg></button></div><div><button data-k="8">Frear</button><button data-k="4">Acelerar</button></div></div>')
         if (me.watch)
           $('switch').onclick = () => {
             watchId = drivers[(drivers.findIndex((q) => q.id === watchId) + 1) % drivers.length]?.id
@@ -279,13 +279,7 @@ export async function start() {
             $('stop').dataset.certeza = 1
             $('stop').textContent = 'Reiniciar pra todos?'
           }
-        for (const b of document.querySelectorAll('[data-k]')) {
-          b.onpointerdown = (e) => {
-            b.setPointerCapture(e.pointerId)
-            key(+b.dataset.k, true)
-          }
-          b.onlostpointercapture = () => key(+b.dataset.k, false)
-        }
+        somar()
       }
     }
     if (end || t === null) {
@@ -414,11 +408,58 @@ export async function start() {
     const a = (v) => +v.toFixed(2)
     send({ eu: { d: a(meu.d), x: a(meu.x), v: a(meu.v), dx: a(meu.dx), b: a(meu.b), hit: a(meu.hit), h: a(meu.h), c: a(meu.c), n: meu.n, f: meu.f, s: Math.round(quando) } })
   }, 50)
-  function key(bit, down) {
-    if (bit === 4 && down && !(keys & 4)) pisou = tempo
-    keys = down ? keys | bit : keys & ~bit
-    document.querySelector('[data-k="' + bit + '"]')?.classList.toggle('held', down)
+  // o que está apertado é a soma do teclado com os dedos na tela
+  function somar() {
+    let agora = teclado
+    for (const bit of dedos.values()) agora |= bit
+    if (agora & 4 && !(keys & 4)) pisou = tempo
+    keys = agora
+    for (const b of document.querySelectorAll('[data-k]')) b.classList.toggle('held', !!(keys & b.dataset.k))
   }
+  function soltarTudo() {
+    teclado = 0
+    dedos.clear()
+    somar()
+  }
+  // Os toques são ouvidos na página, não em cada botão: assim nada fica preso quando os botões são
+  // redesenhados, e dá pra escorregar o dedo de uma seta pra outra sem levantar.
+  const botaoEm = (e) => {
+    let perto = 0,
+      dist = 30 // folga em volta do botão, em pixels
+    for (const b of document.querySelectorAll('[data-k]')) {
+      const r = b.getBoundingClientRect(),
+        d = Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) - r.width / 2
+      if (d < dist) (dist = d), (perto = +b.dataset.k)
+    }
+    return perto
+  }
+  const livre = (e) => phase === 'race' && !e.target.closest?.('button:not([data-k]), select, input')
+  addEventListener('pointerdown', (e) => {
+    if (!livre(e) || e.button > 0) return
+    const bit = botaoEm(e)
+    if (!bit) return
+    dedos.set(e.pointerId, bit)
+    somar()
+  })
+  addEventListener('pointermove', (e) => {
+    if (!dedos.has(e.pointerId)) return
+    // saiu um pouco do botão: continua valendo o último
+    const bit = botaoEm(e)
+    if (!bit || bit === dedos.get(e.pointerId)) return
+    dedos.set(e.pointerId, bit)
+    somar()
+  })
+  for (const n of ['pointerup', 'pointercancel'])
+    addEventListener(n, (e) => {
+      if (dedos.delete(e.pointerId)) somar()
+    })
+  // sem isto o navegador do celular entende o dedo parado como "copiar texto" e corta o toque
+  for (const n of ['touchstart', 'touchmove'])
+    addEventListener(n, (e) => { if (livre(e) && e.cancelable) e.preventDefault() }, { passive: false })
+  for (const n of ['touchend', 'touchcancel'])
+    addEventListener(n, (e) => { if (!e.touches.length && dedos.size) { dedos.clear(); somar() } })
+  for (const n of ['contextmenu', 'selectstart', 'dragstart'])
+    addEventListener(n, (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault() })
   function keyboard(e) {
     if (e.target.tagName === 'SELECT') return
     const b = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, KeyA: 1, KeyD: 2, KeyW: 4, KeyS: 8 }[
@@ -426,14 +467,13 @@ export async function start() {
     ]
     if (b && phase === 'race' && !e.repeat) {
       e.preventDefault()
-      key(b, e.type === 'keydown')
+      teclado = e.type === 'keydown' ? teclado | b : teclado & ~b
+      somar()
     }
   }
   onkeydown = onkeyup = keyboard
-  onblur = () => {
-    keys = 0
-    document.querySelectorAll('.held').forEach((b) => b.classList.remove('held'))
-  }
+  onblur = soltarTudo
+  document.addEventListener('visibilitychange', () => document.hidden && soltarTudo())
   setInterval(() => {
     if (ws && performance.now() - lastState > 6000 && ws.readyState < 2) ws.close()
   }, 300)

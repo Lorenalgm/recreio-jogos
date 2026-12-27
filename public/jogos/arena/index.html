@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Amanhecer na Arena</title>
 <meta name="author" content="Lorena">
 <script>
@@ -30,6 +31,8 @@
   }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; overflow: hidden; background: var(--dusk); color: var(--ink); font-family: var(--f-body); }
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
   #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
   #vignette { position: fixed; inset: 0; pointer-events: none; opacity: .3;
     background: radial-gradient(ellipse at center, transparent 48%, rgba(var(--vig), .85) 100%); }
@@ -111,7 +114,6 @@
   #aliado { right: calc(20px + env(safe-area-inset-right, 0px)); top: calc(252px + env(safe-area-inset-top, 0px)); width: 172px; display: grid; gap: 5px; font: 500 12px/1.35 var(--f-body); background: rgba(18,52,34,.82); border-radius: 10px; padding: 9px 12px; color: #dff8e9; text-shadow: none; }
   #aliado[hidden] { display: none; } #aliado b { font: 700 15px var(--f-body); color: #fff; } #aliado .bar { width: 100%; } #aliado i { background: #6ff0a4; } #aliado i.low { background: #ff4f6d; }
   #aliado kbd { font: 700 11px var(--f-body); color: #123422; background: #6ff0a4; border: 0; border-radius: 4px; padding: 2px 6px; } #aliado u { display: block; height: 5px; border-radius: 3px; background: #ff4f6d; }
-  @media (pointer: coarse) { #aliado { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(116px + env(safe-area-inset-right, 0px)); width: 128px; padding: 6px 9px; } #alTecla { display: none; } }
   .tag.al { background: rgba(24,96,58,.9); border-color: #6ff0a4 !important; font-size: 13px; } .tag.al span { color: #c9f7db; }
   #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 600 30px var(--f-mono); color: #ffd23f; opacity: 0; pointer-events: none; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
@@ -127,9 +129,6 @@
   #spec { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; font: 12px var(--f-mono); text-shadow: 0 1px 8px #000; }
   #hud.dead :is(.bars, .weapon, .cross, .prompt, .tip, .keycard) { display: none; }
   #end .row { display: flex; gap: 12px; flex-wrap: wrap; }
-  #touch .act { position: fixed; border-radius: 50%; width: 52px; height: 52px; border: 1px solid var(--line); background: rgba(255,240,225,.1); color: var(--ink); font: 600 10px var(--f-body); text-transform: uppercase; }
-  @media (pointer: coarse) { .bars { bottom: 12px; } .weapon { bottom: 52px; } #feed { font-size: 10px; } .hud-tr canvas { width: 104px; height: 104px; } }
-  @media (pointer: coarse) { #jumpBtn { right: 16px !important; bottom: 24px !important; } #touch .stick { bottom: 24px; } .hud-tr canvas { width: 84px; height: 84px; } .bars { letter-spacing: .06em; gap: 5px 8px; } .bars .bar { width: 64px; } #missao { font-size: 13px; } #memorial { display: none; } }
   @media (max-height: 520px) {
     .screen { overflow-y: auto; align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
     .panel { gap: 8px; margin-bottom: 0; }
@@ -216,6 +215,49 @@
     .score { padding: 6px 14px; gap: 4px; } .score .place { font-size: 34px; } .score blockquote { font-size: 13px; }
     .result .go, .result .ghost { padding: 8px 14px; font-size: 13px; }
   }
+  /* Celular. Cada coisa tem o seu lugar: relógio e barras no canto de cima à esquerda, radar à direita,
+     direcional e botões embaixo. Em pé os botões fazem 3 fileiras; deitado, 2, pra não chegar no radar. */
+  #touch { --d: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); }
+  #touch .stick { left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(20px + var(--b)); width: 110px; height: 110px; }
+  #touch button { position: fixed; border-radius: 50%; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.6); box-sizing: border-box; padding: 0; touch-action: none; letter-spacing: 0; text-transform: none; font: 700 11px var(--f-body); background: rgba(29,22,34,.5); border: 1.5px solid rgba(255,236,210,.42); right: calc(var(--x) + var(--d)); bottom: calc(var(--y) + var(--b)); width: 52px; height: 52px; }
+  #touch button:active { background: var(--gold); color: #2c1a0c; }
+  #touch #jumpBtn { --x: 14px; --y: 20px; width: 72px; height: 72px; font-size: 14px; }
+  #touch #bHit { --x: 94px; --y: 20px; width: 60px; height: 60px; font-size: 13px; background: rgba(176,58,46,.62); }
+  #touch #bDodge { --x: 162px; --y: 20px; }
+  #touch #bUse { --x: 24px; --y: 102px; } #touch #bThrow { --x: 94px; --y: 90px; } #touch #bCrouch { --x: 162px; --y: 82px; }
+  #touch #bNext { --x: 24px; --y: 164px; } #touch #bHeal { --x: 94px; --y: 152px; } #touch #bAliado { --x: 162px; --y: 144px; }
+  @media (pointer: coarse) {
+    .hud-tl { top: 10px; left: calc(12px + env(safe-area-inset-left, 0px)); } .hud-tr { top: 10px; right: calc(12px + env(safe-area-inset-right, 0px)); }
+    .clock, .big { font-size: 26px; } .sub { font-size: 11px; } .hud-tr canvas { width: 84px; height: 84px; margin-top: 6px; }
+    .bars { left: calc(12px + env(safe-area-inset-left, 0px)); top: 60px; bottom: auto; transform: none; grid-template-columns: auto 58px; gap: 3px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+    .bars .bar { width: 58px; height: 5px; }
+    #missao { left: calc(12px + env(safe-area-inset-left, 0px)); top: 156px; transform: none; text-align: left; box-sizing: border-box; max-width: calc(100vw - 164px); font-size: 13px; padding: 6px 10px; }
+    #missao.nova { animation: novaCel .5s; } #missao span { font-size: 12px; }
+    #aliado { top: 156px; right: calc(12px + env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 128px; padding: 6px 9px; } #alTecla { display: none; }
+    #feed { left: calc(12px + env(safe-area-inset-left, 0px)); top: 262px; font-size: 10px; line-height: 1.5; max-width: 52vw; max-height: 60px; overflow: hidden; }
+    #banner { top: 35%; } #memorial { display: none; }
+    .weapon { left: 12px; right: 12px; bottom: calc(226px + env(safe-area-inset-bottom, 0px)); transform: none; white-space: normal; }
+    .weapon .slot { pointer-events: auto; padding: 6px 11px; } .weapon .slot.off { display: none; }
+    .tip { bottom: calc(366px + env(safe-area-inset-bottom, 0px)) !important; width: calc(100vw - 32px); white-space: normal; text-align: center; }
+    #ganhos { bottom: calc(360px + env(safe-area-inset-bottom, 0px)); } .prompt { max-width: calc(100vw - 48px); box-sizing: border-box; white-space: normal; top: auto; bottom: calc(302px + env(safe-area-inset-bottom, 0px)); width: max-content; } .prompt kbd { flex: none; white-space: nowrap; }
+    #sun { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  @media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-height: 620px) { #feed { display: none; } }
+  @keyframes novaCel { 0% { transform: scale(.7); } 60% { transform: scale(1.07); } }
+  @media (pointer: coarse) and (min-aspect-ratio: 1/1) {
+    #touch .stick { bottom: calc(12px + var(--b)); }
+    #touch #jumpBtn { --y: 12px; } #touch #bHit { --y: 12px; } #touch #bDodge { --y: 12px; } #touch #bCrouch { --x: 220px; --y: 12px; }
+    #touch #bUse { --x: 24px; --y: 90px; } #touch #bThrow { --x: 94px; --y: 78px; } #touch #bHeal { --x: 162px; --y: 70px; } #touch #bNext { --x: 220px; --y: 70px; } #touch #bAliado { --x: 278px; --y: 12px; }
+    .hud-tr canvas { width: 74px; height: 74px; margin-top: 4px; }
+    #missao { left: calc(150px + env(safe-area-inset-left, 0px)); top: 10px; max-width: min(340px, calc(100vw - 410px)); }
+    #aliado { top: 10px; right: calc(112px + env(safe-area-inset-right, 0px)); }
+    #feed { left: calc(150px + env(safe-area-inset-left, 0px)); top: 104px; max-width: 30vw; max-height: 45px; }
+    #banner { top: 34%; } #banner b { font-size: 36px; }
+    .prompt { left: calc(50% - 102px); bottom: calc(106px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 480px); font-size: 13px; }
+    .weapon { left: calc(134px + env(safe-area-inset-left, 0px)); right: calc(338px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .weapon.slots { gap: 4px; } .weapon .slot { padding: 4px 9px; font-size: 11px; }
+    .tip { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; } #ganhos { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  }
   .credit b { color: var(--ink); } .credit a { color: var(--gold); text-underline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { .go, .tip { transition: none; } }
 </style>
@@ -259,14 +301,14 @@
 <div id="touch" hidden>
   <div class="stick" id="stick"><i id="knob"></i></div>
   <button id="jumpBtn" type="button">pular</button>
-  <button class="act" id="bHit" type="button" style="right:118px;bottom:24px">golpe</button>
-  <button class="act" id="bThrow" type="button" style="right:118px;bottom:82px">atirar</button>
-  <button class="act" id="bUse" type="button" style="right:62px;bottom:112px">pegar</button>
-  <button class="act" id="bNext" type="button" style="right:6px;bottom:112px">arma</button>
-  <button class="act" id="bHeal" type="button" style="right:62px;bottom:170px">curar</button>
-  <button class="act" id="bAliado" type="button" style="right:118px;bottom:170px" hidden>aliado</button>
-  <button class="act" id="bDodge" type="button" style="right:176px;bottom:24px">esquiva</button>
-  <button class="act" id="bCrouch" type="button" style="right:176px;bottom:82px">agachar</button>
+  <button class="act" id="bHit" type="button">golpe</button>
+  <button class="act" id="bThrow" type="button">atirar</button>
+  <button class="act" id="bUse" type="button">pegar</button>
+  <button class="act" id="bNext" type="button">arma</button>
+  <button class="act" id="bHeal" type="button">curar</button>
+  <button class="act" id="bAliado" type="button" hidden>aliado</button>
+  <button class="act" id="bDodge" type="button">esquiva</button>
+  <button class="act" id="bCrouch" type="button">agachar</button>
 </div>
 
 <div id="spec" hidden><span id="specInfo"></span><button class="go" id="skipBtn" type="button">Ver quem vence agora</button></div>
@@ -2891,8 +2933,8 @@ function updateGameUI(dt) {
   const novo = (k) => G.novo === k && performance.now() < G.novoAte ? ' novo' : '';
   const slots = WORDER.map((w, i) => {
     const has = w === 'punhos' || PL.inv[w] > 0, n = w === 'arco' ? (has ? PL.arrows : '') : w !== 'punhos' && PL.inv[w] > 1 ? PL.inv[w] : '';
-    return `<span class="slot${w === PL.weapon ? ' on' : ''}${has ? '' : ' off'}${novo(w)}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}${WEAPONS[w].nome}${n !== '' ? `<small>${n}</small>` : ''}</span>`;
-  }).join('') + `<span class="slot cantil${novo('cantil')}">cantil<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}bandagem<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot on">agachado</span>' : '');
+    return `<span data-w="${w}" class="slot${w === PL.weapon ? ' on' : ''}${has ? '' : ' off'}${novo(w)}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}${WEAPONS[w].nome}${n !== '' ? `<small>${n}</small>` : ''}</span>`;
+  }).join('') + `<span data-w="cantil" class="slot cantil${novo('cantil')}">cantil<small>${corpo.cantil}</small></span>` + (PL.meds ? `<span data-w="med" class="slot med${novo('med')}">${isTouch ? '' : '<kbd>F</kbd>'}bandagem<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot on">agachado</span>' : '');
   if (slots !== weaponEl.dataset.s) { weaponEl.dataset.s = slots; weaponEl.innerHTML = slots; }
   if (TEST) updateTestPanel();
   const u = canAct() && usoAgora();
@@ -3232,6 +3274,11 @@ addEventListener('keydown', (e) => {
 });
 for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', interact], ['bHeal', heal], ['bNext', () => cycleWeapon(1)], ['bDodge', dodge], ['bAliado', mandarAliado], ['bCrouch', () => { PL.crouch = !PL.crouch; }]])
   $(id).addEventListener('touchstart', (e) => { fn(); e.preventDefault(); }, { passive: false });
+// no celular dá pra tocar direto na arma, no cantil ou na bandagem
+weaponEl.addEventListener('touchstart', (e) => {
+  const w = e.target.closest('[data-w]')?.dataset.w; e.preventDefault(); if (!w || !canAct()) return;
+  if (w === 'med') heal(); else if (w === 'cantil') { if (corpo.cantil) beber(false); } else selectWeapon(w);
+}, { passive: false });
 // atalhos na tela: abertos no começo, H esconde ou mostra
 const keycard = $('keycard');
 let keysTouched = false;

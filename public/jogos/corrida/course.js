@@ -119,10 +119,21 @@ export function drive(p, dt, laps, t = 0) {
     ar = p.h > 0.05 && p.h > chao(p.d, p.x) + 0.05,
     curvatura = curva(p.d)
   const drift = ar ? 0 : Math.max(-10, Math.min(10, curvatura * p.v * p.v * 0.48))
-  p.dx += (dir * car.grip * (ar ? 0.6 : 1) - drift - p.dx) * Math.min(1, dt * (ar ? 3 : 9))
-  p.x += p.dx * dt
   const lado = borda(p.d)
-  p.x = Math.max(-lado, Math.min(lado, p.x))
+  let vira = dir * car.grip * (ar ? 0.6 : 1) - drift
+  // Na beira, a pista puxa o carro de volta: ninguém fica preso ali. Só não puxa quem insiste em sair.
+  const beira = Math.min(meia(p.d) - 0.9, lado - 0.7),
+    ajuda = ar ? 0 : Math.max(0, Math.min(1, (Math.abs(p.x) - beira) / 0.7)),
+    s = Math.sign(p.x),
+    // embalado na curva ele ainda escapa e perde velocidade; devagar, sempre volta
+    firme = dir || ponte(p.d) ? 1 : Math.max(0, Math.min(1, (30 - p.v) / 8))
+  if (ajuda && dir !== s) vira += (-s * Math.max(dir ? 9 : 3.5, -s * vira) - vira) * ajuda * firme
+  p.dx += (vira - p.dx) * Math.min(1, dt * (ar ? 3 : 9))
+  p.x += p.dx * dt
+  if (Math.abs(p.x) > lado) {
+    p.x = Math.sign(p.x) * lado
+    if (p.dx * p.x > 0) p.dx = 0 // encostou: não guarda embalo pra fora
+  }
   // canteiro no meio: escorrega pro lado mais perto
   const ilha = canteiro(p.d)
   if (ilha && Math.abs(p.x) < ilha + 1.05) {
@@ -140,7 +151,7 @@ export function drive(p, dt, laps, t = 0) {
   p.b = Math.max(0, p.b - dt)
   p.hit = Math.max(0, p.hit - dt)
   const fora = !ar && Math.abs(p.x) > meia(p.d) - 0.2 && !ponte(p.d)
-  const target = p.k & 8 ? 0 : p.hit ? 9 : fora ? 15 : p.b ? 49 : p.k & 4 ? car.speed + (p.vacuo ? 6 : 0) : 0
+  const target = p.k & 8 ? 0 : p.hit ? 9 : fora ? 19 : p.b ? 49 : p.k & 4 ? car.speed + (p.vacuo ? 6 : 0) : 0
   if (!ar) p.v += (target - p.v) * dt * (p.k & 8 ? 5 : car.acc)
   const old = p.d
   p.d = Math.min(laps * L, old + p.v * dt)
