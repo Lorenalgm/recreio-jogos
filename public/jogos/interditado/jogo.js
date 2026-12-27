@@ -3,6 +3,7 @@ import { VISAO, VISAO_FISCAL, VISAO_ESCURO, PASSO, FOTO, MINIMO } from './regras
 import { sala, agir, contar, chat, estouDentro } from './sala.js'
 import { planta, problema, cozinheiro, bola, pose, FOGOES } from './desenho.js'
 import { abrir } from './tarefas.js'
+import { criarHistoria } from './historia.js'
 
 const $ = (id) => document.getElementById(id)
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -26,6 +27,21 @@ addEventListener('pointerdown', acorda); addEventListener('keydown', acorda)
 const estoura = (x, y, n, cores, v = 3) => { if (calmo) n = Math.min(n, 4); for (let i = 0; i < n; i++) { const a = Math.random() * 7, k = (.3 + Math.random() * .7) * v; po.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k - v * .3, t: 0, d: .35 + Math.random() * .4, c: cores[i % cores.length], r: .04 + Math.random() * .08 }) } }
 const dizer = (x, y, t, c = '#fff') => ditos.push({ x, y, t, c, i: 0 })
 
+/* ---------- historinha e dicas da primeira vez ---------- */
+const historia = criarHistoria({ nota, aoFechar: () => tela.focus() })
+$('b-hist').onclick = () => { acorda(); teclas.clear(); historia.abrir() }
+const DICAS = {
+  cozinha: 'A barra verde é da equipe, e as multas são da vigilância. Quem encher primeiro ganha.',
+  vigilancia: 'Arrume um pouco também. Quem nunca arruma nada fica suspeito, mas cada conserto ajuda a cozinha.',
+}
+let dicaT
+function dica(k) { // uma vez só pra cada papel
+  try { if (localStorage.getItem('interditado-dica-' + k)) return; localStorage.setItem('interditado-dica-' + k, '1') } catch { return }
+  texto($('dica').firstElementChild, DICAS[k]); $('dica').hidden = false; clearTimeout(dicaT); dicaT = setTimeout(semDica, 12000)
+}
+const semDica = () => { clearTimeout(dicaT); $('dica').hidden = true }
+$('dica').lastElementChild.onclick = () => { semDica(); tela.focus() }
+
 /* ---------- o que chega da sala ---------- */
 sala.aoSegredo = (n) => { s = n; sEm = agora() }
 sala.aoRetrato = (n) => {
@@ -45,7 +61,8 @@ sala.aoRetrato = (n) => {
   paineis()
 }
 function mudou(f) {
-  const antes = fase; fase = f; document.body.className = f; largar(); voto = undefined; dedo = null
+  const antes = fase; fase = f; document.body.className = f; largar(); voto = undefined; dedo = null; semDica()
+  if (f !== 'espera') historia.fechar(false); else if (historia.nova && !antes) historia.abrir()
   if (f === 'reuniao') { chat(true); $('mesa').scrollTop = 0 } else if (antes === 'reuniao') chat(false)
   if (f === 'alerta') { melodia([660, 520, 660, 520, 780], .13, .08); teclas.clear() }
   if (f === 'papel') melodia([196, 262, 330], .2)
@@ -53,7 +70,7 @@ function mudou(f) {
     melodia([392, 494, 587, 784], .13)
     if (antes && antes !== 'espera' && eu()) { const deu = r.fim.ganhou === 'fiscal'; contar(!s.fiscal ? '' : deu ? 'Interditei a cozinha!' : 'Descobriram que eu era da vigilância.', deu === !!s.fiscal) }
   }
-  if (f === 'jogo') tela.focus()
+  if (f === 'jogo') { tela.focus(); if (antes === 'papel' && eu()?.v) dica(s.fiscal ? 'vigilancia' : 'cozinha') }
 }
 
 /* ---------- painéis ---------- */

@@ -14,6 +14,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/rede.js`: conexão.
 - `public/apoio.js`: café por Pix e o espaço de anúncio, que só aparece fora dos jogos.
 - `public/diario.js`: entradas, saídas e resultados da sala. O placar sai daqui.
+- `public/jogos/interditado/historia.js`: os quadros que explicam o Interditado na primeira vez.
 - `server.js`: serve o site e repassa o estado de quem está online. Não grava nada.
 
 Só se entra numa sala: criando uma, digitando o código de 4 letras ou abrindo o link `/?sala=CÓDIGO`.
