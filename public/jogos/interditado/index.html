@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Interditado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(../../fontes/bagel.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Onest;src:url(../../fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--breu:#0d1a18;--tinta:#142b27;--louca:#fbf7ec;--sombra:#e6e0cf;--multa:#ffd23f;--tomate:#e5432d;--verde:#3f9b57}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--breu);color:var(--louca);font:16px/1.4 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+button{font:inherit;font-weight:700;color:var(--tinta);cursor:pointer;border:0;min-height:50px;padding:0 20px;border-radius:14px;background:var(--louca);touch-action:manipulation}
+button:hover:enabled{background:#fff}button:active:enabled{transform:translateY(2px)}
+button:disabled{opacity:.5;cursor:default}
+.forte{background:var(--multa)}.forte:hover:enabled{background:#ffdf74}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.papel :focus-visible{outline-color:var(--tinta)}
+[hidden]{display:none!important}
+#tela{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+.papel{background:var(--louca);color:var(--tinta);border-radius:22px;padding:20px}
+
+#placar{position:fixed;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;pointer-events:none;font-weight:700}
+#placar>div{display:grid;gap:5px}
+#barra{width:min(250px,38vw);height:22px;border-radius:11px;background:rgba(251,247,236,.16);overflow:hidden}
+#barra i{display:block;height:100%;width:0;background:#5cc27a;border-radius:11px;transition:width .35s}
+#lado-v{justify-items:end}
+#multas{display:flex;gap:5px}
+#multas i{width:17px;height:22px;border-radius:3px;background:rgba(255,210,63,.2)}
+#multas i.sim{background:var(--multa)}
+#multas i.nova{animation:cola .5s}
+@keyframes cola{0%{transform:scale(3.4) rotate(-20deg)}}
+
+#baixo{position:fixed;left:12px;right:12px;bottom:12px;display:grid;justify-items:center;gap:10px;pointer-events:none}
+@media(min-width:701px){.espera #baixo{left:420px}}
+#acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#acoes button{pointer-events:auto;box-shadow:0 0 0 3px var(--breu)}
+#acoes .forte{font-size:19px;min-height:56px;padding:0 26px}
+#acoes kbd{font:inherit;font-size:14px;opacity:.6;margin-left:10px}
+@media(hover:none){#acoes kbd{display:none}}
+#cartao{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 10px;border-radius:18px;max-width:100%}
+#cartao canvas{flex:none}
+#cartao b{display:block;font:400 21px/1.1 "Bagel Fat One",sans-serif}
+#cartao span{font-size:15px;font-variant-numeric:tabular-nums}
+#cartao.urgente{background:var(--tomate);color:#fff}
+#cartao.vigia{background:var(--multa)}
+#cartao.muda{animation:pula .3s}
+@keyframes pula{40%{transform:translateY(-9px)}}
+
+#porta{position:fixed;left:16px;top:50%;transform:translateY(-50%);width:min(390px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:14px}
+#porta h1{font-size:46px}
+.lados{display:grid;gap:8px}
+.lados>div{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:8px 12px 8px 8px;border-radius:16px;background:#dcecd9}
+.lados>div+div{background:#ffe795}
+.lados b{display:block}.lados p{font-size:15px;line-height:1.3}
+#porta ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px}
+#porta li{display:flex;align-items:center;gap:7px}
+.cor{display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(20,43,39,.45);flex:none}
+.botoes{display:flex;gap:8px;flex-wrap:wrap}.botoes button{background:var(--sombra)}.botoes .forte{background:var(--multa);flex:1;white-space:nowrap}
+@media(max-width:700px){#porta{top:auto;transform:none;bottom:10px;left:10px;width:calc(100vw - 20px);max-height:70%;padding:14px;gap:9px}#porta h1{font-size:30px}.lados p{font-size:14px}.lados>div{padding:4px 10px 4px 4px}}
+
+.cheia{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:20px;background:var(--breu)}
+.cheia h2{font-size:clamp(36px,7.5vw,72px)}
+.cheia p{max-width:32em;font-size:19px}
+.cheia.amarela{background:var(--multa);color:var(--tinta)}
+.cheia.verde{background:#2f7d4d}
+.cheia canvas{animation:sobe .45s cubic-bezier(.2,1.5,.5,1)}
+@keyframes sobe{0%{transform:translateY(70px) scale(.6);opacity:0}}
+#fim .cor{margin:0 6px 0 2px;vertical-align:-2px}
+#alerta h2{animation:cola .4s}
+
+#mesa{position:fixed;inset:0;margin:auto;width:min(800px,calc(100vw - 16px));height:fit-content;max-height:calc(100% - 16px);overflow:auto;display:grid;gap:14px}
+#mesa h2{font-size:clamp(25px,4.4vw,36px)}
+#tempo{height:8px;border-radius:4px;background:var(--sombra);overflow:hidden}#tempo i{display:block;height:100%;background:var(--tomate);border-radius:4px;transition:width .2s linear}
+#caso{background:#ffe795;border-radius:14px;padding:10px 14px}
+#cartas{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:10px}
+.voto{position:relative;height:auto;padding:8px 8px 10px;display:grid;justify-items:center;align-content:start;gap:3px;background:var(--sombra);border-radius:18px;line-height:1.25}
+.voto:hover:enabled:not([aria-pressed=true]){background:#d8d1bc}
+.voto:disabled{opacity:1}
+#cartas .voto[aria-pressed=true]{background:var(--tomate);color:#fff}
+.voto small{font-weight:500;font-size:14px;text-wrap:balance}
+.voto.fora{background:none;box-shadow:inset 0 0 0 2px var(--sombra)}.voto.fora canvas{opacity:.5}
+.voto .ja{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--verde);display:grid;place-items:center}
+.voto .ja::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.voto .quem{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:16px}
+#urna{display:flex;align-items:center;gap:14px;flex-wrap:wrap}#urna button{background:var(--sombra)}#urna button[aria-pressed=true]{background:var(--tinta);color:#fff}
+#saiu{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;border-radius:18px;padding:10px 18px;background:var(--sombra)}
+#saiu.era{background:var(--multa)}
+#saiu canvas{animation:sobe .45s cubic-bezier(.2,1.5,.5,1)}
+@media(max-width:560px){#cartas{grid-template-columns:repeat(3,1fr);gap:6px}.voto{padding:4px 4px 8px;font-size:15px}.voto small{font-size:12.5px}.papel{padding:14px}#mesa{gap:10px}}
+
+#tarefa{position:fixed;inset:0;margin:auto;width:min(600px,calc(100vw - 16px),calc((100vh - 150px)*1.6));height:fit-content;display:grid;gap:10px;padding:14px;box-shadow:0 0 0 100vmax rgba(13,26,24,.55);animation:sobe .22s}
+#tarefa header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#tarefa h2{font-size:23px}#tarefa p{font-size:15px}
+#tarefa header button{min-height:44px;background:var(--sombra);padding:0 16px}
+#area{display:block;width:100%;aspect-ratio:8/5;border-radius:14px;touch-action:none;cursor:pointer}
+#feito{height:12px;border-radius:6px;background:var(--sombra);overflow:hidden}#feito i{display:block;height:100%;width:0;background:var(--verde);border-radius:6px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="tela" tabindex="0" aria-label="O restaurante. Ande com as setas ou WASD, ou segure o dedo na direção que quer ir."></canvas>
+<div id="placar" hidden>
+  <div>Cozinha limpa<div id="barra" role="img"><i></i></div></div>
+  <div id="lado-v">Multas<div id="multas" role="img"></div></div>
+</div>
+<div id="baixo"><div id="acoes"></div><div id="cartao" class="papel" hidden><canvas></canvas><div><b></b><span></span></div></div></div>
+
+<section id="tarefa" class="papel" hidden><header><div><h2></h2><p></p></div><button>Largar</button></header><canvas id="area"></canvas><div id="feito"><i></i></div></section>
+
+<section id="porta" class="papel">
+  <h1>Interditado</h1>
+  <div class="lados">
+    <div><canvas id="c-coz"></canvas><p><b>Cozinha</b>Arrume a bagunça até encher a barra verde.</p></div>
+    <div><canvas id="c-fis"></canvas><p><b>Vigilância, disfarçada</b>Fotografe a bagunça escondido até completar as multas.</p></div>
+  </div>
+  <p>Achou uma multa no chão? Chame todo mundo e votem em quem demitir.</p>
+  <ul id="equipe" aria-label="Quem está na sala"></ul>
+  <div class="botoes"><button id="b-bots"></button><button id="b-ja" class="forte"></button></div>
+</section>
+<section id="revela" class="cheia" hidden><canvas></canvas><h2></h2><p></p></section>
+<section id="alerta" class="cheia amarela" hidden><canvas></canvas><h2></h2><p></p></section>
+<section id="mesa" class="papel" hidden>
+  <div id="pergunta"><h2>Quem é da vigilância?</h2><p>Toque em quem você acha que é. Quem tiver mais votos é demitido.</p></div>
+  <div id="saiu" hidden><canvas></canvas><div><h2></h2><p></p></div></div>
+  <div id="tempo"><i></i></div>
+  <p id="caso"></p>
+  <div id="cartas"></div>
+  <div id="urna"><button id="pula">Não sei, pular</button><p></p></div>
+</section>
+<section id="fim" class="cheia" hidden><canvas></canvas><h2></h2><p></p><p></p><button class="forte">Jogar de novo</button></section>
+<div id="flash"></div>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

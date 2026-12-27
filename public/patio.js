@@ -49,6 +49,14 @@ function pintarZona(g, z) {
   } else if (jogo.desenho === 'gincana') {
     ['#8ed0ff', '#ff8fb1', '#ffce2e', '#7fe0c3', '#b59cff'].forEach((c, i) => { elipse(g, 0, 0, RX - i * 38, RY - i * 27); g.fillStyle = c; g.fill(); });
     g.strokeStyle = GIZ; g.lineWidth = 7; elipse(g, 0, 0, RX, RY); g.stroke();
+  } else if (jogo.desenho === 'cozinha') {               // tudo escuro, menos o círculo
+    elipse(g, 0, 0, RX, RY); g.fillStyle = '#0d1a18'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke();
+    g.save(); elipse(g, 0, 0, 128, 104); g.clip(); g.fillStyle = '#f1f1ea'; g.fillRect(-130, -110, 260, 220);
+    g.fillStyle = '#d5ddd3'; for (let j = -3; j < 3; j++) for (let i = -4; i < 4; i++) if ((i + j) & 1) g.fillRect(i * 38, j * 38, 38, 38);
+    g.restore();
+    g.fillStyle = GIZ; g.strokeStyle = TINTA; g.lineWidth = 12; g.lineJoin = 'round';
+    g.beginPath(); g.roundRect(-38, -6, 76, 48, 8); g.moveTo(-8, -26); g.arc(-34, -26, 26, 0, 7); g.moveTo(30, -42); g.arc(0, -42, 30, 0, 7); g.moveTo(60, -26); g.arc(34, -26, 26, 0, 7); g.stroke(); g.fill();
+    g.fillStyle = SOL; for (const [x, y] of [[-178, -10], [168, -46], [120, 104]]) g.fillRect(x - 11, y - 15, 22, 30);
   } else {
     elipse(g, 0, 0, RX, RY); g.fillStyle = jogo.cor || '#b59cff'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke();
     g.fillStyle = GIZ; g.font = `190px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(jogo.nome[0], 0, 8);

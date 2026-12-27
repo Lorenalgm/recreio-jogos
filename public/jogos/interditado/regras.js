@@ -1,0 +1,294 @@
+// As regras, sem tela e sem rede: quem conduz a sala roda isto, e as outras pessoas recebem o retrato().
+// Dois placares disputam: consertos da cozinha contra multas da vigilância. Quem encher o seu primeiro ganha.
+import { PONTOS, FOGOES, QUADRO, LIXEIRAS, SINETA, SALAS, MAO, andar, enxerga, longe, rumo, salaEm, lixeiraPerto } from './mapa.js'
+
+export const FOTO = 1800          // quanto tempo a foto leva
+const DESCANSO = 22000, DESCANSO_APRONTA = 30000, SINO_ESPERA = 20000
+const ALERTA = 2600, DEBATE = 45000, REVELA = 5500, PAPEL = 5500, SUMIU = 8000
+const FOGO_VIDA = 3200, FOGO_PRAZO = 22000
+export const VISAO = 3.5, VISAO_FISCAL = 4.2, VISAO_ESCURO = 1.7, PASSO = 4.7
+export const MINIMO = 4, MAXIMO = 12
+export const CORES = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b', '#e5432d', '#3f9b57', '#a0633c', '#c3d94e']
+const BOTS = ['Caju', 'Jambu', 'Farofa', 'Tucupi', 'Dendê', 'Pimenta', 'Maniva']
+const sorte = (l) => l[(Math.random() * l.length) | 0]
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const sala = (p) => { const s = salaEm(p.x, p.y); return s ? SALAS.indexOf(s) : -1 }
+
+export class Partida {
+  constructor() {
+    Object.assign(this, { fase: 'espera', ate: 0, gente: [], probs: [], feitos: 0, meta: 40, multas: 0, limite: 4, escuro: false, apronta: 0, descSino: 0, brota: 0, chama: 0, tp: 1, seq: 0, n: 1, reun: null, fim: null, agora: 0 })
+  }
+  achar(id) { return this.gente.find((p) => p.id === id) }
+  get vivos() { return this.gente.filter((p) => p.vivo) }
+
+  entrar(id, nome, cor, bot) {
+    let p = this.achar(id)
+    if (p) return p
+    p = !bot && this.gente.find((q) => q.off && q.nome === nome) // caiu e voltou
+    if (p) {
+      const v = this.reun?.votos
+      if (v) { if (p.id in v) { v[id] = v[p.id]; delete v[p.id] } for (const k in v) if (v[k] === p.id) v[k] = id }
+      for (const q of this.probs) { if (q.por === p.id) q.por = id; if (q.quem === p.id) q.quem = id }
+      p.id = id; p.off = 0
+      return p
+    }
+    if (this.gente.length >= MAXIMO) { // gente tem preferência sobre bot
+      const b = this.fase === 'espera' && !bot ? this.gente.findIndex((q) => q.bot) : -1
+      if (b < 0) return null
+      this.gente.splice(b, 1)
+    }
+    if (this.gente.some((q) => q.cor === cor) || !CORES.includes(cor)) cor = CORES.find((c) => !this.gente.some((q) => q.cor === c)) || CORES[0]
+    const a = Math.random() * 7
+    p = { id, nome, cor, x: SINETA.x + Math.cos(a) * 1.7, y: SINETA.y + Math.sin(a) * 1.7, vivo: this.fase === 'espera', fiscal: false, bot: !!bot, w: 0, t: 0, desc: 0, sino: 1, off: 0, fez: 0, sq: 0 }
+    this.gente.push(p)
+    return p
+  }
+  sair(id) { const p = this.achar(id); if (p && !p.off) { p.off = this.agora || 1; p.w = 0; this.soltar(p) } }
+  bots(liga) {
+    if (this.fase !== 'espera') return
+    this.gente = this.gente.filter((p) => !p.bot)
+    if (liga) for (const n of BOTS) { if (this.gente.length >= 6) break; this.entrar('bot-' + n, n, '', true) }
+  }
+  soltar(p) { const q = this.probs.find((q) => q.por === p.id); if (q) { q.por = null; q.x = p.x; q.y = p.y } }
+  roda() { // todo mundo volta pra volta da sineta
+    this.gente.forEach((p) => { this.soltar(p); p.w = 0; p.ia = null })
+    const v = this.vivos
+    v.forEach((p, i) => { const a = (i / v.length) * Math.PI * 2; p.x = SINETA.x + Math.cos(a) * 1.75; p.y = SINETA.y + Math.sin(a) * 1.75 })
+    this.tp++
+  }
+  comecar() {
+    if (this.fase !== 'espera' || this.gente.length < MINIMO) return
+    this.gente = this.gente.filter((p) => !p.off)
+    for (const p of this.gente) Object.assign(p, { vivo: true, fiscal: false, sino: 1, desc: 14000, ia: null, sus: {}, viu: null, vistos: {}, t: 0, fez: 0 })
+    const n = this.gente.length >= 8 ? 2 : 1, saco = [...this.gente]
+    for (let i = 0; i < n; i++) saco.splice((Math.random() * saco.length) | 0, 1)[0].fiscal = true
+    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: (this.gente.length - n) * 13, multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 35000, fim: null, reun: null })
+    this.roda()
+    for (let i = 0; i < this.gente.length; i++) this.brotar()
+    this.distribuir()
+  }
+  por(tipo, x, y, mais) { const q = { n: this.n++, tipo, x, y, m: 0, por: null, ...mais }; this.probs.push(q); return q }
+  brotar() {
+    const l = PONTOS.filter((p) => !this.probs.some((q) => dist(p, q) < 1.2) && !this.vivos.some((v) => dist(v, p) < 2.5)), conta = {}
+    for (const q of this.probs) conta[q.tipo] = (conta[q.tipo] || 0) + 1
+    const tipos = [...new Set(l.map((p) => p.tipo))].map((t) => [(conta[t] || 0) + Math.random() * 1.5 + (t === this.ultimo ? 1 : 0), t]).sort((a, b) => a[0] - b[0])
+    if (!tipos.length) return
+    this.ultimo = tipos[0][1]
+    const p = sorte(l.filter((p) => p.tipo === this.ultimo))
+    this.por(p.tipo, p.x, p.y)
+  }
+  distribuir() { // cada pessoa tem sempre uma tarefa apontada, sem mandar todo mundo pro mesmo lugar
+    const abertos = this.probs.filter((q) => !q.m && q.tipo !== 'fogo'), tem = (q) => this.gente.filter((p) => p.vivo && p.t === q.n).length
+    for (const p of this.vivos) {
+      const leva = abertos.find((q) => q.por === p.id)
+      if (leva) { p.t = leva.n; continue }
+      const a = abertos.find((q) => q.n === p.t)
+      if (a && !a.por) continue
+      const o = abertos.filter((q) => !q.por).map((q) => [Math.max(0, longe(p, q)) + 18 * tem(q), q.n]).sort((a, b) => a[0] - b[0])[0]
+      p.t = o ? o[1] : 0
+    }
+  }
+  alerta(p, papel) {
+    this.reun = { sino: !papel, por: p.id, tipo: papel?.tipo, sala: papel ? papel.sala : -1, votos: {}, sai: null, falas: {} }
+    for (const b of this.vivos) if (b.bot) {
+      this.reun.falas[b.id] = this.falaDoBot(b, papel)
+      if (papel) for (const i in b.vistos) if (b.vistos[i].s === papel.sala && Math.abs(b.vistos[i].t - papel.t) < 9000) b.sus[i] = (b.sus[i] || 0) + 1.5 // só o que o bot viu com os próprios olhos
+    }
+    this.probs = this.probs.filter((q) => !q.m && q.tipo !== 'fogo')
+    this.escuro = false; this.apronta = Math.max(this.apronta, 12000)
+    this.fase = 'alerta'; this.ate = this.agora + ALERTA
+    this.roda()
+  }
+  acabar(ganhou, porque) { this.fim = { ganhou, porque, fiscais: this.gente.filter((p) => p.fiscal).map((p) => p.id), top: [...this.gente].filter((p) => !p.fiscal).sort((a, b) => b.fez - a.fez).slice(0, 1).map((p) => [p.id, p.fez]) }; this.fase = 'fim'; this.gente.forEach((p) => (p.w = 0)) }
+  conferir() {
+    const f = this.vivos.filter((p) => p.fiscal).length, c = this.vivos.length - f
+    if (this.multas >= this.limite) this.acabar('fiscal', 'multas')
+    else if (!f) this.acabar('cozinha', this.gente.some((p) => p.fiscal) ? 'pegou' : 'fugiu')
+    else if (this.feitos >= this.meta) this.acabar('cozinha', 'limpa')
+    else if (c <= f) this.acabar('fiscal', 'vazia')
+    return this.fase === 'fim'
+  }
+  resolver(q, p) {
+    this.probs.splice(this.probs.indexOf(q), 1); this.feitos++; if (p) p.fez++
+    this.conferir()
+  }
+
+  receber(id, m) {
+    const p = this.achar(id)
+    if (!p || !m) return
+    if (Array.isArray(m.pos) && m.tp === this.tp && m.pos.every(Number.isFinite)) { p.x = m.pos[0]; p.y = m.pos[1] }
+    if (m.comecar) return this.comecar()
+    if ('bots' in m) return this.bots(m.bots)
+    if (m.denovo && this.fase === 'fim') {
+      Object.assign(this, { fase: 'espera', fim: null, probs: [], escuro: false }); this.gente = this.gente.filter((q) => !q.off); this.gente.forEach((q) => (q.vivo = true))
+      return this.roda()
+    }
+    if (this.fase === 'espera') { const q = this.probs.find((q) => q.n === m.fez); if (q && dist(p, q) < 2.6) this.probs.splice(this.probs.indexOf(q), 1); return }
+    if (m.guincho && !p.vivo && this.fase === 'jogo' && this.agora - (p.guin || -9e9) > 2500) { p.guin = this.agora; p.sq++ }
+    if (!p.vivo) return
+    if (this.fase === 'reuniao') { // dá pra trocar de voto até acabar
+      if ('voto' in m && !this.reun.sai && (m.voto === null || (m.voto !== id && this.achar(m.voto)?.vivo))) { this.reun.votos[id] = m.voto; this.reun.mexeu = this.agora }
+      return
+    }
+    if (this.fase !== 'jogo') return
+    if (Number.isInteger(m.w)) p.w = m.w
+    const alvo = (n) => { const q = this.probs.find((q) => q.n === n); return q && dist(p, q) < 2.6 ? q : null }
+    if (m.fez) { p.w = 0; const q = alvo(m.fez); if (q && !q.m && q.tipo !== 'lixo' && q.tipo !== 'fogo') this.resolver(q, p) }
+    if (m.pegou) { const q = alvo(m.pegou); if (q?.tipo === 'lixo' && !q.m && !q.por && !this.probs.some((o) => o.por === id)) q.por = id }
+    if (m.jogou) { const q = this.probs.find((q) => q.por === id); if (q && LIXEIRAS.some((l) => dist(l, p) < 2.4)) this.resolver(q, p) }
+    if (m.religou) { p.w = 0; if (this.escuro && dist(p, QUADRO) < 2.6) this.escuro = false }
+    if (m.foto) {
+      p.w = 0
+      const q = alvo(m.foto)
+      if (p.fiscal && p.desc <= 0 && q && !q.m && !q.por && q.tipo !== 'fogo') {
+        const s = sala(q) < 0 ? sala(p) : sala(q)
+        Object.assign(q, { m: 1, quem: id, t: this.agora, sala: s })
+        p.desc = DESCANSO; this.multas++
+        for (const b of this.vivos) if (b.bot && b !== p && this.ve(b, p)) b.sus[id] = (b.sus[id] || 0) + 4
+        this.conferir()
+      }
+    }
+    if (m.achou) { const q = alvo(m.achou); if (q?.m) this.alerta(p, q) }
+    if (m.sino && p.sino > 0 && this.descSino <= 0 && !this.escuro && dist(p, SINETA) < 2.6) { p.sino--; this.alerta(p, null) }
+    if (m.apronta && p.fiscal && this.apronta <= 0) {
+      this.apronta = DESCANSO_APRONTA
+      if (m.apronta === 'luz') this.escuro = true
+      else for (let i = 0; i < 3; i++) this.por('rato', p.x, p.y, { solto: this.agora })
+    }
+  }
+
+  tique(ms) {
+    this.agora += ms
+    for (const p of [...this.gente]) if (p.off && this.agora - p.off > SUMIU) { this.gente.splice(this.gente.indexOf(p), 1); if (p.vivo && this.fase !== 'espera' && this.fase !== 'fim') this.conferir() }
+    if (this.fase === 'papel' && this.agora >= this.ate) this.fase = 'jogo'
+    if (this.fase === 'alerta' && this.agora >= this.ate) { this.fase = 'reuniao'; this.ate = this.agora + DEBATE; for (const b of this.vivos) if (b.bot) b.vota = this.agora + 6000 + Math.random() * 9000 }
+    if (this.fase === 'reuniao') this.votar()
+    if (this.fase === 'espera') {
+      for (const b of this.gente) if (b.bot) this.passear(b, ms)
+      if (!this.probs.length && this.gente.length && (this.brota += ms) > 1500) { this.brota = 0; this.por('rato', 10.5, 20.5) } // um rato pra treinar
+      for (const q of this.probs) this.correr(q, ms)
+    }
+    if (this.fase !== 'jogo') return
+    this.descSino -= ms
+    if (!this.escuro) this.apronta -= ms
+    for (const p of this.vivos) p.desc -= ms
+    for (const q of this.probs) {
+      if (q.por) { const p = this.achar(q.por); if (p) { q.x = p.x; q.y = p.y } else q.por = null }
+      else if (q.tipo === 'rato' && !q.m) this.correr(q, ms)
+    }
+    const fogo = this.probs.find((q) => q.tipo === 'fogo')
+    if (fogo) {
+      const ajuda = this.vivos.filter((p) => !p.fiscal && dist(p, fogo) < 2.1).length // só quem é da cozinha apaga de verdade
+      fogo.vida -= ms * Math.min(3, ajuda)
+      if (fogo.vida <= 0) this.resolver(fogo, null)
+      else if ((fogo.prazo -= ms) <= 0) { this.probs.splice(this.probs.indexOf(fogo), 1); this.multas++; this.conferir() }
+      if (this.fase !== 'jogo') return
+    } else if ((this.chama -= ms) <= 0) { this.chama = 40000 + Math.random() * 15000; const f = sorte(FOGOES); this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO }) }
+    this.brota += ms
+    if (this.brota > 700 && this.probs.filter((q) => !q.m && q.tipo !== 'fogo').length < this.vivos.length + 2) { this.brota = 0; this.brotar() }
+    this.distribuir()
+    for (const b of this.vivos) if (b.bot && this.fase === 'jogo') this.pensar(b, ms)
+  }
+  correr(q, ms) { // o rato passeia, e dispara quando alguém chega perto. Cansa, então sempre dá pra pegar
+    if (q.tipo !== 'rato') return
+    q.casa ??= sala(q)
+    const p = this.vivos.map((p) => [dist(p, q), p]).sort((a, b) => a[0] - b[0])[0], medo = p && p[0] < 2.3 && !(q.solto && this.agora - q.solto < 900)
+    q.gas = Math.max(0, Math.min(1, (q.gas ?? 1) + (medo ? -ms / 3500 : ms / 5000)))
+    if (medo || q.solto) {
+      if (medo && !(this.agora < q.vira)) { q.ang = Math.atan2(q.y - p[1].y, q.x - p[1].x) + (Math.random() - 0.5) * 1.6; q.vira = this.agora + 350 }
+      if (q.solto && this.agora - q.solto > 900) q.solto = 0
+      q.ang ??= Math.random() * 7
+    } else if (!(this.agora < q.vira)) { q.vira = this.agora + 500 + Math.random() * 1200; q.ang = Math.random() < 0.35 ? null : Math.random() * 7 }
+    if (q.ang == null) return
+    const v = ((medo ? 2 + 2.6 * q.gas : q.solto ? 5 : 1.3) * ms) / 1000, x = q.x, y = q.y
+    andar(q, Math.cos(q.ang) * v, Math.sin(q.ang) * v)
+    if (!q.solto && sala(q) !== q.casa) { q.x = x; q.y = y }
+    if (Math.hypot(q.x - x, q.y - y) < v * 0.5) { q.ang += 1.6 + Math.random() * 1.6; q.vira = this.agora + 300 }
+    if (q.solto) q.casa = undefined
+  }
+  votar() {
+    const r = this.reun, v = this.vivos
+    if (r.sai) { if (this.agora >= this.ate) { this.fase = 'jogo'; this.reun = null; this.descSino = SINO_ESPERA; this.chama = Math.max(this.chama, 12000); for (const p of v) p.desc = Math.max(p.desc, 10000); this.conferir() } return }
+    for (const b of v) if (b.bot && !(b.id in r.votos) && this.agora > b.vota) { r.votos[b.id] = this.votoDoBot(b); r.mexeu = this.agora }
+    if (this.agora < this.ate && !(v.every((p) => p.id in r.votos || p.off) && this.agora - r.mexeu > 2500)) return
+    const conta = {}
+    for (const p of v) { const a = r.votos[p.id] ?? 'pular'; conta[a] = (conta[a] || 0) + 1 }
+    const o = Object.entries(conta).sort((a, b) => b[1] - a[1]), p = o[0][0] !== 'pular' && o[0][1] !== o[1]?.[1] && this.achar(o[0][0])
+    r.sai = p ? { id: p.id, fiscal: p.fiscal } : { id: null, empate: o[0][1] === o[1]?.[1] }
+    if (p) { p.vivo = false; p.t = 0; if (!p.fiscal) this.multas++ } // quem é demitido à toa denuncia o lugar
+    this.ate = this.agora + REVELA
+  }
+
+  // ---- bots ----
+  ve(a, b) { return enxerga(a, b, a.fiscal ? VISAO_FISCAL : this.escuro ? VISAO_ESCURO : VISAO) }
+  mover(b, alvo, ms, colado = 0.55) {
+    const r = rumo(b, alvo), dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy), s = Math.min(d, (PASSO * 0.9 * ms) / 1000)
+    if (d > 0.01) andar(b, (dx / d) * s, (dy / d) * s)
+    return dist(b, alvo) <= colado
+  }
+  passear(b, ms) {
+    b.ia ||= { x: 9.5 + Math.random() * 9, y: 17.5 + Math.random() * 6, para: 1000 + Math.random() * 4000 }
+    if (longe(b, b.ia) < 0 || (this.mover(b, b.ia, ms * 0.6) && (b.ia.para -= ms) < 0)) b.ia = null
+  }
+  pensar(b, ms) {
+    for (const p of this.vivos) if (p !== b && this.ve(b, p)) { (b.vistos ||= {})[p.id] = { s: sala(p), t: this.agora }; b.viu = { id: p.id, onde: (salaEm(p.x, p.y) || SALAS[7]).onde } }
+    const papel = this.probs.find((q) => q.m && this.ve(b, q))
+    if (papel && !b.fiscal) { // achou uma multa: chega perto e chama todo mundo
+      b.w = 0; b.ia = null
+      if (this.mover(b, papel, ms, 1)) this.receber(b.id, { achou: papel.n })
+      return
+    }
+    if (b.fiscal && this.apronta <= 0 && Math.random() < ms / 12000) this.receber(b.id, { apronta: Math.random() < 0.5 ? 'luz' : 'ratos' })
+    const fogo = this.probs.find((q) => q.tipo === 'fogo')
+    if (fogo && !b.fiscal && longe(b, fogo) < 22) { b.w = 0; this.mover(b, fogo, ms, 1.6); return }
+    if (this.escuro && !b.fiscal && this.vivos.filter((p) => !p.fiscal).sort((x, y) => longe(x, QUADRO) - longe(y, QUADRO))[0] === b) { if (this.mover(b, QUADRO, ms) && (b.luz = (b.luz || 0) + ms) > 3000) { b.luz = 0; this.receber(b.id, { religou: 1 }) } return }
+    if (b.pausa > 0) { b.pausa -= ms; return }
+    const q = this.probs.find((q) => q.n === b.t)
+    if (!q) { b.w = 0; return }
+    if (b.ia?.n !== q.n) { b.ia = { n: q.n, t: 0, dura: 4000 + Math.random() * 3500, espera: 0 }; b.w = 0 }
+    if (q.por === b.id) { if (this.mover(b, lixeiraPerto(b), ms, 1)) { this.receber(b.id, { jogou: 1 }); b.pausa = 800 } return }
+    if (!this.mover(b, q, ms, q.tipo === 'rato' && !b.fiscal ? 0.6 : 0.9)) { b.w = 0; return }
+    if (b.fiscal && !b.ia.modo) {
+      const gente = this.vivos.some((p) => !p.fiscal && enxerga(b, p, this.escuro ? VISAO_ESCURO + 0.6 : VISAO + 0.3))
+      if (b.desc <= 0 && !gente) { b.ia.modo = 'foto'; b.ia.dura = FOTO }
+      else if (b.desc > 5000 || (b.ia.espera += ms) > 2500) b.ia.modo = 'arruma'
+      else return
+    }
+    if (b.ia.modo !== 'foto' && !MAO.includes(q.tipo)) { this.receber(b.id, q.tipo === 'lixo' ? { pegou: q.n } : { fez: q.n }); b.pausa = 900; return }
+    b.w = q.n
+    if ((b.ia.t += ms) >= b.ia.dura) { const foto = b.ia.modo === 'foto'; b.ia = null; b.pausa = 500 + Math.random() * 900; this.receber(b.id, foto ? { foto: q.n } : { fez: q.n }) }
+  }
+  falaDoBot(b) {
+    const s = !b.fiscal && Object.entries(b.sus).filter(([i, n]) => n >= 4 && this.achar(i)?.vivo)[0]
+    if (s) return `Eu vi ${this.achar(s[0]).nome} tirando foto!`
+    if (b.viu && this.achar(b.viu.id)?.vivo && Math.random() < 0.7) return `Vi ${this.achar(b.viu.id).nome} ${b.viu.onde}.`
+    const o = salaEm(b.x, b.y)
+    return o ? `Eu tava ${o.onde}.` : 'Não vi nada.'
+  }
+  votoDoBot(b) {
+    if (b.fiscal) return Math.random() < 0.4 ? null : sorte(this.vivos.filter((p) => !p.fiscal)).id
+    const provas = Object.values(this.reun.falas).map((f) => /^Eu vi (.+) tirando foto/.exec(f)?.[1]).filter(Boolean)
+    const nota = (p) => (b.sus[p.id] || 0) + provas.filter((n) => n === p.nome).length * 2
+    const t = this.vivos.filter((p) => p !== b).map((p) => [nota(p) + Math.random() * 1.2, p.id]).sort((x, y) => y[0] - x[0])[0]
+    return t[0] >= 2 ? t[1] : null
+  }
+
+  // ---- o que as outras pessoas recebem ----
+  retrato() {
+    const f = (n) => Math.round(n * 100) / 100
+    return {
+      seq: ++this.seq, fase: this.fase, tp: this.tp, falta: Math.max(0, (this.ate - this.agora) | 0),
+      feitos: this.feitos, meta: this.meta, multas: this.multas, limite: this.limite, escuro: this.escuro, sino: Math.max(0, this.descSino | 0),
+      ps: this.gente.map((p) => ({ i: p.id, n: p.nome, c: p.cor, x: f(p.x), y: f(p.y), v: +p.vivo, w: p.w, t: p.t, b: +p.bot, o: +!!p.off, s: p.sq })),
+      probs: this.probs.map((q) => ({ n: q.n, t: q.tipo, x: f(q.x), y: f(q.y), m: q.m, p: q.por || undefined, ...(q.tipo === 'fogo' ? { v: f(q.vida / FOGO_VIDA), r: q.prazo | 0 } : {}) })),
+      reun: this.reun && { ...this.reun, mexeu: undefined, votos: this.reun.sai ? this.reun.votos : Object.fromEntries(Object.keys(this.reun.votos).map((k) => [k, 1])) },
+      fim: this.fim,
+    }
+  }
+  segredo(id) { // só pra dona do papel
+    const p = this.achar(id)
+    return p && { fiscal: p.fiscal, desc: Math.max(0, p.desc | 0), apronta: Math.max(0, this.apronta | 0), sinos: p.sino, socios: p.fiscal ? this.gente.filter((q) => q.fiscal && q !== p).map((q) => q.id) : [] }
+  }
+  copia() { return { ...this, reun: this.reun && { ...this.reun, falas: {} }, gente: this.gente.map(({ ia, viu, vistos, sus, ...p }) => p) } }
+  static de(c) { const p = Object.assign(new Partida(), c); p.gente.forEach((q) => (q.sus = {})); return p }
+}
