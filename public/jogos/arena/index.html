@@ -108,6 +108,11 @@
   #missao { left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: min(420px, 46vw); text-align: center; font: 600 15px/1.35 var(--f-body); color: #2c1a0c; background: var(--gold); border-radius: 10px; padding: 8px 14px; text-shadow: none; }
   .marca { position: fixed; left: 0; top: 0; text-align: center; font: 600 13px var(--f-body); color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
   .marca i { display: block; width: 12px; height: 12px; margin: 0 auto 4px; background: var(--m); transform: rotate(45deg); box-shadow: 0 0 0 2px rgba(20,13,24,.6); }
+  #aliado { right: calc(20px + env(safe-area-inset-right, 0px)); top: calc(252px + env(safe-area-inset-top, 0px)); width: 172px; display: grid; gap: 5px; font: 500 12px/1.35 var(--f-body); background: rgba(18,52,34,.82); border-radius: 10px; padding: 9px 12px; color: #dff8e9; text-shadow: none; }
+  #aliado[hidden] { display: none; } #aliado b { font: 700 15px var(--f-body); color: #fff; } #aliado .bar { width: 100%; } #aliado i { background: #6ff0a4; } #aliado i.low { background: #ff4f6d; }
+  #aliado kbd { font: 700 11px var(--f-body); color: #123422; background: #6ff0a4; border: 0; border-radius: 4px; padding: 2px 6px; } #aliado u { display: block; height: 5px; border-radius: 3px; background: #ff4f6d; }
+  @media (pointer: coarse) { #aliado { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(116px + env(safe-area-inset-right, 0px)); width: 128px; padding: 6px 9px; } #alTecla { display: none; } }
+  .tag.al { background: rgba(24,96,58,.9); border-color: #6ff0a4 !important; font-size: 13px; } .tag.al span { color: #c9f7db; }
   #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 600 30px var(--f-mono); color: #ffd23f; opacity: 0; pointer-events: none; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
   #feed { left: calc(20px + env(safe-area-inset-left, 0px)); top: 90px; font-size: 12px; line-height: 1.8; max-width: min(360px, 55vw); }
@@ -225,6 +230,7 @@
   <div class="hud hud-tr"><div class="big" id="alive">48 <small>vivos</small></div><div class="sub" id="kills">0 abates</div><canvas id="radar" width="140" height="140"></canvas></div>
   <div class="bars hud"><span>vida</span><div class="bar"><i id="hp"></i></div><span>água</span><div class="bar"><i id="sede"></i></div><span>fôlego</span><div class="bar"><i id="stam"></i></div><span>comida</span><div class="bar"><i id="fome"></i></div></div>
   <div class="hud" id="missao" role="status" hidden></div>
+  <div class="hud" id="aliado" hidden><b id="alNome"></b><div class="bar"><i id="alHp"></i></div><span id="alOrdem"></span><span id="alTecla"></span></div>
   <div class="hud weapon slots" id="weapon"></div>
   <div class="hud cross"></div>
   <div id="hit">×</div>
@@ -237,7 +243,7 @@
   <div class="hud tip" id="tip"></div>
   <div class="hud count" id="count" hidden></div>
   <div id="tags"></div>
-  <div class="hud keycard mouse-only" id="keycard"><div class="kc-head"><kbd>H</kbd><span id="kcLabel">esconder atalhos</span></div><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div></div>
+  <div class="hud keycard mouse-only" id="keycard"><div class="kc-head"><kbd>H</kbd><span id="kcLabel">esconder atalhos</span></div><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div></div>
   <div id="testPanel" hidden>
     <h3>Modo teste</h3>
     <p id="tpInfo">fase: banho de sangue</p>
@@ -258,6 +264,7 @@
   <button class="act" id="bUse" type="button" style="right:62px;bottom:112px">pegar</button>
   <button class="act" id="bNext" type="button" style="right:6px;bottom:112px">arma</button>
   <button class="act" id="bHeal" type="button" style="right:62px;bottom:170px">curar</button>
+  <button class="act" id="bAliado" type="button" style="right:118px;bottom:170px" hidden>aliado</button>
   <button class="act" id="bDodge" type="button" style="right:176px;bottom:24px">esquiva</button>
   <button class="act" id="bCrouch" type="button" style="right:176px;bottom:82px">agachar</button>
 </div>
@@ -292,7 +299,7 @@
       </ol>
       <hr>
       <h2>Controles</h2>
-      <div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div>
+      <div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div>
       <p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p>
     </aside>
   </div>
@@ -302,7 +309,7 @@
   <div class="panel">
     <div class="eyebrow" id="pauseInfo">pausado</div>
     <h1>Respire<em>.</em></h1>
-    <div class="rules"><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div><p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p></div>
+    <div class="rules"><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt>Mouse, <kbd>←</kbd><kbd>→</kbd></dt><dd>olhar, sem clicar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt>Clique ou <kbd>R</kbd></dt><dd>golpear</dd><dt>Botão dir. ou <kbd>X</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>Z</kbd></dt><dd>dar ordem ao aliado</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div><p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p></div>
     <button class="go" id="resumeBtn" type="button">Voltar à arena</button>
   </div>
 </section>
@@ -1746,10 +1753,12 @@ const audio = (() => {
   function pick() { tone('triangle', 520, 780, .1, .1); tone('sine', 1040, 1560, .07, .22, .08); if (ctx) noiseBurst(1800, 1.2, .05, .08); }
   function gole() { if (ctx) { tone('sine', 300, 520, .12, .11); noiseBurst(900, 2, .06, .1); } }
   function vitoria() { [[523, 0], [659, .1], [784, .2], [1047, .32]].forEach(([f, at]) => tone('triangle', f, f, .09, .3, at)); }
+  function rosna(d = 8) { if (!ctx) return; const v = Math.min(.16, 1.3 / (d + 3)); tone('sawtooth', 78, 52, v, .55); tone('sawtooth', 83, 47, v * .7, .6); noiseBurst(320, 1.5, v * 1.3, .5); }
+  function uivo() { if (!ctx) return; for (const [f, at] of [[210, 0], [262, .5], [196, 1.1]]) { tone('sawtooth', f * .7, f, .05, 1.5, at); tone('triangle', f, f * 1.45, .11, 1.8, at); } noiseBurst(160, .8, .4, 1.6); }
   function thunder() { if (ctx) { noiseBurst(90, .5, .9, 2.6); noiseBurst(220, .6, .35, 1.4, .15); } }
   function anthem() { [[262, 0], [330, .55], [392, 1.1], [523, 1.7], [494, 2.7], [392, 3.3], [440, 3.9], [523, 4.8]].forEach(([f, at]) => { tone('triangle', f, f, .09, 1.3, at); tone('sine', f / 2, f / 2, .08, 1.5, at); }); }
   function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .05); }
-  return { init, update, step, breath, cough, tick, gong, zap, bell, swing, hit, hurt, bow, pick, gole, vitoria, thunder, anthem, setMuted, get muted() { return muted; } };
+  return { init, update, step, breath, cough, tick, gong, zap, bell, swing, hit, hurt, bow, pick, gole, vitoria, rosna, uivo, thunder, anthem, setMuted, get muted() { return muted; } };
 })();
 function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? 'Som desligado · M liga de novo' : 'Som ligado'); }
 
@@ -2024,10 +2033,10 @@ function updateShots(dt) {
     for (let k = 0; k < steps && !done; k++) {
       s.vy -= (s.kind === 'flecha' ? 6 : 11) * h;
       p.x += s.vx * h; p.y += s.vy * h; p.z += s.vz * h;
-      const victims = s.owner.isPlayer ? tributes : [PL, ...tributes];
+      const victims = s.owner.isPlayer ? [...tributes, ...feras] : [PL, ...tributes, ...feras];
       for (const v of victims) {
-        if (!v.alive || v === s.owner) continue;
-        if (Math.hypot(p.x - v.x, p.z - v.z) < .48 && p.y > v.y - .1 && p.y < v.y + (humano(v) && v.crouch ? 1.25 : 1.9)) {
+        if (!v.alive || v === s.owner || v.ally && v.ally === s.owner || s.owner.ally === v) continue;
+        if (Math.hypot(p.x - v.x, p.z - v.z) < (v.fera ? .95 : .48) && p.y > v.y - .1 && p.y < v.y + (humano(v) && v.crouch ? 1.25 : 1.9)) {
           damage(v, s.dmg * (p.y > v.y + 1.5 ? 1.6 : 1), s.owner); done = true; break;
         }
       }
@@ -2138,17 +2147,18 @@ function updateTags() {
     if (!n.alive) continue;
     const dx = n.x - camera.position.x, dy = n.y + 1.2 - camera.position.y, dz = n.z - camera.position.z, d = Math.hypot(dx, dy, dz);
     const look = (dx * vS.x + dy * vS.y + dz * vS.z) / d;
+    if (n.ally === PL && look > .2) { list.push([-1, n]); continue; }
     if (d < (n.pessoa ? 45 : 14) && look > .5 || d < 60 && look > .995) list.push([d, n]);
   }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, n] of list) {
     if (used >= tags.length) break;
-    vA.set(n.x, n.y + 2.15, n.z).project(camera);
+    vA.set(n.x, n.y + (n.ally === PL ? 3.05 : 2.15), n.z).project(camera);
     if (vA.z > 1 || Math.abs(vA.x) > 1 || Math.abs(vA.y) > 1) continue;
-    const el = tags[used++]; el.hidden = false;
+    const el = tags[used++]; el.hidden = false; n.etiqueta = performance.now() + 250;
     el.style.transform = `translate(-50%, -100%) translate(${(vA.x * .5 + .5) * innerWidth}px, ${(-vA.y * .5 + .5) * innerHeight}px)`;
-    el.children[0].textContent = n.name + (n.ally === PL ? ' · aliança' : '');
-    el.children[1].textContent = districtName(n.village);
+    el.children[0].textContent = n.fala && performance.now() < n.falaAte ? n.fala : n.name; el.className = n.ally === PL ? 'tag al' : 'tag';
+    el.children[1].textContent = n.ally === PL ? 'sua aliança' : districtName(n.village);
     el.children[2].firstChild.style.width = `${Math.max(0, n.hp)}%`;
     el.style.borderColor = VILLAGES[n.village][1];
   }
@@ -2162,6 +2172,7 @@ function drawRadar() {
   if (G.stormR < LIMIT) { const [x, y] = map(0, 0); radar.beginPath(); radar.arc(x, y, G.stormR * k, 0, 7); radar.strokeStyle = '#c28bff'; radar.lineWidth = 2; radar.stroke(); }
   const dot = (x, z, col, r) => { const [a, b] = map(x, z); radar.beginPath(); radar.arc(a, b, r, 0, 7); radar.fillStyle = col; radar.fill(); };
   for (const n of tributes) if (n.alive && (n.ally === PL || G.revela > 0 || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.pessoa ? '#f2c76b' : n.ally === PL ? '#7ee8a8' : '#ff6b7a', 3);
+  for (const f of feras) if (f.alive) dot(f.x, f.z, '#ff5a2a', 4.5);
   for (const g of gifts) dot(g.x, g.z, '#3fd0c9', 4);
   for (const [p, , cor] of marcas()) { let [x, y] = map(p.x, p.z); const d = Math.hypot(x - c, y - c); if (d > c - 7) { x = c + (x - c) / d * (c - 7); y = c + (y - c) / d * (c - 7); } radar.save(); radar.translate(x, y); radar.rotate(.785); radar.fillStyle = cor; radar.fillRect(-4, -4, 8, 8); radar.restore(); }
   // marco central preso à borda quando distante
@@ -2174,6 +2185,9 @@ function drawRadar() {
 // ---------------------------------------------------------------- dano, morte e fim
 function damage(v, amount, by, silent) {
   if (!v.alive || G.over || !conduz()) return;
+  if (v.fera) return ferirFera(v, amount, by);
+  if (by && by !== v && (v.ally === by || by.ally === v)) return;   // aliado não machuca aliado
+  if (by && humano(v)) { v.agressor = by; v.agrediu = G.T; }
   if (v.pessoa) {   // outra pessoa: sem a mão do diretor, igual ao dano em você
     v.hp -= amount;
     if (by?.isPlayer) marcaAcerto(); else if (by?.pessoa) mandar({ t: 'acerto' }, [by.pessoa]);
@@ -2186,19 +2200,17 @@ function damage(v, amount, by, silent) {
     if (G.god) return;
     v.hp -= amount;
     if (!silent) { G.flash = 1; G.shake = Math.min(.5, G.shake + amount * .012); audio.hurt(); }
-    if (by && !by.isPlayer && by.ally === PL) by.ally = false;
     if (v.hp < 1) { v.hp = 0; playerDies(by); }
     return;
   }
   if (by && !humano(by)) {   // o diretor segura (ou acelera) as lutas entre os outros para a partida durar
     const spare = aliveTotal() - interp(TARGET, G.M);
     if (v.espera) amount *= .1;
-    amount *= spare < -1 ? .04 : spare < 1 ? .18 : .55;
+    amount *= by.ally ? .6 : spare < -1 ? .04 : spare < 1 ? .18 : .55;   // seu aliado bate de verdade
   }
   v.hp -= amount;
   if (by && humano(by)) {
     v.hostile = true; G.quiet = 0;
-    if (v.ally === by) { v.ally = false; if (by.isPlayer) announce(`${v.name} desfez a aliança`); }
     if (by.isPlayer) marcaAcerto(); else mandar({ t: 'acerto' }, [by.pessoa]);
   }
   if (!silent) {
@@ -2330,7 +2342,7 @@ function playerDies(by) {
   // deixa a queda acontecer na tela antes do resumo
   setTimeout(() => {
     if (G.over || G.watching) return;
-    showEnd(`você caiu em ${G.place}º de 48`, 'Fim da<br><em>linha</em>', `${by ? `${by.name}, do ${districtName(by.village)}, levou a melhor.` : 'A arena venceu você.'}`, true);
+    showEnd(`você caiu em ${G.place}º de 48`, 'Fim da<br><em>linha</em>', `${by?.fera ? 'Um bestante te alcançou. Da próxima vez, corra pra água.' : by ? `${by.name}, do ${districtName(by.village)}, levou a melhor.` : 'A arena venceu você.'}`, true);
   }, 2600);
 }
 function deathCam(dt) {
@@ -2373,10 +2385,10 @@ function attack() {
   PL.cd = w.cd; PL.swing = 1; rede.golpe++; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
   let best = null, bd = 1e9;
-  for (const n of tributes) {
-    if (!n.alive) continue;
+  for (const n of [...tributes, ...feras]) {
+    if (!n.alive || n.ally === PL) continue;   // o golpe passa pelo aliado
     const dx = n.x - P.pos.x, dz = n.z - P.pos.z, d = Math.hypot(dx, dz);
-    if (d > w.range + .35 || Math.abs(n.y - PL.y) > 1.8 || (dx * fx + dz * fz) / (d || 1) < .55) continue;
+    if (d > w.range + (n.fera ? .9 : .35) || Math.abs(n.y - PL.y) > (n.fera ? 2.8 : 1.8) || (dx * fx + dz * fz) / (d || 1) < .55) continue;
     if (d < bd) { bd = d; best = n; }
   }
   if (!best) return;
@@ -2384,7 +2396,7 @@ function attack() {
   const mult = (sneak ? 2 : 1) * (P.exhausted ? .65 : 1);
   if (!conduz()) return paraConduz({ t: 'golpe', v: global(best), w: PL.weapon, m: mult });
   damage(best, w.dmg * mult, PL);
-  if (best.alive && !best.pessoa) { best.x += fx * .7; best.z += fz * .7; }
+  if (best.alive && !best.pessoa && !best.fera) { best.x += fx * .7; best.z += fz * .7; }
 }
 function throwWeapon() {
   if (!canAct() || PL.cd > 0) return;
@@ -2446,6 +2458,7 @@ const ICONE = {
   agua: '<path d="M24 5c9 12 14 18 14 25a14 14 0 0 1-28 0c0-7 5-13 14-25z" fill="#5cc3f2"/><path d="M17 30c0 5 3 8 7 8" stroke="#d8f3ff" stroke-width="3" fill="none"/>',
   tocha: '<path d="M24 24v20" stroke="#8a5f3c" stroke-width="6"/><path d="M24 3c9 8 10 13 8 18-2 5-14 5-16 0-1-4 5-8 8-18z" fill="#ff9b3d"/><path d="M24 12c4 5 4 7 3 9-1 2-5 2-6 0 0-3 2-5 3-9z" fill="#ffe27a"/>',
   broche: '<circle cx="24" cy="24" r="16" fill="#efc04f"/><path d="M24 13l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z" fill="#7c4a12"/>',
+  fera: '<path d="M8 40V18L14 7l8 7h6l8-7 6 11v14l-9 9H15z" fill="#3d3050"/><path d="M15 24l6 3M35 24l-6 3" stroke="#ff5a2a" stroke-width="4"/><path d="M20 35h10" stroke="#ff5a2a" stroke-width="3"/>',
   olho: '<path d="M4 24c8-14 32-14 40 0-8 14-32 14-40 0z" fill="#f7f3ea"/><circle cx="24" cy="24" r="8" fill="#2f9d8f"/>',
 };
 const NOME_GANHO = { ...ITEM_NAME, erva: 'erva', agua: 'água', tocha: 'tocha acesa', broche: 'broche', olho: 'rivais no radar' };
@@ -2478,7 +2491,7 @@ const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const nightF = () => smooth(2, -6, sunElevation(gameMin));
 function hostileTo(n, e) {
   if (e === n || !e.alive) return false;
-  if (n.ally) return !e.isPlayer && !e.ally && e !== n.ally && (e.target === n.ally || e.target === n || e.hostile);
+  if (n.ally) return e !== n.ally && e.ally !== n.ally && (n.alvo === e || n.ally.agressor === e && G.T - n.ally.agrediu < 12 || !humano(e) && (e.target === n.ally || e.target === n || e.hostile && !e.ally));
   if (humano(e)) return true;
   if (e.ally) return !n.pack || aliveTotal() < 40;
   return !(n.pack && e.pack && aliveTotal() > 12);
@@ -2516,16 +2529,13 @@ function think(n) {
     if (d < bd && (showdown() || canSee(n, e))) { bd = d; enemy = e; }
   }
   // corrida inicial atrás de armas
+  if (n.ally) return pensarAliado(n, enemy, bd);
+  const fr = feraPerto(n, 13);
+  if (fr) { n.target = fr; n.state = n.courage > .55 && n.hp > 45 ? 'fight' : 'flee'; return; }
   if (n.rush && n.weapon === 'punhos' && G.M < 45 && !(enemy && bd < 3.5)) {
     let p = null, pd = 1e9;
     for (const q of pickups) if (RANK[q.type] !== undefined) { const d = dist2d(n, q); if (d < pd) { pd = d; p = q; } }
     if (p) { n.state = 'move'; n.target = null; return goTo(n, p.x, p.z, 7.5); }
-  }
-  if (n.ally) {
-    const dono = n.ally, a = dono === PL ? P.yaw + Math.PI : dono.yaw;
-    if (enemy && dist2d(enemy, dono) < 16) { n.state = 'fight'; n.target = enemy; return; }
-    n.state = 'move'; n.target = null;
-    const d = dist2d(n, dono); return goTo(n, dono.x - Math.sin(a) * 1.5 + 1.5, dono.z - Math.cos(a) * 1.5, d > 3 ? (d > 9 ? 9 : 5) : 0);
   }
   if (enemy) {
     n.target = enemy;
@@ -2554,6 +2564,161 @@ function think(n) {
   }
 }
 const blocked = (x, z) => height(x, z) < WATER - .9 || z > CLIFF_Z - 6 || Math.hypot(x, z) > LIMIT - 6 || poison.some((p) => Math.hypot(p.x - x, p.z - z) < p.r);
+// ---------------------------------------------------------------- aliança
+// ordem: 'segue' anda com você, 'fica' guarda o lugar. `alvo` é quem você mandou atacar.
+function pensarAliado(n, enemy, bd) {
+  const dono = n.ally, d = dist2d(n, dono); n.think = Math.min(n.think, .16);
+  if (n.alvo && (!n.alvo.alive || dist2d(n.alvo, dono) > 60)) n.alvo = null;
+  const fr = feraPerto(dono, 15) || feraPerto(n, 8), pos = n.ordem === 'fica' && n.posto ? n.posto : dono;
+  const alvo = n.alvo || fr || (enemy && dist2d(enemy, pos) < 18 ? enemy : null);
+  if (alvo && (d < 45 || n.ordem === 'fica')) {
+    if (n.target !== alvo && G.T - (n.falou || -9) > 7) { n.falou = G.T; falar(n, alvo === n.alvo ? 0 : alvo.fera ? 1 : 2); }
+    n.state = 'fight'; n.target = alvo; return;
+  }
+  n.state = 'move'; n.target = null;
+  if (n.hp < 40 && G.T - (n.pediu || -30) > 25) { n.pediu = G.T; falar(n, 3); }
+  if (n.ordem === 'fica' && n.posto) return goTo(n, n.posto.x, n.posto.z, dist2d(n, n.posto) > 1.5 ? 5 : 0);
+  // ficou longe demais: reaparece atrás de você, fora da sua vista
+  const a = dono === PL ? P.yaw + Math.PI : dono.yaw, fx = Math.sin(a), fz = Math.cos(a);
+  if (d > 65) for (const k of [24, 18, 12]) { const x = dono.x - fx * k, z = dono.z - fz * k; if (!blocked(x, z)) { n.x = x; n.z = z; n.y = height(x, z); break; } }
+  // anda ao seu lado, meio passo atrás, no seu ritmo
+  const x = dono.x - fx * 1.6 + fz * 1.9, z = dono.z - fz * 1.6 - fx * 1.9, falta = Math.hypot(x - n.x, z - n.z);
+  goTo(n, x, z, falta > 14 ? 14.5 : falta > 5 ? 12.5 : falta > 1.2 ? Math.max(4.5, (dono === PL ? P.hs : dono.hs || 0) * 1.05) : 0);
+}
+const FALAS = ['Deixa comigo!', 'Bestante! Fica perto de mim', 'Rival chegando!', 'Tô mal. Tem bandagem?', 'Tô com você', 'Fico de olho aqui', 'Ei, sou eu!', 'Valeu!'];
+function falar(n, f) { if (n.ally) responder(n.ally, { q: 'fala', v: global(n), f }); }
+function mostrarFala(n, f) { n.fala = FALAS[f] || ''; n.falaAte = performance.now() + 2600; }
+// Z: mandar atacar quem está na mira, ou alternar entre seguir e ficar. Segurar Z desfaz a aliança
+let segura = 0;
+function naMira() {
+  camera.getWorldDirection(vS); let best = null, bl = .985;
+  for (const e of [...tributes, ...feras]) { if (!e.alive || e.ally === PL) continue; const dx = e.x - camera.position.x, dy = e.y + 1 - camera.position.y, dz = e.z - camera.position.z, d = Math.hypot(dx, dy, dz), l = (dx * vS.x + dy * vS.y + dz * vS.z) / d; if (d < 45 && l > bl) { bl = l; best = e; } }
+  return best;
+}
+function mandarAliado() {
+  const al = meuAliado(); if (!al || !canAct()) return;
+  const e = naMira(); if (e) return pedir({ q: 'ordem', v: global(al), o: 'ataca', a: global(e) });
+  al.ordem = al.ordem === 'fica' ? 'segue' : 'fica'; pedir({ q: 'ordem', v: global(al), o: al.ordem });
+}
+function romper() { const al = meuAliado(); if (!al) return; pedir({ q: 'romper', v: global(al) }); al.ally = false; banner('Aliança desfeita', `${al.name} segue sozinho a partir daqui`, 3500); }
+const pes = new THREE.Mesh(new THREE.RingGeometry(.55, .74, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ff0a4, transparent: true, opacity: .85, depthWrite: false })); pes.visible = false; scene.add(pes);
+const setaAl = new THREE.Mesh(new THREE.OctahedronGeometry(.17).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: 0x6ff0a4 })); setaAl.visible = false; scene.add(setaAl);
+let cintoDe = -1;
+function mostrarAliado(dt) {
+  const al = PL.alive ? meuAliado() : null, t = fogU.uTime.value;
+  pes.visible = setaAl.visible = !!al;
+  if (al) { pes.position.set(al.x, Math.max(al.y, WATER) + .1, al.z); pes.scale.setScalar(1 + .08 * Math.sin(t * 4)); setaAl.position.set(al.x, al.y + 2.75 + .08 * Math.sin(t * 3), al.z); setaAl.rotation.y = t * 2; }
+  // o aliado veste verde na sua tela
+  const i = al ? al.i : -1;
+  if (i !== cintoDe) {
+    const c = new THREE.Color();
+    if (cintoDe >= 0) { const col = VILLAGES[tributes[cintoDe].village][1]; body.torso.setColorAt(cintoDe, c.set(col)); body.belt.setColorAt(cintoDe, c.set('#2a2430')); }
+    if (i >= 0) { body.torso.setColorAt(i, c.set('#2fbf71')); body.belt.setColorAt(i, c.set('#f2c76b')); petals.burst(al.x, al.y + 1.4, al.z, '#6ff0a4', 40); }
+    body.torso.instanceColor.needsUpdate = body.belt.instanceColor.needsUpdate = true; cintoDe = i;
+  }
+  if (keys.has('KeyZ') && al && canAct()) { segura += dt; if (segura > 1.3) { keys.delete('KeyZ'); segura = -1; romper(); } }
+}
+function uiAliado() {
+  const el = $('aliado'), al = canAct() ? meuAliado() : null; el.hidden = !al; $('bAliado').hidden = !al; if (!al) return;
+  $('alNome').textContent = al.name; $('alHp').style.transform = `scaleX(${Math.max(0, Math.min(1, al.hp / 100)).toFixed(3)})`; $('alHp').classList.toggle('low', al.hp < 40);
+  $('alOrdem').textContent = segura > .35 ? 'Segure pra desfazer a aliança' : `${al.ordem === 'fica' ? 'Guardando o lugar' : 'Andando com você'}, ${Math.round(distEu(al))} m`;
+  $('alTecla').innerHTML = segura > .35 ? `<u style="width:${Math.min(100, segura / 1.3 * 100)}%"></u>` : isTouch ? '' : `<kbd>Z</kbd> ${naMira() ? 'atacar quem está na mira' : al.ordem === 'fica' ? 'chamar de volta' : 'ficar aqui'}`;
+}
+
+// ---------------------------------------------------------------- bestantes
+// Feras de pedra e brasa que o Relicário solta em três ondas. Correm mais que você andando e não entram na água.
+const feras = [], ONDAS = [[250, 3], [640, 4], [905, 5]], FERA_HP = 60;
+const feraMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .1, envMapIntensity: .45 })), brasa = new THREE.MeshBasicMaterial({ color: 0xff4a2a, toneMapped: false, fog: false });
+const FERA_GEO = (() => {
+  const E = '#0d0915', C = '#1b1428', D = '#efe6d2', el = (rx, ry, rz, x, y, z, c, a = 0) => colorize(new THREE.IcosahedronGeometry(1, 1).scale(rx, ry, rz).rotateX(a).translate(x, y, z), c);
+  const cone = (r, h, x, y, z, c, ax, az = 0) => colorize(new THREE.ConeGeometry(r, h, 5).rotateX(ax).rotateZ(az).translate(x, y, z), c), p = [];
+  // corpo comprido e baixo, ombro alto, cabeça à frente e abaixo dele: postura de quem está caçando
+  p.push(el(.3, .36, .5, 0, .98, .42, E), el(.24, .25, .62, 0, .9, -.2, E), el(.28, .33, .4, 0, .95, -.72, E), el(.2, .22, .42, 0, 1.02, .92, C, .35), el(.21, .17, .27, 0, .98, 1.28, C), el(.13, .085, .22, 0, .94, 1.5, C), el(.11, .045, .19, 0, .8, 1.45, E, .25));
+  for (const l of [-1, 1]) {
+    p.push(cone(.075, .24, l * .15, 1.16, 1.16, E, -.5, -l * .35), el(.13, .27, .19, l * .25, .86, .5, C), el(.14, .27, .23, l * .23, .84, -.72, C));
+    for (let i = 0; i < 3; i++) p.push(cone(.02, i ? .07 : .13, l * (.085 - i * .012), i ? .87 : .85, 1.6 - i * .09, D, Math.PI));   // presas
+  }
+  for (let i = 0; i < 7; i++) p.push(cone(.05, .26 - Math.abs(i - 1.5) * .025, 0, 1.36 - i * .035 - (i > 4 ? .02 : 0), .62 - i * .24, C, -.75));   // crista
+  for (let i = 0; i < 6; i++) p.push(el(.06 - i * .006, .06 - i * .006, .15, 0, 1 - Math.sin(i * .5) * .2 + i * .035, -1.12 - i * .2, E));
+  const luz = [new THREE.IcosahedronGeometry(.05, 1).scale(1.35, .55, 1).rotateZ(.45).translate(.11, 1.05, 1.5), new THREE.IcosahedronGeometry(.05, 1).scale(1.35, .55, 1).rotateZ(-.45).translate(-.11, 1.05, 1.5)];
+  // rachaduras acesas nos flancos
+  for (const l of [-1, 1]) for (const [y, z, h, a] of [[1.03, .62, .34, .5], [.98, .36, .4, .35], [.95, .02, .26, .5], [.94, -.24, .28, .3], [1, -.62, .36, .45], [.95, -.86, .28, .3]]) luz.push(new THREE.BoxGeometry(.05, h, .035).rotateX(a).translate(l * (z > .3 ? .29 : z > -.4 ? .225 : .27), y, z));
+  const perna = mergeGeometries([colorize(new THREE.CylinderGeometry(.1, .055, .5, 6).rotateX(.18).translate(0, -.22, -.04), E), colorize(new THREE.CylinderGeometry(.055, .045, .36, 6).rotateX(-.22).translate(0, -.58, -.04), E), el(.085, .055, .14, 0, -.76, .05, C), cone(.022, .1, -.05, -.77, .2, D, 1.6), cone(.022, .1, .05, -.77, .2, D, 1.6)]);
+  const liso = (g) => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); return q; };
+  return { corpo: mergeGeometries(p.map(liso)), luz: mergeGeometries(luz.map(liso)), perna: liso(perna) };
+})();
+let proxFera = 0;
+function novaFera(x, z, id = proxFera) {
+  proxFera = Math.max(proxFera, id + 1); const g = new THREE.Group(), m = new THREE.Mesh(FERA_GEO.corpo, feraMat); m.castShadow = true; g.add(m, new THREE.Mesh(FERA_GEO.luz, brasa));
+  const pernas = [[-.24, .81, .5], [.24, .81, .5], [-.22, .81, -.74], [.22, .81, -.74]].map((p) => { const q = new THREE.Mesh(FERA_GEO.perna, feraMat); q.position.set(...p); q.castShadow = true; g.add(q); return q; });
+  scene.add(g); const f = { fera: true, id, name: 'um bestante', village: 0, weapon: 'punhos', x, z, y: height(x, z), yaw: 0, hp: FERA_HP, alive: true, hostile: true, target: null, think: 0, cd: 1, bote: 0, pulo: 0, vida: 70, speed: 0, gait: Math.random() * 6, deadT: 0, g, pernas, molhado: 0 };
+  feras.push(f); return f;
+}
+const ferasVivas = () => feras.filter((f) => f.alive), feraPerto = (n, raio) => { let b = null, bd = raio; for (const f of feras) if (f.alive) { const d = dist2d(f, n); if (d < bd) { bd = d; b = f; } } return b; };
+const naAgua = (e) => height(e.x, e.z) < WATER - .15 && e.z < CLIFF_Z;
+function avisarOnda(k) { G.onda = Math.max(G.onda || 0, k + 1); audio.uivo(); G.shake = Math.max(G.shake, .12); banner(k === 2 ? 'Os últimos bestantes' : 'Bestantes soltos', k ? 'Eles voltaram, e são mais. Entre na água pra despistar.' : 'Feras de pedra e brasa farejam os vivos. Elas não entram na água.', 6500); }
+function soltarFeras(k) {
+  avisarOnda(k); mandar({ t: 'onda', k });
+  const f = focos(), n = Math.min(8, ONDAS[k][1] + f.length - 1), R = Math.max(18, G.stormR - 12);
+  for (let i = 0; i < n; i++) { const c = f[i % f.length]; for (let j = 0; j < 40; j++) { const a = grng() * 6.283, r = 50 + grng() * 16; let x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; const d = Math.hypot(x, z); if (d > R) { x *= R / d; z *= R / d; } if (blocked(x, z) || naAgua({ x, z })) continue; novaFera(x, z).think = 3 + i * .5; break; } }
+}
+function ferirFera(f, q, by) {
+  f.hp -= by && !humano(by) && !humano(by.ally || {}) ? q * .5 : q; petals.burst(f.x, f.y + 1, f.z, '#ff6a3a', 14); if (dist2d(f, PL) < 30) audio.hit();
+  if (by?.isPlayer) marcaAcerto(); else if (by?.pessoa) mandar({ t: 'acerto' }, [by.pessoa]);
+  if (by && by.alive && !naAgua(by)) { f.target = by; f.think = 1.5; } f.bote = 0;
+  if (f.hp > 0) return; f.hp = 0; f.alive = false; f.deadT = 0; f.speed = 0; addPickup('bandagem', f.x, f.z); const quem = by && (humano(by) ? by : by.ally); if (quem) responder(quem, { q: 'fera' });   // vale também quando o seu aliado derruba
+}
+function pensarFera(f, dt) {
+  f.vida -= dt; f.think -= dt; f.cd -= dt; f.pulo -= dt;
+  let t = f.target; if (t && (!t.alive || dist2d(t, f) > 90)) t = f.target = null;
+  if (t && naAgua(t)) { f.molhado += dt; if (f.molhado > 5) { f.target = null; f.foge = 7; f.molhado = 0; } } else f.molhado = 0;
+  if (f.think <= 0) {
+    f.think = .8 + grng() * .5; let b = null, bd = 1e9;
+    for (const e of [PL, ...tributes]) if (e.alive && !naAgua(e) && !(e.espera > 0)) { const d = dist2d(e, f) * (humano(e) ? .75 : 1.1); if (d < bd && d < 85) { bd = d; b = e; } }
+    if (b && !(f.foge > 0)) f.target = b; t = f.target;
+  }
+  let sp = 0, tx = f.x, tz = f.z;
+  if (f.vida <= 0 || f.foge > 0) { f.foge -= dt; const c = focos()[0], d = dist2d(c, f) || 1; tx = f.x + (f.x - c.x) / d * 20; tz = f.z + (f.z - c.z) / d * 20; sp = 8; if (f.vida <= 0 && (d > 60 || f.vida < -15)) { f.some = true; return; } }
+  else if (t) {
+    const d = dist2d(t, f); tx = t.x; tz = t.z; sp = d > (f.cd > 0 || t.proxBote > G.T ? 3.6 : 1.9) ? (d < 14 ? 8.6 : 7.6) : 0;
+    if (f.bote > 0) { sp = 0; f.bote -= dt; if (f.bote <= 0) { f.cd = 2.4; f.pulo = .32; } }
+    else if (f.pulo > 0) { sp = 13; if (d < 1.9 && !f.mordeu) { f.mordeu = 1; if (Math.abs(t.y - f.y) < 2) damage(t, humano(t) ? 11 : 22, f); } }
+    else if (d < 4.2 && f.cd <= 0 && !(t.proxBote > G.T)) { t.proxBote = G.T + 1.5; f.bote = .55; f.mordeu = 0; if (dist2d(f, PL) < 25) audio.rosna(); }   // agacha meio segundo antes do bote: dá tempo de esquivar
+  }
+  f.speed = 0; const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz);
+  if (d > .3) {
+    let a = Math.atan2(dx, dz); const seco = (b) => !naAgua({ x: f.x + Math.sin(b) * 1.6, z: f.z + Math.cos(b) * 1.6 });
+    if (sp > 0) {
+      if (!seco(a)) { const l = f.id % 2 ? 1 : -1, op = [.8 * l, -.8 * l, 1.5 * l, -1.5 * l].find((k) => seco(a + k)); if (op === undefined) sp = 0; else { a += op; if (t && naAgua(t)) sp = Math.min(sp, 3); } }
+      if (sp) { f.x += Math.sin(a) * sp * dt; f.z += Math.cos(a) * sp * dt; collide(f); f.speed = sp; }
+    }
+    f.yaw += Math.atan2(Math.sin(a - f.yaw), Math.cos(a - f.yaw)) * Math.min(1, dt * 9);
+  }
+  for (const o of feras) if (o !== f && o.alive) { const ex = f.x - o.x, ez = f.z - o.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { f.x += ex / e * dt * 3; f.z += ez / e * dt * 3; } }
+  f.y = height(f.x, f.z);
+}
+function cuidarFeras(dt) {
+  if (conduz()) {
+    const k = G.onda || 0; if (k < ONDAS.length && G.M >= ONDAS[k][0]) { if (G.M < ONDAS[k][0] + 90 && haPessoaViva()) soltarFeras(k); else G.onda = k + 1; }
+    for (const f of feras) if (f.alive) pensarFera(f, dt);
+  } else { const k = 1 - Math.exp(-11 * dt); for (const f of feras) if (f.alive && f.nx !== undefined) { f.x += (f.nx - f.x) * k; f.z += (f.nz - f.z) * k; f.y = height(f.x, f.z); f.yaw += Math.atan2(Math.sin(f.nyaw - f.yaw), Math.cos(f.nyaw - f.yaw)) * k; } }
+  for (let i = feras.length - 1; i >= 0; i--) {
+    const f = feras[i]; if (!f.alive) f.deadT += dt;
+    if (f.some || f.deadT > 4) { scene.remove(f.g); feras.splice(i, 1); continue; }
+    f.gait += f.speed * dt * 1.5; const q = f.speed > .3 ? Math.min(.9, f.speed / 9) : 0, cai = f.alive ? 0 : smooth(0, .5, f.deadT);
+    f.g.position.set(f.x, f.y + Math.abs(Math.sin(f.gait)) * .1 * q - (f.bote > 0 ? .22 : 0) + (f.pulo > 0 ? .45 : 0) - smooth(2.6, 4, f.deadT) * .8, f.z); f.g.rotation.set(f.bote > 0 ? .12 : f.pulo > 0 ? -.3 : 0, f.yaw, cai * 1.45, 'YXZ');
+    f.pernas.forEach((p, j) => { p.rotation.x = Math.sin(f.gait + (j === 0 || j === 3 ? 0 : 2.6)) * q + (f.pulo > 0 ? (j < 2 ? -1 : 1) : 0); });
+  }
+  const perto = PL.alive ? feraPerto(PL, 28) : null; brasa.color.setHex(0xff3a14).multiplyScalar(1.5 + .5 * Math.sin(fogU.uTime.value * 7));
+  if (perto && (G.rosno = (G.rosno || 0) - dt) <= 0) { G.rosno = 2.6 + Math.random() * 2; audio.rosna(dist2d(perto, PL)); }
+}
+const lerFeras = (l) => {
+  if (!Array.isArray(l)) l = []; const v = new Set();
+  for (const [id, x, z, a, hp, e, s] of l) { v.add(id); let f = feras.find((q) => q.id === id); if (!f) { if (!hp) continue; f = novaFera(x, z, id); } f.nx = x; f.nz = z; f.nyaw = a; f.speed = s; f.bote = e === 1 ? .2 : 0; f.pulo = e === 2 ? .2 : 0; if (f.alive && hp < f.hp) petals.burst(f.x, f.y + 1, f.z, '#ff6a3a', 14); f.hp = hp; if (!hp) f.alive = false; }
+  for (const f of feras) if (f.alive && !v.has(f.id)) f.some = true;
+};
+const contarFeras = () => feras.length ? feras.map((f) => [f.id, dec(f.x), dec(f.z), dec(f.yaw), f.alive ? Math.max(1, Math.ceil(f.hp)) : 0, f.bote > 0 ? 1 : f.pulo > 0 ? 2 : 0, dec(f.speed)]) : 0;
+
 function updateNPC(n, dt) {
   if (n.espera > 0) n.espera -= dt;
   n.think -= dt; n.cd -= dt; n.detour -= dt;
@@ -2594,10 +2759,12 @@ function updateNPC(n, dt) {
   }
   const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
   if (d < .6) speed = 0;
+  if (n.ally && speed > 6 && height(n.x, n.z) < WATER - 1) speed = 6;   // nada atrás de você
+  if (n.ally && speed > 0 && n.state !== 'fight') speed = Math.min(speed, d / dt);
   if (speed > 0) {
     let a = Math.atan2(dx, dz);
     if (n.detour > 0) a += n.turn;
-    else if (blocked(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3)) { n.turn = blocked(n.x + Math.sin(a + 1.4) * 3, n.z + Math.cos(a + 1.4) * 3) ? -1.4 : 1.4; n.detour = .9; a += n.turn; }
+    else if (!n.ally && blocked(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3)) { n.turn = blocked(n.x + Math.sin(a + 1.4) * 3, n.z + Math.cos(a + 1.4) * 3) ? -1.4 : 1.4; n.detour = .9; a += n.turn; }
     n.yaw = a;
     const before = { x: n.x, z: n.z };
     n.x += Math.sin(a) * speed * dt; n.z += Math.cos(a) * speed * dt;
@@ -2667,7 +2834,7 @@ function director(dt) {
   }
 
   if (conduz() && aliveTotal() <= 4) for (const a of tributes) if (a.alive && a.ally) {
-    responder(a.ally, { q: 'adeus', v: global(a) }); a.ally = false; a.hostile = false; a.state = 'move'; a.think = 25; goTo(a, -a.x - 60, -a.z, 7);
+    responder(a.ally, { q: 'adeus', v: global(a) }); a.ally = false; a.alvo = null; a.hostile = false; a.state = 'move'; a.think = 25; goTo(a, -a.x - 60, -a.z, 7);
   }
 
   // anoitecer: homenagem aos caídos
@@ -2730,7 +2897,7 @@ function updateGameUI(dt) {
   if (TEST) updateTestPanel();
   const u = canAct() && usoAgora();
   const pt = u ? u.texto : ''; if (promptEl.dataset.t !== pt) { promptEl.dataset.t = pt; promptEl.hidden = !pt; promptEl.innerHTML = pt ? `<kbd>${isTouch ? 'pegar' : 'E'}</kbd><span></span>` : ''; if (pt) promptEl.lastChild.textContent = pt; }
-  uiMissoes();
+  uiMissoes(); uiAliado();
   if (MULTI) $('skipBtn').hidden = !conduz() || haPessoaViva();
   drawRadar();
 }
@@ -2741,9 +2908,10 @@ function updateGame(dt) {
   if (countdown <= 0) {
     director(dt);
     if (conduz()) for (const n of tributes) if (n.alive && !n.pessoa) updateNPC(n, dt);
+    cuidarFeras(dt);
     updateShots(dt);
   }
-  updateEffects(dt);
+  updateEffects(dt); mostrarAliado(dt);
 }
 
 // câmera de espectador: acompanha quem ainda está vivo
@@ -2800,7 +2968,7 @@ bau.add(new THREE.Mesh(new THREE.BoxGeometry(1.3, .7, .8).translate(0, .35, 0), 
 bau.visible = false; scene.add(bau);
 
 const M = { atual: null, espera: 14, feitas: {}, ultima: '', total: 0, passo: 0, base: -1 };
-const ORDEM = ['tochas', 'alianca', 'cacada', 'ervas', 'bau', 'mirante', 'roubo', 'resistir'];
+const ORDEM = ['tochas', 'alianca', 'cacada', 'ervas', 'bau', 'mirante', 'roubo', 'fera', 'resistir'];
 const minhaVez = () => { if (M.base < 0) M.base = MULTI ? Math.max(0, rede.gente.indexOf(rede.eu)) * 3 + Math.floor(Date.now() / 6e5) % 8 : Math.floor(Math.random() * 8); return M.base; };
 const ARMA_MINHA = [['machado', 'um machado'], ['lanca', 'uma lança'], ['arco', 'um arco'], ['faca', 'uma faca']], minhaArma = () => ARMA_MINHA[minhaVez() % 4];
 
@@ -2879,6 +3047,10 @@ const MISSOES = {
     alvo: (m) => m.quem, falhou: (m) => !m.quem.alive && 'O broche se perdeu na luta', premio() { ganhar('pao'); PL.meds++; celebrar('bandagem', 1); },
     uso(m) { const n = m.quem, d = distEu(n); if (d > 2.8) return null; const costas = ((P.pos.x - n.x) * Math.sin(n.yaw) + (P.pos.z - n.z) * Math.cos(n.yaw)) / (d || 1) < .25; return { texto: costas ? 'pegar o broche' : 'dê a volta e chegue por trás', fn() { if (!costas) return; celebrar('broche', 1, n); cumprir('Ninguém percebeu'); } }; },
   },
+  fera: {
+    pode: () => PL.weapon !== 'punhos' && ferasVivas().length > 0, comeca(m) { m.n = G.feras || 0; }, texto: 'Derrube um bestante', vale: 'um presente da plateia', cor: '#ff6a3a', fimTexto: 'A plateia ficou de pé',
+    alvo: () => pertoDeMim(ferasVivas()), feito: (m) => (G.feras || 0) > m.n, falhou: () => !ferasVivas().length && 'Os bestantes foram embora', premio() { pedir({ q: 'premio' }); },
+  },
   resistir: {
     pode: () => G.M > 60 && G.M < 1000 && Math.hypot(P.pos.x, P.pos.z) > 30, prazo: 140, fimTexto: 'Você segurou o Relicário', vale: '10 flechas e um presente', cor: '#ff8fb0',
     comeca(m) { m.local = { x: 0, z: 0, r: 14 }; m.precisa = 20; marco('chegada', m.local); }, texto: (m) => m.dentro ? `Fique no Relicário: ${segundos(m)}` : 'Vá até o Relicário e aguente 20 segundos', parte: (m) => (m.fica || 0) / 20,
@@ -2931,6 +3103,15 @@ const responder = (n, d) => { if (n === PL) resposta(d); else mandar({ t: 'respo
 function atender(n, d) {
   if (!n?.alive) return;
   if (d.q === 'bau' && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.hypot(n.x - d.x, n.z - d.z) < 9) ['bandagem', Math.random() < .5 ? 'lanca' : 'arco', 'pao', 'flechas'].forEach((t, i) => addPickup(t, d.x + Math.cos(i * 1.57) * 2, d.z + Math.sin(i * 1.57) * 2));
+  if (['ordem', 'romper', 'manter', 'cuidar'].includes(d.q)) {
+    const v = doGlobal(d.v); if (!v?.alive || v.isPlayer || v.pessoa || v.fera) return;
+    if (d.q === 'manter') { if (!v.ally) { v.ally = n; v.hostile = false; v.target = null; v.think = 0; } return; }
+    if (v.ally !== n) return;
+    if (d.q === 'romper') { v.ally = false; v.alvo = null; v.target = null; v.hostile = false; v.state = 'move'; v.think = 8; return goTo(v, v.x * 2 - n.x + 20, v.z * 2 - n.z + 20, 5); }
+    if (d.q === 'cuidar') { v.hp = Math.min(100, v.hp + 55); return falar(v, 7); }
+    if (d.o === 'ataca') { const a = doGlobal(d.a); if (a?.alive && a !== n && a.ally !== n) { v.alvo = a; v.think = 0; v.falou = G.T; falar(v, 0); } return; }
+    v.ordem = d.o === 'fica' ? 'fica' : 'segue'; v.posto = { x: v.x, z: v.z }; v.alvo = null; v.target = null; v.think = 0; return falar(v, v.ordem === 'fica' ? 5 : 4);
+  }
   if (d.q === 'premio') sendGift(n);
   if (d.q === 'fraqueza') damage(n, Math.min(5, Math.max(0, +d.d || 0)), null, true);
   if (d.q === 'ferido') {
@@ -2941,7 +3122,7 @@ function atender(n, d) {
   }
   if (d.q === 'ajudar') {
     const v = doGlobal(d.v); if (!v?.alive || v.isPlayer || v.pessoa || v.ally || v.hostile || dist2d(v, n) > 8) return responder(n, { q: 'recusou' });
-    v.espera = 0; v.hp = 85; v.ally = n; v.target = null; v.think = 0; responder(n, { q: 'aliou', v: d.v });
+    v.espera = 0; v.hp = 100; v.ally = n; v.ordem = 'segue'; v.alvo = null; v.hostile = false; v.target = null; v.think = 0; responder(n, { q: 'aliou', v: d.v });
   }
 }
 function resposta(d) {
@@ -2949,7 +3130,9 @@ function resposta(d) {
   if (d.q === 'ferido' && m?.k === 'alianca') m.quem = v;
   if (d.q === 'ninguem' && m?.k === 'alianca') encerrarMissao(2);
   if (d.q === 'recusou') { PL.meds++; showTip('Não aceitou a aliança', 3); if (m?.k === 'alianca') encerrarMissao(5); }
-  if (d.q === 'aliou' && v) { v.ally = PL; G.achievements.add('Ninguém solta a mão'); if (m?.k === 'alianca') cumprir(`${v.name} agora luta do seu lado`); }
+  if (d.q === 'aliou' && v) { v.ally = PL; v.ordem = 'segue'; audio.vitoria(); banner(`${v.name} é sua aliança`, isTouch ? 'Está de verde e anda com você. O botão aliado dá ordens.' : 'Está de verde e anda com você. Aperte Z pra dar ordens.', 5500); mostrarFala(v, 4); G.achievements.add('Ninguém solta a mão'); if (m?.k === 'alianca') { encerrarMissao(7); M.feitas.alianca = (M.feitas.alianca || 0) + 1; M.total++; } }
+  if (d.q === 'fala' && v) mostrarFala(v, d.f);
+  if (d.q === 'fera') { G.feras = (G.feras || 0) + 1; G.show += .25; G.achievements.add('Domou a noite'); celebrar('fera', 1, null, 'Bestante derrubado'); }
   if (d.q === 'adeus' && v) { v.ally = false; despedida(v); }
 }
 const despedida = (a) => banner(`${a.name} vai embora`, '“Só um sai daqui. Não quero que seja um de nós a decidir isso.”', 6000);
@@ -2979,7 +3162,7 @@ function marcas() {
   const l = [], m = M.atual, a = m && MISSOES[m.k].alvo(m), al = meuAliado();
   if (a && distEu(a) > 4) l.push([a, '', MISSOES[m.k].cor || '#f2c76b']);
   if (supr.atual) l.push([supr.atual, 'suprimentos ', '#3fd0c9']);
-  if (al && distEu(al) > 14) l.push([al, al.name + ' ', '#7ee8a8']);
+  if (al && distEu(al) > 14 && !(al.etiqueta > performance.now())) l.push([al, al.name + ' ', '#7ee8a8']);
   return l;
 }
 function desenharMarcas() {
@@ -3007,7 +3190,8 @@ function uiMissoes() {
 // o que a tecla E faz agora, em ordem de prioridade
 function usoAgora() {
   const m = M.atual, u = m && MISSOES[m.k].uso?.(m); if (u) return u;
-  const a = allyCandidate(); if (a) return { texto: `aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); if (a.ally) showTip(`${a.name} entrou numa aliança com você`, 5); } };
+  const a = allyCandidate(); if (a) return { texto: `aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); } };
+  const al = meuAliado(); if (al && PL.meds && al.hp < 60 && distEu(al) < 3) return { texto: `curar ${al.name}`, fn() { PL.meds--; al.hp = Math.min(100, al.hp + 55); pedir({ q: 'cuidar', v: global(al) }); celebrar('bandagem', 1, null, `${al.name} melhorou`); } };
   const p = nearestPickup(); if (p) return { texto: `pegar ${ITEM_NAME[p.type]}`, fn() { pegarItem(p); } };
   if (corpo.gole > 0) return null;
   if (naBeira() && (corpo.sede < .92 || corpo.cantil < 2)) return { texto: corpo.sede < .92 ? 'beber água e encher o cantil' : 'encher o cantil', fn() { beber(true); } };
@@ -3022,6 +3206,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (e.button === 2 && canAct() && PL.weapon !== 'punhos') PL.aim = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 2 && PL.aim) { PL.aim = false; throwWeapon(); } });
+addEventListener('keyup', (e) => { if (e.code === 'KeyZ') { if (segura >= 0 && segura < .35) mandarAliado(); segura = 0; } });
 addEventListener('keyup', (e) => { if (e.code === 'KeyX' && PL.aim) { PL.aim = false; throwWeapon(); } });
 addEventListener('contextmenu', (e) => { if (started) e.preventDefault(); });
 // a roda do mouse troca de arma; dois dedos no mousepad viram a câmera
@@ -3035,6 +3220,7 @@ addEventListener('keydown', (e) => {
   if (!started || e.repeat) return;
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyR') attack();
+  if (e.code === 'KeyZ') segura = 0;
   if (e.code === 'KeyX' && canAct()) { if (PL.weapon === 'punhos') throwWeapon(); else PL.aim = true; }
   if (e.code === 'Escape' && noLock && G.on && !G.dead && !G.over) setPaused(!paused);
   if (e.code === 'KeyF') heal();
@@ -3044,7 +3230,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyH') toggleKeys();
   if (TEST) testKey(e.code);
 });
-for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', interact], ['bHeal', heal], ['bNext', () => cycleWeapon(1)], ['bDodge', dodge], ['bCrouch', () => { PL.crouch = !PL.crouch; }]])
+for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', interact], ['bHeal', heal], ['bNext', () => cycleWeapon(1)], ['bDodge', dodge], ['bAliado', mandarAliado], ['bCrouch', () => { PL.crouch = !PL.crouch; }]])
   $(id).addEventListener('touchstart', (e) => { fn(); e.preventDefault(); }, { passive: false });
 // atalhos na tela: abertos no começo, H esconde ou mostra
 const keycard = $('keycard');
@@ -3109,7 +3295,7 @@ $('skipBtn').addEventListener('click', () => {
   while (l.length > 1) { l.sort((a, b) => power(a) + Math.random() - power(b) - Math.random()); kill(l.shift(), l[0]); }
   checkEnd();
 });
-if (DEBUG) window.__arena = { G, M, MISSOES, corpo, supr, usoAgora, cuidarMissoes, comecarMissao, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
+if (DEBUG) window.__arena = { feras, soltarFeras, novaFera, updateGame, meuAliado, atender, global: (v) => global(v), conduz: () => conduz(), updateNPC, naAgua, romper, G, M, MISSOES, corpo, supr, usoAgora, cuidarMissoes, comecarMissao, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
 
 // ---------------------------------------------------------------- várias pessoas
 // O jogo não abre conexão nenhuma: fala por postMessage com o site que o abriu (o Recreio), que faz a rede.
@@ -3127,8 +3313,8 @@ const condutor = () => rede.gente.find((id) => Object.values(rede.vagas).some((v
 const conduz = () => !MULTI || condutor() === rede.eu;
 const mandar = (d, para = null) => { if (MULTI) parent.postMessage({ tipo: 'sala:enviar', para, d }, '*'); };
 const paraConduz = (d) => mandar(d, [condutor()]);
-const doGlobal = (g) => g === rede.minha ? PL : tributes[g === OESTE ? rede.minha : g] || null;
-const global = (v) => !v ? null : v.isPlayer ? rede.minha : v.i === rede.minha ? OESTE : v.i;
+const doGlobal = (g) => g >= 100 ? feras.find((f) => f.id === g - 100) || null : g === rede.minha ? PL : tributes[g === OESTE ? rede.minha : g] || null;
+const global = (v) => !v ? null : v.fera ? 100 + v.id : v.isPlayer ? rede.minha : v.i === rede.minha ? OESTE : v.i;
 const dePessoa = (id) => tributes.find((n) => n.pessoa === id);
 const haPessoaViva = () => PL.alive || tributes.some((n) => n.alive && n.pessoa);
 const dec = (v) => Math.round(v * 100) / 100;
@@ -3192,7 +3378,7 @@ function entrar(d) {
     G.M = d.M; G.T = d.T || 0; PL.hp = d.hp; if (d.arma !== 'punhos') { PL.inv[d.arma] = 1; PL.weapon = d.arma; if (d.arma === 'arco') PL.arrows = 8; }
     P.pos.set(d.pos[0], height(d.pos[0], d.pos[1]) + EYE, d.pos[1]);
     for (const g of d.mortos) { const n = doGlobal(g); if (n && !n.isPlayer) { n.alive = false; n.hp = 0; n.deadT = 99; } }
-    G.stage = G.M > 900 ? 3 : G.M > 560 ? 2 : G.M > 110 ? 1 : 0; if (G.M > 455) G.dusk = 1;
+    G.onda = ONDAS.filter(([m]) => m <= G.M).length; G.stage = G.M > 900 ? 3 : G.M > 560 ? 2 : G.M > 110 ? 1 : 0; if (G.M > 455) G.dusk = 1;
   }
 }
 
@@ -3207,12 +3393,13 @@ function mandarRetrato() {
     b.setUint8(o + 6, Math.round(((yaw / 6.28319) % 1 + 1) % 1 * 255)); b.setUint8(o + 7, n.alive ? Math.min(255, Math.max(1, Math.ceil(n.hp))) : 0);
     b.setUint8(o + 8, WORDER.indexOf(n.weapon) | (bate ? 8 : 0) | (n.crouch ? 16 : 0)); b.setUint8(o + 9, Math.min(255, Math.round((eu ? P.hs : n.speed) * 10)));
   }
-  mandar({ t: 'r', M: dec(G.M), c: dec(Math.max(0, countdown)), b: haze.on ? [dec(haze.x), dec(haze.z)] : 0, d: btoa(String.fromCharCode(...new Uint8Array(b.buffer))) });
+  mandar({ t: 'r', M: dec(G.M), c: dec(Math.max(0, countdown)), b: haze.on ? [dec(haze.x), dec(haze.z)] : 0, f: contarFeras(), d: btoa(String.fromCharCode(...new Uint8Array(b.buffer))) });
 }
 function lerRetrato(d) {
   if (!rede.comecou || G.over) return;
   if (countdown > 0) { if (Math.abs(countdown - d.c) > .4) countdown = Math.max(.01, d.c); } else if (d.c <= 0) G.M = Math.abs(G.M - d.M) > 1.5 ? d.M : G.M + (d.M - G.M) * .1;
   if (d.b) { haze.x = d.b[0]; haze.z = d.b[1]; }
+  lerFeras(d.f);
   const s = atob(d.d), b = new DataView(Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer);
   for (let g = 0; g < 48; g++) {
     const n = doGlobal(g), o = g * 10, hp = b.getUint8(o + 7); if (!n) continue;
@@ -3257,6 +3444,7 @@ function mudouGente() {
   }
   if (conduz() && !rede.eraConduz) for (const n of tributes) { n.windup = 0; n.cd = .5; n.think = Math.random() * .5; if (n.weapon === 'arco' && !n.arrows) n.arrows = 5; }
   if (conduz()) { anunciarVagas(); checkEnd(); }
+  else { const al = meuAliado(); if (al) setTimeout(() => { if (al.ally === PL && !conduz()) pedir({ q: 'manter', v: global(al) }); }, 600); }   // quem assume a condução precisa saber quem é seu aliado
   rede.eraConduz = conduz();
 }
 function atualizarEspera() {
@@ -3296,6 +3484,7 @@ const receber = {
     const v = doGlobal(d.v), por = d.b === null ? null : doGlobal(d.b); if (!v || !v.alive) return;
     if (v.isPlayer) { PL.hp = 0; playerDies(por); } else kill(v, por, d.h);
   },
+  onda(id, d) { if (id === condutor() && ONDAS[d.k]) avisarOnda(d.k); },
   suprimento(id, d) { if (id === condutor()) cairSuprimento(d.x, d.z, 70); },
   resposta(id, d) { if (id === condutor()) resposta(d); },
   pedido(id, d) { if (conduz()) atender(dePessoa(id), d); },
@@ -3311,7 +3500,7 @@ const receber = {
     const n = conduz() && dePessoa(id), v = doGlobal(d.v), w = WEAPONS[d.w]; if (!n?.alive || !v?.alive || v === n || !w) return;
     if (dist2d(n, v) > w.range + 3.5) return;   // folga pro atraso da rede
     damage(v, w.dmg * Math.min(2, Math.max(0, +d.m || 0)), n);
-    if (v.alive && !v.isPlayer && !v.pessoa) { const a = Math.atan2(v.x - n.x, v.z - n.z); v.x += Math.sin(a) * .7; v.z += Math.cos(a) * .7; }
+    if (v.alive && !v.isPlayer && !v.pessoa && !v.fera) { const a = Math.atan2(v.x - n.x, v.z - n.z); v.x += Math.sin(a) * .7; v.z += Math.cos(a) * .7; }
   },
   atirar(id, d) { const n = conduz() && dePessoa(id), w = WEAPONS[d.w]; if (n?.alive && w?.throwSpeed && Array.isArray(d.p) && d.p.length === 6 && d.p.every(Number.isFinite)) launch(n, d.w, ...d.p, w.throwSpeed, w.throwDmg); },
   pegar(id, d) {
