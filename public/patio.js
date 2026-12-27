@@ -187,6 +187,25 @@ ZONAS.forEach((z, k) => {
 for (const [x, y] of [[760, 345], [1240, 345], [840, 990], [1160, 990]]) COISAS.push({ y, d: g => banco(g, x, y) });
 for (const [x, y, s] of [[60, 350, 1.2], [1945, 345, 1.25], [560, 1330, 1.1], [1440, 1345, 1.2], [55, 1370, 1.3], [1950, 1380, 1.2]]) COISAS.push({ y, d: (g, t) => arvore(g, x, y, s, t, x) });
 
+// barraquinha do café, ao lado da amarelinha
+const CAFE = { x: 1432, y: 966 };
+const pertoDoCafe = p => ((p.x - CAFE.x) / 105) ** 2 + ((p.y - CAFE.y - 26) / 62) ** 2 < 1;
+COISAS.push({ y: CAFE.y, d: (g, t) => {
+  g.save(); g.translate(CAFE.x, CAFE.y);
+  g.fillStyle = 'rgba(21,35,63,.25)'; g.fillRect(-72, -8, 150, 16);
+  g.fillStyle = TINTA; g.fillRect(-64, -150, 7, 110); g.fillRect(57, -150, 7, 110);
+  g.fillStyle = '#7a4a35'; g.fillRect(-68, -56, 136, 56);
+  g.fillStyle = '#f4d58a'; g.fillRect(-74, -64, 148, 13);
+  g.fillStyle = GIZ; g.font = `32px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Café', 0, -25);
+  g.fillStyle = GIZ; g.beginPath(); g.roundRect(-18, -91, 32, 27, [3, 3, 10, 10]); g.fill();   // xícara
+  g.strokeStyle = GIZ; g.lineWidth = 5; g.beginPath(); g.arc(16, -80, 7, -1.4, 1.4); g.stroke();
+  g.fillStyle = '#7a4a35'; elipse(g, -2, -90, 13, 3.5); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3.5; g.lineCap = 'round';
+  for (const k of [-8, 4]) { const s = calmo ? 0 : Math.sin(t * 2.2 + k) * 4; g.beginPath(); g.moveTo(k, -98); g.quadraticCurveTo(k + s + 5, -106, k, -113); g.quadraticCurveTo(k - s - 5, -120, k + 1, -126); g.stroke(); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? GIZ : QUADRA; g.beginPath(); g.moveTo(-66 + i * 22, -172); g.lineTo(-44 + i * 22, -172); g.lineTo((i - 2) * 28, -138); g.arc((i - 2.5) * 28, -138, 14, 0, Math.PI); g.closePath(); g.fill(); }
+  g.restore();
+} });
+
 /* ---------- boneco ---------- */
 function boneco(g, p, t) {
   const cor = CORES[p.c] || CORES[0], anda = p.anda, d = p.lado || 1;
@@ -524,6 +543,11 @@ function atualizarRoda() {
     if (!j || j.id !== contagem.g) { contagem = null; avisar('Você saiu da roda antes de começar.'); }
     else if (Date.now() >= contagem.fim) { const c = contagem; contagem = null; abrirJogo(j, c.r); return; }
   }
+  if (dentro && !jogando && !j && pertoDoCafe(eu)) {
+    if (rodaAntes === 'cafe') return; rodaAntes = 'cafe';
+    const r = $('roda'), [h, p, b] = r.children; r.hidden = false; h.textContent = 'Café do Recreio'; p.textContent = 'Ajuda a manter os jogos de graça.';
+    b.hidden = false; b.textContent = 'Pagar um café'; b.onclick = abrirCafe; return;
+  }
   const perto = j ? todos().filter(p => p !== eu && !p.bot && !p.j && zonaDe(p) === z) : [];
   const la = j ? [...gente.values()].find(p => p.j?.g === j.id) : null;
   const falta = contagem ? Math.ceil((contagem.fim - Date.now()) / 1000) : 0;
@@ -626,12 +650,20 @@ function atualizarGente() {
 let quemAbriu;
 function abrirPainel(qual) {
   const p = $('painel'), igual = !p.hidden && p.dataset.qual === qual; if (igual) return fecharPainel();
-  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = { jogos: 'Jogos', gente: 'Sala', placar: 'Placar' }[qual];
+  quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = { jogos: 'Jogos', gente: 'Sala', placar: 'Placar', cafe: 'Pague um café' }[qual];
   $('sala').hidden = qual !== 'gente' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
-  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
+  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; $('cafe').hidden = qual !== 'cafe'; $('anuncio-painel').hidden = qual !== 'placar'; if (qual === 'placar') mostrarAnuncio($('anuncio-painel'), abrirCafe); mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => abrirPainel('jogos'); $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
+function abrirCafe() { if ($('painel').hidden || $('painel').dataset.qual !== 'cafe') abrirPainel('cafe'); }
+$('pix').value = window.CAFE.pix; $('cafe').querySelector('.quem').textContent = `No banco vai aparecer o nome ${window.CAFE.nome}.`;
+$('pix').onfocus = () => $('pix').select();
+$('b-pix').onclick = async () => {
+  const b = $('b-pix'); let ok = true;
+  try { await navigator.clipboard.writeText(window.CAFE.pix); } catch { $('pix').focus(); $('pix').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } }
+  b.textContent = ok ? 'Copiado. Cole no app do banco' : 'Copie o código aqui embaixo'; setTimeout(() => { b.textContent = 'Copiar código Pix'; }, 4000);
+};
 function tirarBots() { bots.length = 0; publicar({ bt: null }); atualizarGente(); }
 $('bots').onclick = () => {
   const tirar = todos().some(p => p.bot);
@@ -714,6 +746,7 @@ $('nome').onkeydown = e => { if (e.key === 'Enter' && !turma && $('codigo').valu
 $('b-outra').onclick = () => { publicar.entrar(null); turma = null; avisar('', 0); try { history.replaceState(null, '', location.pathname); } catch {} mostrarConvite(); };
 {
   const q = new URLSearchParams(location.search); turma = limparCodigo(q.get('sala') || q.get('turma') || '') || null;
+  mostrarAnuncio($('anuncio-entrada'), abrirCafe);
   mostrarConvite(); if (turma) publicar.entrar(turma).catch(() => {});   // já conecta, pra mostrar quem está lá
 }
 
@@ -734,6 +767,7 @@ addEventListener('blur', () => teclas.clear());
 let arrasta = false;
 const mira = e => { const m = mundo(e.clientX, e.clientY); alvo = { x: lim(m.x, 26, W - 26), y: lim(m.y, PAREDE + 24, H - 14) }; };
 tela.addEventListener('pointerdown', e => { if (!dentro) return; if (!$('painel').hidden) $('painel').hidden = true; const m = mundo(e.clientX, e.clientY); if (placar[0]?.v && m.x > MURAL.x && m.x < MURAL.x + MURAL.w && m.y > MURAL.y && m.y < MURAL.y + MURAL.h) return abrirPainel('placar');
+  if (Math.abs(m.x - CAFE.x) < 74 && m.y > CAFE.y - 172 && m.y < CAFE.y) return abrirCafe();
   arrasta = true; tela.setPointerCapture(e.pointerId); mira(e); });
 tela.addEventListener('pointermove', e => { if (arrasta) mira(e); });
 for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => { arrasta = false; });

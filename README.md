@@ -11,6 +11,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
+- `public/apoio.js`: café por Pix e o espaço de anúncio, que só aparece fora dos jogos.
 - `public/diario.js`: entradas, saídas e resultados da sala. O placar sai daqui.
 - `server.js`: serve o site e repassa o estado de quem está online. Não grava nada.
 
@@ -34,3 +35,13 @@ O `url` também pode ser um endereço de outro site.
 ## Fase nova na Gincana
 
 Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, giradores, martelos, portas, bolas, prensas e ventos. Copie uma, mude os números e ela já aparece na escolha e no circuito.
+
+## Ligar o anúncio do Google
+
+O AdSense só aceita domínio próprio. Depois de aprovado:
+
+1. Crie um bloco de anúncio de display e preencha `cliente` e `bloco` em `public/apoio.js`.
+2. Crie `public/ads.txt` com a linha que o AdSense mostrar.
+3. Publique uma página de política de privacidade e coloque o link na entrada.
+
+Ele aparece na tela de entrada e no painel do placar. Enquanto estiver vazio, o espaço mostra o convite do café.

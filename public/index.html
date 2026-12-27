@@ -128,6 +128,17 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   #espelho{width:96px;height:106px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
   #aviso{top:64px}
 }
+/* café por Pix e o espaço de anúncio, sempre fora dos jogos */
+.anuncio small{display:block;font-size:13px;color:#4d5a75;margin-bottom:4px}
+.anuncio .adsbygoogle{display:block;width:100%;height:90px;overflow:hidden}
+#anuncio-entrada{grid-column:1/-1;margin-top:8px}#anuncio-painel{margin-top:26px}
+.cafezinho{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--suave);text-align:left;font-size:15px}.cafezinho:hover{background:var(--sol)}
+.cafezinho i{font:400 18px "Bagel Fat One",Onest,sans-serif}
+#cafe p{margin:0 0 14px}
+#cafe img{display:block;width:min(260px,100%);aspect-ratio:1;margin:0 auto 14px;border:2px solid var(--suave);border-radius:18px}
+#cafe .vai{width:100%;height:52px}
+#cafe textarea{width:100%;height:96px;margin-top:12px;border:2px solid var(--suave);border-radius:12px;padding:10px 12px;font:14px/1.4 ui-monospace,monospace;color:var(--tinta);background:#fff;resize:none;overflow-wrap:anywhere}
+#cafe .quem{font-size:15px;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -152,6 +163,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   </div>
   <div id="convidado" hidden><p></p><button class="vai"></button><button type="button" id="b-outra">Ir pra outra sala</button></div>
   <p id="erro" role="alert"></p>
+  <div id="anuncio-entrada" class="anuncio"></div>
 </form>
 
 <section id="roda" hidden aria-live="polite"><h2></h2><p></p><button class="vai"></button></section>
@@ -162,7 +174,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div id="gestos"><button data-g="pular">Pular</button><button data-g="dancar">Dançar</button><button data-g="tchau">Acenar</button><button data-g="rir">Rir</button></div>
 </div>
 
-<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section></aside>
+<aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section><section id="cafe" hidden><p>O Recreio é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.</p><img src="pix.svg" alt="QR code do Pix"><button id="b-pix" class="vai">Copiar código Pix</button><textarea id="pix" readonly aria-label="Pix copia e cola"></textarea><p class="quem"></p></section><div id="anuncio-painel" class="anuncio"></div></aside>
 
 <section id="jogo" hidden><header><button id="volta">Voltar<span> pro pátio</span></button><h2></h2><button id="b-chat" aria-expanded="false" aria-controls="doca">Chat</button></header><div id="palco"></div></section>
 <div id="papo" aria-live="polite" hidden></div>
@@ -170,6 +182,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 <script src="jogos.js"></script>
 <script src="rede.js"></script>
 <script src="diario.js"></script>
+<script src="apoio.js"></script>
 <script src="patio.js"></script>
 </body>
 </html>
