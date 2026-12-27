@@ -256,7 +256,7 @@ let quadroJogo = null;
 const vistos = new Set();
 function falar(p, texto) {
   p.balao = { texto, ate: relogio + 4 + texto.length * .06 };
-  conversa.push([p === eu ? 'Você' : p.n, texto]); if (conversa.length > 4) conversa.shift();
+  conversa.push([p === eu ? 'Você' : p.n, texto, Date.now()]); if (conversa.length > 4) conversa.shift();
   mostrarPapo();
 }
 let meuId = null;
@@ -553,18 +553,18 @@ function abrirJogo(j, sala) {
     const d = document.createElement('div'), t = document.createElement('h3'), x = document.createElement('p');
     t.textContent = `${j.nome} abre aqui`; x.textContent = 'Este jogo ainda não foi ligado ao site. O chat continua funcionando com quem ficou no pátio.'; d.append(t, x); p.append(d);
   }
-  mostrarPapo(); $('volta').focus();
+  mostrarPapo(); quadroJogo ? quadroJogo.focus() : $('volta').focus();
 }
 function fecharJogo() {
   if (!jogando) return;
-  jogando = null; quadroJogo = null; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
+  jogando = null; quadroJogo = null; reuniao = false; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
   publicar({ j: null }); tela.focus();
 }
 addEventListener('message', e => {
   if (!quadroJogo || e.source !== quadroJogo.contentWindow || !e.data) return;
   if (e.data.tipo === 'recreio:sair') return fecharJogo();
   if (e.data.tipo === 'sala:oi') avisarSala(true);
-  if (e.data.tipo === 'recreio:chat' && innerWidth <= 560 && (e.data.aberto || document.activeElement !== $('msg'))) abrirChat(!!e.data.aberto);
+  if (e.data.tipo === 'recreio:chat') { reuniao = !!e.data.aberto; if (reuniao || document.activeElement !== $('msg')) abrirChat(reuniao); }
   if (e.data.tipo === 'sala:enviar' && jogando) publicar.jogo(jogando.r, e.data.para, e.data.d);
   if (e.data.tipo === 'recreio:resultado') {
     const { texto, lugar, venceu } = e.data;
@@ -578,19 +578,29 @@ addEventListener('message', e => {
 $('volta').onclick = fecharJogo;
 
 /* ---------- interface ---------- */
-const pequena = matchMedia('(max-width:560px),(max-height:480px)'), noDedo = matchMedia('(hover:none)').matches;
-let papoT;
-function abrirChat(sim) { document.body.classList.toggle('chat', sim); $('b-chat').setAttribute('aria-expanded', sim); if (sim) mostrarPapo(); }
-$('b-chat').onclick = () => { const abre = !document.body.classList.contains('chat'); abrirChat(abre); if (abre) $('msg').focus(); else quadroJogo?.focus(); };
+const noDedo = matchMedia('(hover:none)').matches;
+// Com jogo aberto, cada mensagem aparece por uns segundos e some. Quem está escrevendo vê as últimas quatro.
+const NA_TELA = 6000;
+let papoT, reuniao = false;                              // reuniao: o jogo pediu o chat aberto
+function abrirChat(sim) { document.body.classList.toggle('chat', sim); $('b-chat').setAttribute('aria-expanded', sim); mostrarPapo(); }
+$('b-chat').onclick = () => { abrirChat(true); $('msg').focus(); };
 $('b-gestos').onclick = () => $('b-gestos').setAttribute('aria-expanded', document.body.classList.toggle('gestos'));
 function mostrarPapo() {
-  const p = $('papo'); p.hidden = !jogando || !conversa.length; if (p.hidden) return;
-  clearTimeout(papoT); if (pequena.matches) papoT = setTimeout(() => { p.hidden = true; }, 6000);   // no celular a conversa não fica em cima do jogo
-  p.textContent = ''; for (const [n, t] of conversa) { const l = document.createElement('p'), b = document.createElement('b'); b.textContent = n + ': '; l.append(b, t); p.append(l); }
+  clearTimeout(papoT);
+  const p = $('papo'), t = Date.now(), l = document.activeElement === $('msg') ? conversa : conversa.filter(c => t - c[2] < NA_TELA);
+  p.hidden = !jogando || !l.length; if (p.hidden) return;
+  const antes = [...p.children]; p.replaceChildren(...l.map(c => {
+    const pronto = antes.find(e => e.c === c); if (pronto) return pronto;
+    const e = criar('p', null, criar('b', c[0] + ': '), c[1]); e.c = c; return e;
+  }));
+  papoT = setTimeout(mostrarPapo, Math.max(200, Math.min(...l.map(c => c[2] + NA_TELA - t).filter(x => x > 0), NA_TELA)));
 }
+$('msg').addEventListener('focus', mostrarPapo);
+$('msg').addEventListener('blur', e => { if (!jogando || $('fala').contains(e.relatedTarget)) return; if (!reuniao) abrirChat(false); else setTimeout(mostrarPapo); });
+$('msg').addEventListener('keydown', e => { if (e.key === 'Escape' && jogando) quadroJogo?.focus(); });
 function dizer(t) { t = t.trim(); if (!t) return; falar(eu, t); publicar({ m: { i: novoId(), t } }); }
 function gesto(k) { eu.gesto = { k, t: relogio }; publicar({ e: { i: novoId(), k } }); if (k === 'pular') nota(330, .15, .06); }
-$('fala').onsubmit = e => { e.preventDefault(); dizer($('msg').value); $('msg').value = ''; if (!jogando) tela.focus(); };
+$('fala').onsubmit = e => { e.preventDefault(); dizer($('msg').value); $('msg').value = ''; if (!jogando) tela.focus(); else if (!reuniao) { abrirChat(false); quadroJogo?.focus(); } };
 $('gestos').onclick = e => { const k = e.target.dataset.g; if (k) { gesto(k); tela.focus(); } };
 $('b-som').onclick = () => { som = !som; $('b-som').lastElementChild.textContent = som ? 'Som ligado' : 'Sem som'; $('b-som').setAttribute('aria-pressed', som); };
 const linkDaSala = () => { const u = new URL(location.pathname, location.href); u.searchParams.set('sala', turma); return u.href; };
