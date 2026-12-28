@@ -5,6 +5,8 @@ Pátio online que serve de lobby e de acervo de jogos.
     npm install
     npm start        # http://localhost:3000
 
+`/?jogo=corrida` abre a entrada com um jogo já marcado. As páginas de cada jogo usam isso.
+
 Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 
 - `public/jogos.js`: a lista de jogos. Preencha `url` pra ligar um jogo.

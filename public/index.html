@@ -34,7 +34,7 @@
 html{background:var(--piso)}body{margin:0}
 /* fora do pátio a página rola: a entrada em cima (#capa), a apresentação embaixo (#vitrine). Dentro, só o pátio */
 html.dentro,html.dentro body{height:100%;overflow:hidden}.dentro #capa,.dentro #vitrine{display:none}
-#capa{position:relative;z-index:6;min-height:calc(100svh - 76px);display:flex;align-items:flex-end;justify-content:center;padding:20px 12px max(20px,4vh)}
+#capa{position:relative;z-index:6;min-height:calc(100svh - 76px);display:flex;align-items:flex-end;justify-content:center;padding:calc(max(12.5vw,min(25svh,27.8vw)) + 6px) 12px 20px}   /* em cima, o espaço do logo pintado no muro */
 body{background:var(--piso);color:var(--tinta);font:16px/1.4 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
@@ -46,16 +46,17 @@ button:hover{background:var(--suave)}
 canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-#topo{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:3}#topo button{white-space:nowrap}#topo .vai{box-shadow:0 0 0 2px #fff}
-#aviso{position:fixed;top:12px;left:12px;max-width:min(320px,calc(100vw - 24px));z-index:3;background:var(--tinta);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px}
+#topo,#faixa{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:3}#faixa{right:auto;left:12px;gap:2px;background:var(--giz);border-radius:14px;padding:2px}#faixa button{white-space:nowrap}#b-convite{background:var(--sol)}#b-convite:hover{background:#ffdc66}
+#topo button{white-space:nowrap}#topo .vai{box-shadow:0 0 0 2px #fff}
+#aviso{position:fixed;top:72px;left:12px;max-width:min(320px,calc(100vw - 24px));z-index:3;background:var(--tinta);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px}
 
-@media(max-width:560px){#topo{left:12px;gap:6px}#topo button{flex:1;padding:0 6px;font-size:14px}#aviso{top:66px}}
+@media(max-width:560px){#topo{left:12px;gap:6px}#topo button{flex:1;padding:0 6px;font-size:14px}#faixa{top:64px}#faixa button{min-height:40px;padding:0 12px;font-size:14px}#aviso{top:118px}}
 
 #entrada{position:relative;width:min(560px,100%);background:var(--giz);border-radius:28px;padding:22px;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:center}
 #lema{grid-column:1/-1;margin:0 104px 8px 0;font-family:inherit;font-weight:600;font-size:17px;line-height:1.25}
 #idioma{position:absolute;top:16px;right:18px;display:flex;background:var(--suave);border-radius:12px}#idioma button{background:none;width:44px;padding:0;font-size:15px}#idioma [aria-pressed=true]{background:var(--sol)}
 #entrada .boneco{grid-row:2/4;display:grid;justify-items:center;gap:6px}
-#espelho{width:150px;height:170px;background:var(--quadra);border-radius:20px}
+#espelho{width:124px;height:140px;background:var(--quadra);border-radius:20px}
 #entrada label{font-weight:600}
 #nome{width:100%;height:50px;border:2px solid var(--tinta);border-radius:12px;padding:0 14px;font-size:18px;margin-top:4px;background:#fff}
 #cores{align-self:start;display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;margin:8px -6px}
@@ -64,7 +65,11 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #cores [aria-checked=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tinta)}
 #entrada .vai{height:52px;font-size:18px;width:100%}
 #escolha,#convidado,#erro{grid-column:1/-1}
-#escolha{display:grid;grid-template-columns:1fr auto 1.2fr;gap:14px;align-items:center;margin-top:8px}
+#escolha{display:grid;grid-template-columns:1fr auto 1.2fr;gap:10px 14px;align-items:center;margin-top:8px}#escolha>.larga{grid-column:1/-1}
+/* os jogos em miniatura: na entrada (#qual) e no pátio (#fileira) */
+.jogos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.jogos button{height:auto;padding:4px 4px 6px;border-radius:14px;background:var(--suave);font-size:14px;line-height:1.15;display:grid;gap:5px;justify-items:center;align-content:start}.jogos button:hover{background:#ffdc66}
+.jogos canvas{width:100%;aspect-ratio:33/20;object-fit:cover;border-radius:10px;background:var(--piso)}.jogos [aria-checked=true]{background:var(--sol);box-shadow:0 0 0 2px var(--tinta)}
+#b-criar{height:52px;background:var(--suave)}#b-criar:hover{background:var(--sol)}
 #com-codigo{display:flex;border:2px solid var(--tinta);border-radius:12px;height:52px;padding:2px}
 #com-codigo:focus-within{outline:3px solid var(--tinta);outline-offset:2px}
 #codigo{flex:1;border:0;background:none;outline:none;padding:0 0 0 12px;font-size:18px;font-weight:700;text-transform:uppercase}
@@ -74,7 +79,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #erro{margin:6px 0 0;font-weight:600;color:#b3261e}#erro:empty{display:none}
 #entrada[aria-busy=true] button{opacity:.6}
 #chapeu{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:14px;font-weight:600;line-height:1.1}#chapeu button{background:var(--suave);width:44px;height:44px;padding:0;font-size:24px;line-height:1}
-@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;min-height:40px;margin-bottom:6px}#idioma{top:12px;right:14px}#escolha{grid-template-columns:1fr;gap:6px;justify-items:center}#escolha>*{width:100%;text-align:center}}
+@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;min-height:40px;margin-bottom:6px}#idioma{top:12px;right:14px}#escolha{gap:8px}#b-criar{padding:0 6px}#codigo{width:100%;font-size:16px;padding-left:8px}#com-codigo button{padding:0 10px}.jogos{gap:6px}.jogos button{font-size:13px}}
 
 #doca{position:fixed;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:min(660px,calc(100vw - 24px));display:flex;gap:8px;flex-wrap:wrap}
 #fala{flex:1 1 220px;display:flex;background:var(--giz);border-radius:14px;padding:4px}
@@ -85,8 +90,10 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 #roda{position:fixed;z-index:4;left:50%;bottom:82px;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));background:var(--giz);border-radius:22px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
 #roda h2{font-size:26px}#roda p{margin:0;font-size:15px}
-#roda button{grid-column:2;grid-row:1/3;height:52px;padding:0 20px}
-@media(max-width:560px){#roda{bottom:128px}}
+#roda .vai{grid-column:2;grid-row:1/3;height:52px;padding:0 20px}#b-chamar{grid-column:1/-1;background:var(--suave);margin-top:10px}#b-chamar:hover{background:var(--sol)}
+#fileira{position:fixed;z-index:4;left:50%;bottom:76px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--giz);border-radius:20px;padding:4px 10px 10px}
+#fileira header{display:flex;justify-content:space-between;align-items:center}#fileira h2{font-size:20px;padding-left:4px}#b-some{width:44px;padding:0;font-size:22px;background:none}
+@media(max-width:560px){#roda{bottom:128px}#fileira{bottom:128px}}
 
 #painel{position:fixed;z-index:7;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--giz);padding:20px;overflow:auto;overscroll-behavior:contain}
 #painel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -129,16 +136,16 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 .emjogo #doca{left:auto;right:6px;top:4px;bottom:auto;transform:none;width:min(320px,40vw)}
 .emjogo #fala{flex:1;height:30px;padding:0;background:rgba(255,255,255,.14);border-radius:8px}.emjogo #fala input{height:30px;font-size:15px;color:#fff;border-radius:8px}.emjogo #fala input::placeholder{color:#c3cde0}
 .emjogo #fala button{display:none}
-.emjogo #gestos,.emjogo #topo,.emjogo #b-gestos{display:none}
+.emjogo #gestos,.emjogo #topo,.emjogo #faixa,.emjogo #fileira,.emjogo #b-gestos{display:none}
 
 #b-chat,#b-gestos,#b-som svg{display:none}
 #b-som[aria-pressed=true] .off,#b-som[aria-pressed=false] .on{display:none}
 /* celular, em pé ou deitado: o jogo e o pátio ficam com a tela, o resto abre quando precisa */
 @media(max-width:560px),(max-height:480px){
   #b-som{flex:none!important;width:44px;padding:0!important;display:grid;place-items:center}#b-som svg{display:block}#b-som span{display:none}
-  #doca{flex-wrap:wrap;bottom:10px}#b-gestos{display:block;height:52px;border-radius:14px;padding:0 14px}#b-gestos[aria-expanded=true]{background:var(--sol)}
+  #doca{flex-wrap:wrap;bottom:10px}#fala{flex-basis:140px}#b-gestos{display:block;height:52px;border-radius:14px;padding:0 14px}#b-gestos[aria-expanded=true]{background:var(--sol)}
   #gestos{display:none;flex:1 1 100%;order:-1}#gestos button{flex:1;height:48px;padding:0 4px}
-  .gestos #gestos{display:flex}#roda{bottom:72px}.gestos #roda{bottom:128px}
+  .gestos #gestos{display:flex}#roda,#fileira{bottom:72px}.gestos #roda,.gestos #fileira{bottom:128px}
   #jogo{--barra:42px}#jogo header h2{flex:1;text-align:center;font-size:17px}#volta span{display:none}#b-chat{display:block}
   .emjogo #doca,.emjogo #gestos,.emjogo #b-gestos{display:none}
   .emjogo.chat #doca{display:flex;left:74px;width:auto;top:3px}.chat #jogo h2,.chat #b-chat{visibility:hidden}
@@ -151,8 +158,10 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 }
 @media(max-height:480px){
   #entrada{padding:14px 18px;grid-template-columns:110px 1fr;border-radius:22px}
-  #espelho{width:96px;height:106px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
-  #aviso{top:64px}
+  #espelho{width:96px;height:106px}#ch-nome{font-size:11px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
+  #aviso{top:64px}#capa{padding-top:20px}
+  #fileira{display:flex;align-items:center;width:min(620px,calc(100vw - 24px));padding:6px}#fileira header{order:1}#fileira h2{display:none}#fileira .jogos{flex:1}#fileira .jogos canvas{display:none}#fileira .jogos button{min-height:44px;padding:4px 8px;align-content:center}
+  #qual canvas{display:none}#qual button{align-content:center}
 }
 /* café por Pix e o espaço de anúncio, sempre fora dos jogos */
 .anuncio small{display:block;font-size:13px;color:#4d5a75;margin-bottom:4px}
@@ -173,10 +182,11 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 <div id="aviso" role="status" hidden></div>
 <nav id="topo" hidden>
   <button id="b-som" aria-pressed="true" aria-label="Som"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg><span>Som ligado</span></button>
-  <button id="b-gente">Sala</button>
   <button id="b-placar">Placar</button>
   <button id="b-jogos" class="vai">Jogos</button>
 </nav>
+
+<div id="faixa" hidden><button id="b-gente">Sala</button><button id="b-convite">Copiar link</button></div>
 
 <div id="capa"><form id="entrada" autocomplete="off">
   <h1 id="lema">Jogos rápidos pra jogar com os amigos e animar a confra.</h1>
@@ -185,7 +195,9 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div><label for="nome">Seu nome</label><input id="nome" maxlength="14" required placeholder="Como te chamam"></div>
   <div id="cores" role="radiogroup" aria-label="Cor"></div>
   <div id="escolha">
-    <button class="vai">Criar sala</button>
+    <div id="qual" class="jogos larga" role="radiogroup" aria-label="Escolha um jogo"></div>
+    <button class="vai larga">Jogar agora</button>
+    <button type="button" id="b-criar">Criar sala</button>
     <span>ou</span>
     <div id="com-codigo"><input id="codigo" placeholder="Código" aria-label="Código da sala" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="b-codigo">Entrar</button></div>
   </div>
@@ -203,7 +215,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <section class="v-interditado"><div class="lente"><img src="imagens/interditado.webp" loading="lazy" width="1200" height="750" alt="Cozinheira vista de cima dentro de um círculo de luz"></div>
     <div><h2>Interditado</h2><p class="dado">De 4 a 12 pessoas, cada uma no seu aparelho</p><p>Uma equipe tenta arrumar um restaurante caindo aos pedaços, e alguém ali é da vigilância sanitária disfarçada. Você só enxerga o que está perto. Achou uma multa no chão? Hora de votar em quem demitir.</p><p><a data-en-href="en/shut-down/" href="interditado/">Como jogar o Interditado</a></p></div></section>
   <section class="v-sala"><h2>Como entrar com a turma</h2>
-    <div class="dupla"><div><ol><li>Escreva seu nome e crie uma sala. Ela ganha um código de 4 letras.</li><li>Mande o link pro grupo. Quem abrir já cai na mesma sala.</li><li>Andem até o lugar de um jogo no pátio e comecem.</li></ol><a class="botao" href="#capa">Criar sala</a></div><img src="imagens/patio.webp" loading="lazy" width="1200" height="750" alt="Pátio visto de cima, com quadra, amarelinha e bonequinhos"></div></section>
+    <div class="dupla"><div><ol><li>Escreva seu nome, escolha um jogo e clique em Jogar agora. Sua sala ganha um código de 4 letras.</li><li>Mande o link pro grupo. Quem abrir já cai na mesma sala.</li><li>Com todo mundo na roda do jogo, é só começar. Pra trocar, escolham outro no pátio.</li></ol><a class="botao" href="#capa">Jogar agora</a></div><img src="imagens/patio.webp" loading="lazy" width="1200" height="750" alt="Pátio visto de cima, com quadra, amarelinha e bonequinhos"></div></section>
   <section class="v-duvidas"><h2>Dúvidas</h2><div class="duvidas">
     <details><summary>É de graça?</summary><p>É. Se quiser ajudar a manter o site, tem uma barraquinha de café no pátio.</p></details>
     <details><summary>Precisa instalar ou criar conta?</summary><p>Não. Abre no navegador e só pede um nome.</p></details>
@@ -215,7 +227,8 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <footer class="pe"><b>Recreio Games</b><a data-en-href="en/about/" href="sobre/">Sobre e contato</a><a data-en-href="en/privacy/" href="privacidade/">Privacidade</a></footer>
 </main>
 
-<section id="roda" hidden aria-live="polite"><h2></h2><p></p><button class="vai"></button></section>
+<section id="roda" hidden aria-live="polite"><h2></h2><p></p><button class="vai"></button><button id="b-chamar">Chamar amigos</button></section>
+<section id="fileira" hidden aria-labelledby="t-fileira"><header><h2 id="t-fileira">Escolha um jogo</h2><button id="b-some" aria-label="Fechar">×</button></header><div class="jogos"></div></section>
 
 <div id="doca" hidden>
   <form id="fala"><input id="msg" maxlength="90" placeholder="Fala alguma coisa" aria-label="Mensagem" autocomplete="off"><button>Falar</button></form>

@@ -211,7 +211,7 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <h2>Endereço IP</h2>
 <p>O servidor usa o endereço IP pra limitar o excesso de conexões e impedir que alguém fique tentando adivinhar códigos de sala. Isso fica só na memória. A empresa que hospeda o site também pode registrar acessos por segurança.</p>
 <h2>Contagem de visitas</h2>
-<p>O site usa o Umami pra contar visitas, sem cookies. Ele registra a página, o site de onde você veio, o país, o idioma e o tipo de aparelho, e também o que foi usado: sala criada, jogo aberto, quanto durou, quantas pessoas jogaram e cliques no café. Como em qualquer acesso, o Umami recebe o seu endereço IP. O seu nome, o chat e o código da sala não são enviados.</p>
+<p>O site usa o Umami pra contar visitas, sem cookies. Ele registra a página, o site de onde você veio, o país, o idioma e o tipo de aparelho, e também o que foi usado: sala criada, jogo escolhido, convite, jogo aberto, quanto durou, quantas pessoas jogaram e cliques no café. Como em qualquer acesso, o Umami recebe o seu endereço IP. O seu nome, o chat e o código da sala não são enviados.</p>
 <h2>Anúncios e cookies do Google</h2>
 <p>O site usa o Google AdSense. O Google e outras empresas parceiras podem usar cookies pra mostrar anúncios com base nas suas visitas a este e a outros sites, e pra medir se os anúncios funcionam.</p>
 <ul><li>Pra desligar os anúncios personalizados do Google, abra <a href="https://adssettings.google.com">adssettings.google.com</a>.</li><li>Pra ver as opções de outras empresas, abra <a href="https://www.aboutads.info/choices">aboutads.info/choices</a>.</li><li>O Google explica <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR">como usa os dados de sites parceiros</a>.</li></ul>
@@ -232,7 +232,7 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <h2>IP address</h2>
 <p>The server uses your IP address to limit excessive connections and stop people from guessing room codes. It is only kept in memory. The company that hosts the site may also log visits for security.</p>
 <h2>Visit counts</h2>
-<p>The site uses Umami to count visits, without cookies. It records the page, the site you came from, your country, language and type of device, and what was used: rooms created, games opened, how long they lasted, how many people played and clicks on the coffee button. As with any request, Umami receives your IP address. Your name, the chat and the room code are not sent.</p>
+<p>The site uses Umami to count visits, without cookies. It records the page, the site you came from, your country, language and type of device, and what was used: rooms created, games picked, invites, games opened, how long they lasted, how many people played and clicks on the coffee button. As with any request, Umami receives your IP address. Your name, the chat and the room code are not sent.</p>
 <h2>Google ads and cookies</h2>
 <p>The site uses Google AdSense. Google and other partner companies may use cookies to show ads based on your visits to this and other sites, and to measure how ads perform.</p>
 <ul><li>To turn off personalized Google ads, go to <a href="https://adssettings.google.com">adssettings.google.com</a>.</li><li>For choices from other companies, go to <a href="https://www.aboutads.info/choices">aboutads.info/choices</a>.</li><li>Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses data from partner sites</a>.</li></ul>
@@ -284,7 +284,7 @@ for (const [i, l] of ['pt', 'en'].entries()) {
   const en = l === 'en';
   for (const id in JOGOS) {
     const j = JOGOS[id], d = j[l];
-    gravar(ROTAS[id][i] + 'index.html', pagina(id, i, `<div class="capa-jogo" style="--fundo:${j.fundo}${j.letra ? ';--letra:' + j.letra : ''}"><div><h1>${NOMES[i][id]}</h1><p>${d.chamada}</p><a class="botao" href="/?lang=${l}">${en ? 'Create a room and play' : 'Criar sala e jogar'}</a></div><img src="/imagens/${j.foto}.webp" width="1200" height="750" alt="${d.alt}"></div>
+    gravar(ROTAS[id][i] + 'index.html', pagina(id, i, `<div class="capa-jogo" style="--fundo:${j.fundo}${j.letra ? ';--letra:' + j.letra : ''}"><div><h1>${NOMES[i][id]}</h1><p>${d.chamada}</p><a class="botao" href="/?lang=${l}&amp;jogo=${id}">${en ? 'Play now' : 'Jogar agora'}</a></div><img src="/imagens/${j.foto}.webp" width="1200" height="750" alt="${d.alt}"></div>
 <dl class="ficha">${d.ficha.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
 <article class="texto">
 ${d.corpo}
