@@ -71,14 +71,14 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 .jogos canvas{width:100%;aspect-ratio:33/20;object-fit:cover;border-radius:10px;background:var(--piso)}.jogos [aria-checked=true]{background:var(--sol);box-shadow:0 0 0 2px var(--tinta)}
 #com-codigo{display:flex;border:2px solid var(--tinta);border-radius:12px;height:52px;padding:2px}
 #com-codigo:focus-within{outline:3px solid var(--tinta);outline-offset:2px}
-#codigo{flex:1;border:0;background:none;outline:none;padding:0 0 0 12px;font-size:18px;font-weight:700;text-transform:uppercase}
-#codigo::placeholder{text-transform:none;font-weight:400;color:#5b6780}
+/* quatro tracinhos, um por letra: letra de largura fixa pra cada uma cair em cima do seu */
+#codigo{flex:1;border:0;outline:none;padding:0 0 4px 12px;font:700 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.6ch;text-transform:uppercase;background:repeating-linear-gradient(90deg,#8b96ad 0 1ch,transparent 1ch 1.6ch) 12px calc(100% - 9px)/6.4ch 3px no-repeat}
 #com-codigo button{background:var(--suave)}#com-codigo button:hover{background:var(--sol)}
 #convidado{display:grid;gap:8px;margin-top:4px}#convidado p{margin:0}
 #erro{margin:6px 0 0;font-weight:600;color:#b3261e}#erro:empty{display:none}
 #entrada[aria-busy=true] button{opacity:.6}
 #chapeu{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:14px;font-weight:600;line-height:1.1}#chapeu button{background:var(--suave);width:44px;height:44px;padding:0;font-size:24px;line-height:1}
-@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;margin-bottom:6px}#idioma{top:10px;right:10px}#escolha{gap:8px}#codigo{width:100%;font-size:16px;padding-left:8px}#com-codigo button{padding:0 10px}.jogos{gap:6px}.jogos button{font-size:13px}}
+@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;margin-bottom:6px}#idioma{top:10px;right:10px}#escolha{gap:8px}#codigo{width:100%;font-size:18px;padding-left:8px;background-position-x:8px}#com-codigo button{padding:0 10px}.jogos{gap:6px}.jogos button{font-size:13px}}
 
 #doca{position:fixed;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:min(660px,calc(100vw - 24px));display:flex;gap:8px;flex-wrap:wrap}
 #fala{flex:1 1 220px;display:flex;background:var(--giz);border-radius:14px;padding:4px}
@@ -195,7 +195,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
     <div id="qual" class="jogos larga" role="radiogroup" aria-label="Escolha um jogo"></div>
     <button class="vai larga">Jogar agora</button>
     <label for="codigo">Tem código de sala?</label>
-    <div id="com-codigo"><input id="codigo" placeholder="4 letras" aria-label="Código da sala" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="b-codigo">Entrar</button></div>
+    <div id="com-codigo"><input id="codigo" aria-label="Código da sala" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="b-codigo">Entrar</button></div>
   </div>
   <div id="convidado" hidden><p></p><button class="vai"></button><button type="button" id="b-outra">Ir pra outra sala</button></div>
   <p id="erro" role="alert"></p>

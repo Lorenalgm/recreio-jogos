@@ -9,7 +9,7 @@ window.INGLES = {
   'Sala': 'Room', 'Placar': 'Scores', 'Jogos': 'Games', 'Gente': 'People',
   'Chapéu': 'Hat', 'Chapéu anterior': 'Previous hat', 'Próximo chapéu': 'Next hat',
   'Seu nome': 'Your name', 'Como te chamam': 'What people call you', 'Cor': 'Color',
-  'Tem código de sala?': 'Got a room code?', '4 letras': '4 letters', 'Jogar agora': 'Play now', 'Escolha um jogo': 'Pick a game', 'Chamar amigos': 'Invite friends', 'Código': 'Code', 'Código da sala': 'Room code', 'Entrar': 'Join',
+  'Tem código de sala?': 'Got a room code?', 'Jogar agora': 'Play now', 'Escolha um jogo': 'Pick a game', 'Chamar amigos': 'Invite friends', 'Código': 'Code', 'Código da sala': 'Room code', 'Entrar': 'Join',
   'Ir pra outra sala': 'Go to another room',
   'Fala alguma coisa': 'Say something', 'Mensagem': 'Message', 'Falar': 'Send', 'Gestos': 'Moves',
   'Pular': 'Jump', 'Dançar': 'Dance', 'Acenar': 'Wave', 'Rir': 'Laugh',
