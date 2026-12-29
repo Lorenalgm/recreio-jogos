@@ -119,22 +119,34 @@ function laterais(p, t, mundo) {
 // altura em que já não dá pra se salvar: bem abaixo do chão mais baixo por perto
 const fundo = (F, s) => { let m = 99; for (const c of F.chao) { const a = c.k === 'disco' ? c.s - c.r : c.s0, b = c.k === 'disco' ? c.s + c.r : c.s1; if (s > a - 16 && s < b + 16) m = Math.min(m, c.k === 'disco' ? c.y : Math.min(c.y0, c.y1)) } return m - 7 }
 
+// arco do ponto de volta: fica centralizado e do tamanho do chão onde ele está (o desenho e a batida usam a mesma conta)
+export function arcoVolta(f, s, y) {
+  const z = s + 0.6, vaos = []
+  for (const c of f.chao) {
+    if (c.k === 'disco') { const d = Math.abs(c.s - z); if (d < c.r && Math.abs(c.y - y) < 1) { const m = Math.sqrt(c.r * c.r - d * d); vaos.push([c.x - m, c.x + m]) } }
+    else if (z >= c.s0 && z <= c.s1 && Math.abs(c.y0 + (c.y1 - c.y0) * ((z - c.s0) / (c.s1 - c.s0 || 1)) - y) < 1) vaos.push([c.x - c.w / 2, c.x + c.w / 2])
+  }
+  const e = vaos.length ? Math.min(...vaos.map((v) => v[0])) : -7, d = vaos.length ? Math.max(...vaos.map((v) => v[1])) : 7
+  return { x: (e + d) / 2, s: z, raio: Math.max(2.6, Math.min(6.4, (d - e) / 2 - 0.6)) }
+}
+
 // um passo de física; `e` = { x, s, pulo }, a vontade de quem controla
 export function passo(p, e, dt, t, mundo, aberto) {
   const F = mundo.f, VOLTAS = F.voltas, G = F.g
   p.leve = G < 20
   if (p.morto > 0) {
     p.morto -= dt
-    if (p.morto <= 0) { const [s, y, x = 0] = VOLTAS[p.volta]; Object.assign(p, { lanca: false, x: x + (Math.random() - 0.5) * 5, s: s + (p.volta ? 0 : 8), y: y + 3.5, vx: 0, vs: 0, vy: 0, tonto: 0, peixe: 0, usou: false, chao: false }); p.ev.push('volta') }
+    if (p.morto <= 0) { const [s, y, x = 0] = VOLTAS[p.volta]; Object.assign(p, { lanca: false, x: x + (Math.random() - 0.5) * 5, s: s + (p.volta ? 0 : 8), y: y + 3.5, vx: 0, vs: 0, vy: 0, tonto: 0, peixe: 0, usou: false, chao: false, molha: 0 }); p.ev.push('volta') }
     return
   }
   p.tonto = Math.max(0, p.tonto - dt)
   const livre = p.tonto <= 0 && p.peixe <= 0, em = p.piso
   const l = Math.hypot(e.x, e.s), k = l > 1 ? 1 / l : 1
   if (livre) {
-    const a = 1 - Math.exp(-(p.chao ? 12 : 4.5) * dt)
+    const molhado = p.molha > 0   // debaixo d'água o pé não firma e se anda mais devagar
+    const a = (1 - Math.exp(-(p.chao ? 12 : 4.5) * dt)) * (molhado ? 0.6 : 1)
     p.vx += (e.x * k * VEL - p.vx) * a
-    if (!p.lanca) p.vs += (e.s * k * VEL + (p.chao && em?.escorrega ? 9 : 0) - p.vs) * a
+    if (!p.lanca) p.vs += (e.s * k * VEL * (molhado ? 0.65 : 1) + (p.chao && em?.escorrega ? 9 : 0) - p.vs) * a
     if (l > 0.15) p.ang = Math.atan2(e.x, e.s)
   } else if (p.chao) { const a = Math.exp(-(p.peixe > 0 ? 2.2 : 5) * dt); p.vx *= a; p.vs *= a }
   if (e.pulo && p.tonto <= 0) {
@@ -218,7 +230,7 @@ export function passo(p, e, dt, t, mundo, aberto) {
     const n = coluna(p, y0, pino(q, t), q.s, q.r, pinoY(F, q), q.alto)
     if (n) { p.lanca = false; p.vx = n[0] * q.forca; p.vs = n[1] * q.forca; if (p.tonto <= 0) { p.vy = Math.max(p.vy, G < 20 ? 2.6 : 3.5); p.chao = false; p.ar = 1; p.tonto = 0.28; p.peixe = 0 } p.ev.push('pino:' + i) }
   })
-  for (const j of F.jatos) if (Math.abs(p.s - j.s) < j.r + 0.2 && p.y < j.y + 2.1 && p.y > j.y - 1.5 && Math.abs(p.x) < j.w / 2 + 2 && jato(j, t).sai > 0.6) { p.vx += (-j.lado * 12 - p.vx) * (1 - Math.exp(-16 * dt)); if (!(p.molha > 0)) p.ev.push('molha'); p.molha = 0.5 }
+  for (const j of F.jatos) if (Math.abs(p.s - j.s) < j.r + 0.2 && p.y < j.y + 2.1 && p.y > j.y - 1.5 && Math.abs(p.x) < j.w / 2 + 2 && jato(j, t).sai > 0.6) { p.vx += (-j.lado * 9 - p.vx) * (1 - Math.exp(-14 * dt)); if (!(p.molha > 0)) { p.ev.push('molha'); if (p.chao) { p.vy = 3.2; p.chao = false; p.ar = 1 } } p.molha = 0.2 }
   p.molha = Math.max(0, (p.molha || 0) - dt)
   if (F.meteoros.some((m) => p.s > m.s0 - 3 && p.s < m.s1 + 3)) for (const m of meteoros(mundo, t)) {
     const dx = p.x - m.x, ds = p.s - m.s, d = Math.hypot(dx, ds)
@@ -236,7 +248,7 @@ export function passo(p, e, dt, t, mundo, aberto) {
   }
   for (const g of F.geiseres) if (Math.hypot(p.x - g.x, p.s - g.s) < g.r + 0.1 && p.y < g.y + 1.2 && p.y > g.y - 0.5 && geiser(g, t).sobe > 0.5 && p.vy < 10) { p.vy = 17; p.vs *= 0.4; p.chao = false; p.ar = 1; p.usou = false; p.tonto = p.peixe = 0; p.ev.push('geiser') }
   // pés dos arcos infláveis
-  VOLTAS.forEach(([s, y], i) => { if (i && Math.abs(p.s - s - 0.6) < 1.2) for (const l of [-6.4, 6.4]) coluna(p, y0, l, s + 0.6, 0.5, y, 4) })
+  VOLTAS.forEach(([s, y], i) => { if (!i || Math.abs(p.s - s - 0.6) >= 1.2) return; const a = arcoVolta(F, s, y); for (const l of [-1, 1]) coluna(p, y0, a.x + l * a.raio, a.s, 0.5, y, 4) })
   if (F.bolas.some((b) => (b.x0 !== undefined ? Math.abs(p.s - b.s) < 4 : p.s > Math.min(b.s0, b.s1) - 3 && p.s < Math.max(b.s0, b.s1) + 3))) for (const b of bolas(mundo, t)) {
     const dx = p.x - b.x, ds = p.s - b.s, dy = lim(b.y, p.y + 0.3, p.y + ALTO) - b.y
     if (Math.hypot(dx, ds, dy) < b.r + RAIO) { bater(p, b.vx || dx * 4, b.vs || ds * 3, 6, 0.8); fora(p, dx, ds) }
