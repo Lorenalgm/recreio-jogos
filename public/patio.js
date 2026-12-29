@@ -837,10 +837,9 @@ async function tentar(fazer) {
   catch (m) { publicar.entrar(null); turma = null; avisar('', 0); errar(m === 'cheio' ? $t('Essa sala está cheia.') : $t('Não consegui conectar. Tente de novo.')); }
   ocupado = false; $('entrada').removeAttribute('aria-busy');
 }
-{
-  const b = $('idioma'), outro = $idioma === 'en' ? 'pt' : 'en';            // a bandeira é a do idioma pra onde o clique leva
-  b.lang = outro; b.setAttribute('aria-label', outro === 'en' ? 'English' : 'Português'); b.title = b.getAttribute('aria-label');
-  b.onclick = () => { try { localStorage.recreio = JSON.stringify({ n: $('nome').value.trim().slice(0, 14), c: eu.c, h: eu.h }); const u = new URL(location.href); u.searchParams.set('jogo', escolhido); history.replaceState(null, '', u); } catch {} $trocarIdioma(outro); };
+for (const b of $('idioma').children) {
+  b.setAttribute('aria-pressed', b.lang === $idioma);
+  b.onclick = () => { if (b.lang === $idioma) return; try { localStorage.recreio = JSON.stringify({ n: $('nome').value.trim().slice(0, 14), c: eu.c, h: eu.h }); const u = new URL(location.href); u.searchParams.set('jogo', escolhido); history.replaceState(null, '', u); } catch {} $trocarIdioma(b.lang); };
 }
 const criarSala = jogo => tentar(async () => {
   for (;;) { turma = sortearCodigo(); if (!(await publicar.entrar(turma)).length) break; }
