@@ -755,7 +755,7 @@ function abrirPainel(qual) {
   const p = $('painel'), igual = !p.hidden && p.dataset.qual === qual; if (igual) return fecharPainel();
   quemAbriu = document.activeElement; p.hidden = false; p.dataset.qual = qual; p.querySelector('h2').textContent = { jogos: $t('Jogos'), gente: $t('Sala'), placar: $t('Placar'), cafe: $t('Pague um café') }[qual];
   $('sala').hidden = qual !== 'gente' || modo === 'sozinho'; $('sala').querySelector('strong').textContent = turma; $('b-mandar').hidden = modo !== 'servidor' || !navigator.share;
-  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; $('cafe').hidden = qual !== 'cafe'; $('anuncio-painel').hidden = qual !== 'placar'; if (qual === 'placar') mostrarAnuncio($('anuncio-painel'), abrirCafe, true); mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
+  $('lista').hidden = qual !== 'jogos'; $('gente').hidden = $('movimento').hidden = qual !== 'gente'; $('placar').hidden = qual !== 'placar'; $('cafe').hidden = qual !== 'cafe'; mostrarDiario(); p.scrollTop = 0; $('bots').hidden = true; atualizarGente(); $('fecha').focus();
 }
 function fecharPainel() { $('painel').hidden = true; quemAbriu?.focus(); }
 $('b-jogos').onclick = () => { if ($('painel').hidden || $('painel').dataset.qual !== 'jogos') contarUso('lista-aberta'); abrirPainel('jogos'); }; $('b-gente').onclick = () => abrirPainel('gente'); $('b-placar').onclick = () => abrirPainel('placar'); $('fecha').onclick = fecharPainel;
@@ -837,9 +837,10 @@ async function tentar(fazer) {
   catch (m) { publicar.entrar(null); turma = null; avisar('', 0); errar(m === 'cheio' ? $t('Essa sala está cheia.') : $t('Não consegui conectar. Tente de novo.')); }
   ocupado = false; $('entrada').removeAttribute('aria-busy');
 }
-for (const b of $('idioma').children) {
-  b.setAttribute('aria-pressed', b.lang === $idioma);
-  b.onclick = () => { try { localStorage.recreio = JSON.stringify({ n: $('nome').value.trim().slice(0, 14), c: eu.c, h: eu.h }); const u = new URL(location.href); u.searchParams.set('jogo', escolhido); history.replaceState(null, '', u); } catch {} $trocarIdioma(b.lang); };
+{
+  const b = $('idioma'), outro = $idioma === 'en' ? 'pt' : 'en';            // a bandeira é a do idioma pra onde o clique leva
+  b.lang = outro; b.setAttribute('aria-label', outro === 'en' ? 'English' : 'Português'); b.title = b.getAttribute('aria-label');
+  b.onclick = () => { try { localStorage.recreio = JSON.stringify({ n: $('nome').value.trim().slice(0, 14), c: eu.c, h: eu.h }); const u = new URL(location.href); u.searchParams.set('jogo', escolhido); history.replaceState(null, '', u); } catch {} $trocarIdioma(outro); };
 }
 const criarSala = jogo => tentar(async () => {
   for (;;) { turma = sortearCodigo(); if (!(await publicar.entrar(turma)).length) break; }
@@ -876,7 +877,6 @@ function mostrarConvite() {
   b.textContent = $t`Entrar na sala ${turma}`;
 }
 $('entrada').onsubmit = e => { e.preventDefault(); if (!turma) criarSala(escolhido); else if (!ocupado && lerNome()) { errar(''); entrarNoPatio('entrou-por-convite'); } };
-$('b-criar').onclick = () => criarSala();
 $('b-codigo').onclick = entrarComCodigo;
 $('codigo').oninput = () => { vazia = null; errar(''); $('b-codigo').textContent = $t('Entrar'); };
 $('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); entrarComCodigo(); } };
@@ -884,7 +884,7 @@ $('nome').onkeydown = e => { if (e.key === 'Enter' && !turma && $('codigo').valu
 $('b-outra').onclick = () => { publicar.entrar(null); turma = null; avisar('', 0); try { history.replaceState(null, '', location.pathname); } catch {} mostrarConvite(); };
 {
   const q = new URLSearchParams(location.search); turma = limparCodigo(q.get('sala') || q.get('turma') || '') || null;
-  mostrarAnuncio($('anuncio-entrada'), abrirCafe);
+  mostrarAnuncio($('anuncio-entrada'));
   mostrarConvite(); if (turma) publicar.entrar(turma).catch(() => {});   // já conecta, pra mostrar quem está lá
 }
 
