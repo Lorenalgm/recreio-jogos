@@ -65,20 +65,20 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #cores [aria-checked=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tinta)}
 #entrada .vai{height:52px;font-size:18px;width:100%}
 #escolha,#convidado,#erro{grid-column:1/-1}
-#escolha{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;margin-top:8px}#escolha>.larga{grid-column:1/-1}
+#escolha{display:grid;grid-template-columns:1fr auto auto 1fr;gap:10px 0;align-items:center;margin-top:8px}#escolha>.larga{grid-column:1/-1}#escolha>label{grid-column:2;margin-right:12px}
 /* os jogos em miniatura: na entrada (#qual) e no pátio (#fileira) */
 .jogos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.jogos button{height:auto;padding:4px 4px 6px;border-radius:14px;background:var(--suave);font-size:14px;line-height:1.15;display:grid;gap:5px;justify-items:center;align-content:start}.jogos button:hover{background:#ffdc66}
 .jogos canvas{width:100%;aspect-ratio:33/20;object-fit:cover;border-radius:10px;background:var(--piso)}.jogos [aria-checked=true]{background:var(--sol);box-shadow:0 0 0 2px var(--tinta)}
-#com-codigo{display:flex;border:2px solid var(--tinta);border-radius:12px;height:52px;padding:2px}
+#com-codigo{display:flex;border:2px solid var(--tinta);border-radius:12px;height:48px;padding:2px}
 #com-codigo:focus-within{outline:3px solid var(--tinta);outline-offset:2px}
 /* quatro tracinhos, um por letra: letra de largura fixa pra cada uma cair em cima do seu */
-#codigo{flex:1;border:0;outline:none;padding:0 0 4px 12px;font:700 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.6ch;text-transform:uppercase;background:repeating-linear-gradient(90deg,#8b96ad 0 1ch,transparent 1ch 1.6ch) 12px calc(100% - 9px)/6.4ch 3px no-repeat}
-#com-codigo button{background:var(--suave)}#com-codigo button:hover{background:var(--sol)}
+#codigo{flex:none;width:calc(6.4ch + 24px);border:0;outline:none;padding:0 0 4px 12px;font:700 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.6ch;text-transform:uppercase;background:repeating-linear-gradient(90deg,#8b96ad 0 1ch,transparent 1ch 1.6ch) 12px calc(100% - 9px)/6.4ch 3px no-repeat}
+#com-codigo button{background:var(--suave);min-height:0}#com-codigo button:hover{background:var(--sol)}
 #convidado{display:grid;gap:8px;margin-top:4px}#convidado p{margin:0}
 #erro{margin:6px 0 0;font-weight:600;color:#b3261e}#erro:empty{display:none}
 #entrada[aria-busy=true] button{opacity:.6}
 #chapeu{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:14px;font-weight:600;line-height:1.1}#chapeu button{background:var(--suave);width:44px;height:44px;padding:0;font-size:24px;line-height:1}
-@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;margin-bottom:6px}#idioma{top:10px;right:10px}#escolha{gap:8px}#codigo{width:100%;font-size:18px;padding-left:8px;background-position-x:8px}#com-codigo button{padding:0 10px}.jogos{gap:6px}.jogos button{font-size:13px}}
+@media(max-width:520px){#cores{grid-template-columns:repeat(4,1fr)}#entrada{grid-template-columns:96px 1fr;gap:6px 14px;padding:16px;border-radius:22px}#espelho{width:96px;height:112px}#chapeu{grid-template-columns:1fr 1fr;gap:4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3}#entrada .boneco{grid-row:2/4}#lema{font-size:16px;margin-bottom:6px}#idioma{top:10px;right:10px}#escolha{gap:8px}#codigo{width:calc(6.4ch + 18px);font-size:18px;padding-left:8px;background-position-x:8px}#com-codigo button{padding:0 10px}.jogos{gap:6px}.jogos button{font-size:13px}}
 
 #doca{position:fixed;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:min(660px,calc(100vw - 24px));display:flex;gap:8px;flex-wrap:wrap}
 #fala{flex:1 1 220px;display:flex;background:var(--giz);border-radius:14px;padding:4px}
@@ -194,7 +194,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   <div id="escolha">
     <div id="qual" class="jogos larga" role="radiogroup" aria-label="Escolha um jogo"></div>
     <button class="vai larga">Jogar agora</button>
-    <label for="codigo">Tem código de sala?</label>
+    <label for="codigo">Código da sala</label>
     <div id="com-codigo"><input id="codigo" aria-label="Código da sala" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="b-codigo">Entrar</button></div>
   </div>
   <div id="convidado" hidden><p></p><button class="vai"></button><button type="button" id="b-outra">Ir pra outra sala</button></div>
