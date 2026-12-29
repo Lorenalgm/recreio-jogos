@@ -2,7 +2,7 @@
 window.INGLES = {
   // pátio e entrada
   'Recreio Games: jogos online pra jogar com os amigos': 'Recreio Games: online games to play with friends',
-  'Jogos rápidos pra jogar com os amigos e animar a confra.': 'Quick games for friends and get-togethers.',
+  'Jogos pra animar a confra.': 'Games for your get-together.',
   'Idioma': 'Language',
   'Pátio. Ande com as setas ou WASD, ou toque onde quer ir.': 'Schoolyard. Move with the arrow keys or WASD, or tap where you want to go.',
   'Som': 'Sound', 'Som ligado': 'Sound on', 'Sem som': 'Sound off',
