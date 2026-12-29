@@ -154,7 +154,7 @@ export function passo(p, e, dt, t, mundo, aberto) {
   }
   const antes = p.chao
   if (piso && p.vy <= 0.01 && (p.y <= h + 0.02 || (antes && p.y - h < 0.5))) {
-    const queda = -p.vy
+    const queda = p.caiu = -p.vy
     p.y = h
     if (piso.pula) { p.vy = piso.pula; p.chao = false; p.ar = 1; p.usou = false; p.peixe = 0; p.ev.push('quica') }
     else if (piso.turbo) { p.vy = piso.turbo.vy; p.vs = piso.turbo.vs; p.vx *= 0.4; p.lanca = p.usou = true; p.chao = false; p.ar = 1; p.tonto = p.peixe = 0; p.ang = 0; p.ev.push('turbo') }

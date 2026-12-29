@@ -286,6 +286,8 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { criarCorpos, maoDePerto } from './corpo.js';
+import { ARMAS } from './modelo.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -624,8 +626,15 @@ const tGeo = new THREE.PlaneGeometry(TERR, TERR, SEG, SEG).rotateX(-Math.PI / 2)
   tGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 }
 const terrain = new THREE.Mesh(tGeo, sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, envMapIntensity: .4 }), TERRAIN_SHADER, 'terrain'));
-terrain.receiveShadow = true;
-scene.add(terrain);
+{   // o chão também: os mesmos vértices, um pedaço de índice por bloco
+  const p = tGeo.attributes.position, idx = tGeo.index.array, B = 5, g = Array.from({ length: B * B }, () => []);
+  for (let i = 0; i < idx.length; i += 3) { const v = idx[i], q = (c) => Math.min(B - 1, Math.max(0, Math.floor((c / TERR + .5) * B))); g[q(p.getX(v)) * B + q(p.getZ(v))].push(idx[i], idx[i + 1], idx[i + 2]); }
+  for (const l of g) {
+    const geo = new THREE.BufferGeometry(), caixa = new THREE.Box3(), v = new THREE.Vector3(); for (const k in tGeo.attributes) geo.setAttribute(k, tGeo.attributes[k]);
+    geo.setIndex(l); for (const i of l) caixa.expandByPoint(v.fromBufferAttribute(p, i)); geo.boundingBox = caixa; geo.boundingSphere = caixa.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(geo, terrain.material); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
+  }
+}
 
 // ---------------------------------------------------------------- água (riacho e lago)
 function waterNormals(size = 128) {
@@ -773,6 +782,34 @@ const blossomGeo = mergeGeometries([
   colorize(new THREE.IcosahedronGeometry(1.5, 1).translate(-1.2, 5, -.7), '#ffe6ef'),
   colorize(new THREE.IcosahedronGeometry(1.2, 1).translate(.2, 6.2, -.9), '#ffffff'),
 ]);
+// ---- só desenha o que a câmera (ou a sombra) alcança
+// o que é fixo vira blocos com caixa própria, e o three descarta os que estão fora
+function emBlocos(mesh, lado) {
+  const g = new Map(), n = mesh.count, A = mesh.instanceMatrix.array, C = mesh.instanceColor?.array;
+  for (let i = 0; i < n; i++) { const k = Math.floor(A[i * 16 + 12] / lado) + ',' + Math.floor(A[i * 16 + 14] / lado); g.has(k) ? g.get(k).push(i) : g.set(k, [i]); }
+  return [...g.values()].map((l) => {
+    const m = new THREE.InstancedMesh(mesh.geometry, mesh.material, l.length); if (C) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 3), 3);
+    l.forEach((i, k) => { m.instanceMatrix.array.set(A.subarray(i * 16, i * 16 + 16), k * 16); if (C) m.instanceColor.array.set(C.subarray(i * 3, i * 3 + 3), k * 3); });
+    m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.computeBoundingSphere(); m.matrixAutoUpdate = false; return m;
+  });
+}
+// capim e flores que andam com a câmera se repetem a cada 2R; cada ladrilho some quando nenhuma repetição dele aparece
+const tapetes = [], canteiros = [];
+function emLadrilhos(mesh, R, n) {
+  const lado = 2 * R / n;
+  for (const m of emBlocos(mesh, lado)) { const A = m.instanceMatrix.array; m.frustumCulled = false; tapetes.push({ m, R, x: (Math.floor(A[12] / lado) + .5) * lado, z: (Math.floor(A[14] / lado) + .5) * lado, h: lado / 2 + 1 }); scene.add(m); }
+}
+const vistaT = new THREE.Frustum(), vpT = new THREE.Matrix4(), caixaT = new THREE.Box3();
+function cortarTapetes() {
+  vistaT.setFromProjectionMatrix(vpT.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const { x: cx, y: cy, z: cz } = camera.position;
+  // canteiro longe é um pontinho: mostra menos flores
+  for (const f of canteiros) f.m.count = Math.ceil(f.n * (1 - .6 * smooth(150, 380, Math.hypot(f.c.center.x - cx, f.c.center.z - cz) - 60)));
+  for (const t of tapetes) {
+    const w = 2 * t.R, em = (v, c) => { const r = ((v - c + t.R) % w + w) % w - t.R; return r + t.h > t.R ? [r, r - w] : r - t.h < -t.R ? [r, r + w] : [r]; };
+    t.m.visible = em(t.x, cx).some((x) => em(t.z, cz).some((z) => vistaT.intersectsBox(caixaT.set(vA.set(cx + x - t.h, cy - 45, cz + z - t.h), vS.set(cx + x + t.h, cy + 45, cz + z + t.h)))));
+  }
+}
 const treeMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9, envMapIntensity: .45 }));
 const pines = [], leaves = [], blossoms = [];
 for (let t = 0; t < 140000 && pines.length < 5600; t++) {   // o sorteio é inteiro em qualquer aparelho, para o mapa ser o mesmo
@@ -807,7 +844,7 @@ function buildInstanced(geo, list, tintFn, trunkR) {
   });
   mesh.count = cabe;
   mesh.castShadow = mesh.receiveShadow = true;
-  scene.add(mesh);
+  scene.add(...emBlocos(mesh, 220));
 }
 buildInstanced(pineGeo, pines, (c) => c.setHSL(.3 + rng() * .06, .25 + rng() * .2, .75 + rng() * .25), .3);
 buildInstanced(leafGeo, leaves, (c) => c.setHSL(.18 + rng() * .1, .35 + rng() * .3, .72 + rng() * .28), .38);
@@ -917,9 +954,8 @@ function grassTuftGeo(blades = 4, seg = 4) {
     mesh.setMatrixAt(k, m);
     mesh.setColorAt(k, c.setHSL(.26 + rng() * .05, .3 + rng() * .2, .9 + rng() * .1));
   }
-  mesh.frustumCulled = false;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  emLadrilhos(mesh, R, 6);
 }
 
 // ---------------------------------------------------------------- flores silvestres
@@ -1152,9 +1188,9 @@ const NEAR_CELL = 10, cellKey = (gx, gz) => (gx + 2000) * 8192 + (gz + 2000);
     });
     F.near.setColorAt(0, c);
     F.near.count = 0;
-    F.near.frustumCulled = F.far.frustumCulled = false;
+    F.near.frustumCulled = false;
     F.near.receiveShadow = F.far.receiveShadow = true;
-    scene.add(F.far, F.near);
+    const b = emBlocos(F.far, 200); scene.add(F.near, ...b); canteiros.push(...b.map((m) => ({ m, n: m.count, c: m.boundingSphere })));
     flowers.push(F);
   }
 }
@@ -1552,7 +1588,9 @@ function updatePlayer(dt) {
     P.pos.y = lerp(P.pos.y, WATER + .35 + Math.sin(fogU.uTime.value * 1.4) * .08, 1 - Math.exp(-6 * dt));
     P.vel.y = 0; P.onGround = false;
   } else {
-    if (jumpPressed && P.onGround) { P.vel.y = 8.2; P.onGround = false; P.stamina = Math.max(0, P.stamina - .03); audio.step(.6, false); }
+    // o pulo vale um tiquinho antes de tocar o chão e um tiquinho depois de sair dele
+    P.pulo = jumpPressed ? .13 : (P.pulo || 0) - dt; P.beira = P.onGround ? .1 : (P.beira || 0) - dt;
+    if (P.pulo > 0 && P.beira > 0) { P.vel.y = 8.2; P.onGround = false; P.pulo = P.beira = 0; P.stamina = Math.max(0, P.stamina - .03); audio.step(.6, false); }
     P.vel.y -= 24 * dt;
     P.pos.y += P.vel.y * dt;
     if (P.pos.y <= floorY || (P.onGround && P.vel.y <= 0 && P.pos.y - floorY < .7)) {
@@ -1808,13 +1846,10 @@ const PL = { isPlayer: true, name: HERO, village: 11, alive: true, hp: 100, weap
   get x() { return P.pos.x; }, get z() { return P.pos.z; }, get y() { return P.pos.y - (PL.crouch ? 1.05 : EYE); } };
 
 // ---------------------------------------------------------------- armas e itens (geometria única para mão, chão e voo)
-const itemMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35, envMapIntensity: 1.1 }));
+const itemMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .06, envMapIntensity: .8 }));
 const box3 = (w, h, d, x, y, z, hex, rz = 0) => colorize(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), hex);
 const ITEM_GEO = {
-  faca: mergeGeometries([box3(.05, .18, .04, 0, 0, 0, '#4a3426'), box3(.14, .03, .05, 0, .1, 0, '#8a6a32'), colorize(new THREE.ConeGeometry(.05, .34, 4).scale(1, 1, .3).translate(0, .29, 0), '#d8dee6')]),
-  machado: mergeGeometries([box3(.055, .8, .055, 0, .2, 0, '#5a3d28'), box3(.24, .2, .035, .12, .5, 0, '#aeb6c0'), box3(.05, .28, .04, .26, .5, 0, '#e2e8ee'), box3(.09, .09, .045, -.05, .52, 0, '#8d949e')]),
-  lanca: mergeGeometries([box3(.045, 1.7, .045, 0, .35, 0, '#7a5a36'), colorize(new THREE.ConeGeometry(.07, .3, 4).translate(0, 1.33, 0), '#d8dee6'), box3(.09, .08, .09, 0, 1.15, 0, '#2f9d8f')]),
-  arco: mergeGeometries([colorize(new THREE.TorusGeometry(.55, .028, 5, 20, Math.PI * .8).rotateZ(-Math.PI * .4).translate(-.4, 0, 0), '#8a5a2c'), box3(.008, .99, .008, -.23, 0, 0, '#eee8da')]),
+  faca: ARMAS.faca(), machado: ARMAS.machado(), lanca: ARMAS.lanca(), arco: ARMAS.arco(),   // ver modelo.js
   flecha: mergeGeometries([box3(.018, .8, .018, 0, 0, 0, '#c9a46a'), colorize(new THREE.ConeGeometry(.035, .1, 4).translate(0, .44, 0), '#d8dee6'), box3(.09, .12, .006, 0, -.34, 0, '#e5533f')]),
   pao: colorize(new THREE.IcosahedronGeometry(.2, 1).scale(1.4, .7, 1), '#c98f45'),
   fruta: mergeGeometries([colorize(new THREE.IcosahedronGeometry(.13, 1).translate(-.1, 0, 0), '#d8324a'), colorize(new THREE.IcosahedronGeometry(.12, 1).translate(.12, .03, .04), '#e2553f'), box3(.03, .16, .03, 0, .16, 0, '#4a7a35')]),
@@ -1854,25 +1889,11 @@ function takePickup(p) { if (started && MULTI && conduz()) mandar({ t: 'some', i
 // ---------------------------------------------------------------- tributos: corpos instanciados
 const tributes = [];
 const NPC_N = 47;
-const partMat = sunFog(new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .55 }));
-function part(geo) { const m = new THREE.InstancedMesh(geo, partMat, NPC_N); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
-const body = {
-  torso: part(new THREE.CapsuleGeometry(.23, .42, 4, 10).scale(1, 1, .68).translate(0, .3, 0)),
-  belt: part(new THREE.CylinderGeometry(.235, .235, .09, 10).scale(1, 1, .7)),
-  head: part(new THREE.SphereGeometry(.17, 12, 10).scale(.92, 1.08, .95)),
-  hair: part(new THREE.SphereGeometry(.185, 12, 8, 0, 6.283, 0, 1.75).rotateX(-.35)),
-  legL: part(new THREE.CapsuleGeometry(.095, .68, 3, 8).translate(0, -.43, 0)),
-  legR: part(new THREE.CapsuleGeometry(.095, .68, 3, 8).translate(0, -.43, 0)),
-  armL: part(new THREE.CapsuleGeometry(.07, .5, 3, 8).translate(0, -.3, 0)),
-  armR: part(new THREE.CapsuleGeometry(.07, .5, 3, 8).translate(0, -.3, 0)),
-};
-const held = {};
-for (const w of ['faca', 'machado', 'lanca', 'arco']) { held[w] = new THREE.InstancedMesh(ITEM_GEO[w], itemMat, NPC_N); held[w].frustumCulled = false; held[w].castShadow = true; scene.add(held[w]); }
+const corpos = criarCorpos({ scene, sunFog, N: NPC_N, itemMat, ITEM_GEO, chao: height, AGUA: WATER });   // ver corpo.js
 
 {
   const skins = ['#f0c7a4', '#d9a577', '#b97e55', '#8a5636', '#e8b893', '#6e422a'];
   const hairs = ['#17100c', '#3b2416', '#6b3f1f', '#b5832f', '#d9b566', '#8c2f1b'];
-  const c = new THREE.Color();
   for (let i = 0; i < NPC_N; i++) {
     const plate = plates[i < PLATES / 2 ? i : i + 1], village = Math.floor(i / 4), pack = village < 3;
     const n = {
@@ -1884,56 +1905,12 @@ for (const w of ['faca', 'machado', 'lanca', 'arco']) { held[w] = new THREE.Inst
     };
     n.rush = pack || n.courage > .62;
     tributes.push(n);
-    const col = VILLAGES[village][1];
-    body.torso.setColorAt(i, c.set(col)); body.armL.setColorAt(i, c.set(col).multiplyScalar(.85)); body.armR.setColorAt(i, c);
-    body.belt.setColorAt(i, c.set('#2a2430'));
-    const pant = c.set(col).multiplyScalar(.28); body.legL.setColorAt(i, pant); body.legR.setColorAt(i, pant);
-    body.head.setColorAt(i, c.set(skins[Math.floor(grng() * skins.length)]));
-    body.hair.setColorAt(i, c.set(hairs[Math.floor(grng() * hairs.length)]));
+    corpos.vestir(i, VILLAGES[village][1]);
+    corpos.pintarRosto(i, skins[Math.floor(grng() * skins.length)], hairs[Math.floor(grng() * hairs.length)]);
   }
 }
 
-const mBase = new THREE.Matrix4(), mLocal = new THREE.Matrix4(), mOut = new THREE.Matrix4(), qA = new THREE.Quaternion(), eA = new THREE.Euler(), vA = new THREE.Vector3(), vS = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-function setPart(mesh, i, px, py, pz, rx, rz = 0) {
-  mLocal.compose(vA.set(px, py, pz), qA.setFromEuler(eA.set(rx, 0, rz)), vS.set(1, 1, 1));
-  mesh.setMatrixAt(i, mOut.multiplyMatrices(mBase, mLocal));
-}
-function drawTributes(dt) {
-  for (const n of tributes) {
-    const i = n.i;
-    if (!n.alive) n.deadT += dt;
-    if (!n.alive && n.deadT > 14) {
-      for (const k in body) body[k].setMatrixAt(i, ZERO);
-      for (const k in held) held[k].setMatrixAt(i, ZERO);
-      continue;
-    }
-    n.gait += n.speed * dt * 2.1; n.anim += dt;
-    const amp = Math.min(1, n.speed / 6), sw = Math.sin(n.gait) * (.35 + amp * .65) * (n.speed > .2 ? 1 : 0);
-    const fall = n.alive ? 0 : smooth(0, .6, n.deadT), lean = n.alive ? amp * .22 + (n.baixo || 0) * .35 : 0;
-    n.baixo = lerp(n.baixo || 0, n.alive && n.crouch ? 1 : 0, 1 - Math.exp(-9 * dt));
-    const bob = (n.alive ? Math.abs(Math.cos(n.gait)) * .07 * amp : 0) - n.baixo * .42;
-    mBase.compose(vA.set(n.x, n.y + bob + fall * .18 - smooth(9, 14, n.deadT) * .7, n.z), qA.setFromEuler(eA.set(-fall * Math.PI / 2, n.yaw, 0, 'YXZ')), vS.set(n.scale, n.scale, n.scale));
-    const breathe = Math.sin(n.anim * 2) * .008;
-    setPart(body.torso, i, 0, .9 + breathe, 0, lean);
-    setPart(body.belt, i, 0, .98, 0, lean);
-    setPart(body.head, i, 0, 1.68 + breathe, lean * .7, lean * .5);
-    setPart(body.hair, i, 0, 1.71 + breathe, lean * .7 - .012, lean * .5);
-    setPart(body.legL, i, -.12, .9, 0, sw);
-    setPart(body.legR, i, .12, .9, 0, -sw);
-    const strike = n.windup > 0 ? -2.5 : (n.cd > (WEAPONS[n.weapon].cd * 1.6 - .2) ? -1 : 0);
-    const armR = n.alive ? (strike || sw * .9 - (n.weapon !== 'punhos' ? .35 : 0)) : -.4;
-    setPart(body.armL, i, -.31, 1.43, lean * .4, -sw * .9, -.1);
-    setPart(body.armR, i, .31, 1.43, lean * .4, armR, .1);
-    for (const k in held) {
-      if (k !== n.weapon || !n.alive) { held[k].setMatrixAt(i, ZERO); continue; }
-      // arma presa à mão direita, na ponta do braço
-      const hx = .34, hy = 1.43 - Math.cos(armR) * .56, hz = lean * .4 - Math.sin(armR) * .56;
-      setPart(held[k], i, hx, hy, hz, armR + 1.25);
-    }
-  }
-  for (const k in body) body[k].instanceMatrix.needsUpdate = true;
-  for (const k in held) held[k].instanceMatrix.needsUpdate = true;
-}
+const vA = new THREE.Vector3(), vS = new THREE.Vector3();
 
 // ---------------------------------------------------------------- efeitos: pétalas, projéteis, tempestade, estrelas, bruma
 const petals = (() => {
@@ -1984,7 +1961,7 @@ function updateShots(dt) {
       for (const v of victims) {
         if (!v.alive || v === s.owner || v.ally && v.ally === s.owner || s.owner.ally === v) continue;
         if (Math.hypot(p.x - v.x, p.z - v.z) < (v.fera ? .95 : .48) && p.y > v.y - .1 && p.y < v.y + (humano(v) && v.crouch ? 1.25 : 1.9)) {
-          damage(v, s.dmg * (p.y > v.y + 1.5 ? 1.6 : 1), s.owner); done = true; break;
+          damage(v, s.dmg * (p.y > v.y + (v.fera ? 1.5 : 1.22) ? 1.6 : 1), s.owner); done = true; break;
         }
       }
       if (!done && (Math.hypot(p.x, p.z) > LIMIT || p.z > FIELD_Z - .5)) { fieldU.uHit.value = 1; audio.zap(); done = true; }
@@ -2061,10 +2038,10 @@ const holo = { fila: [], visto: 0, t: 0, pag: -1, a: 0, u: { uMap: { value: null
   holo.m.visible = false; holo.m.frustumCulled = false; holo.m.renderOrder = 6; scene.add(holo.m);
 }
 function desenharHolo(n) {
-  const g = holo.g, cor = new THREE.Color(), de = (m, padrao) => n.isPlayer ? padrao : '#' + (m.getColorAt(n.i, cor), cor.getHexString());
+  const g = holo.g;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 768, 1024); g.save(); g.translate(384, 330); g.scale(2.75, 2.75);
   g.fillStyle = VILLAGES[n.village][1]; g.beginPath(); g.ellipse(0, 172, 112, 82, 0, 0, 7); g.fill();
-  const pele = de(body.head, '#d9a577'), cabelo = de(body.hair, '#17100c');
+  const { pele, cabelo } = n.isPlayer ? { pele: PELE, cabelo: '#17100c' } : corpos.peles[n.i];
   g.fillStyle = pele; g.fillRect(-24, 52, 48, 54); g.fillStyle = 'rgba(10,20,50,.35)'; g.fillRect(-24, 66, 48, 14);
   g.fillStyle = pele; g.beginPath(); g.ellipse(0, -4, 70, 84, 0, 0, 7); g.fill();
   g.fillStyle = cabelo; g.beginPath(); g.ellipse(0, -36, 73, 62, 0, Math.PI * .97, Math.PI * 2.03); g.quadraticCurveTo(30, -60, -20, -52); g.quadraticCurveTo(-58, -48, -73, -30); g.fill();
@@ -2110,23 +2087,67 @@ function descerPresente(x, z, meu, alt = 34) {
 // ---------------------------------------------------------------- arma na mão (visão em 1ª pessoa)
 scene.add(camera);
 const view = new THREE.Group(); camera.add(view);
-const viewItems = {};
+const viewItems = {}, PELE = '#d9a577', maos = { r: new THREE.Group(), l: new THREE.Group() }; view.add(maos.r, maos.l);
 for (const w of WORDER) {
-  const g = new THREE.Group();
-  if (w !== 'punhos') g.add(new THREE.Mesh(ITEM_GEO[w], itemMat));
-  const fist = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .3, 3, 8), sunFog(new THREE.MeshStandardMaterial({ color: 0xe3ae85, roughness: .7 })));
-  fist.position.set(.03, -.13, .08); fist.rotation.x = 1.0; g.add(fist);
-  g.visible = false; view.add(g); viewItems[w] = g;
+  if (w === 'punhos') continue;
+  const g = viewItems[w] = new THREE.Mesh(ITEM_GEO[w], itemMat); (w === 'arco' ? maos.l : maos.r).add(g);
 }
+viewItems.machado.rotation.y = viewItems.faca.rotation.y = Math.PI / 2;   // o fio pra frente
+viewItems.arco.rotation.y = Math.PI / 2; viewItems.arco.scale.setScalar(.72);
+const naCorda = itemMesh('flecha'); naCorda.castShadow = false; naCorda.rotation.x = -Math.PI / 2; view.add(naCorda);
+function vestirMaos() {   // a manga é da cor do seu estado
+  for (const [k, lado] of [['r', 1], ['l', -1]]) { const g = maos[k], u = g.userData; for (const m of [u.mao, u.braco]) if (m) { m.removeFromParent(); m.geometry.dispose(); } Object.assign(u, maoDePerto(lado, PELE, VILLAGES[PL.village][1], sunFog)); g.add(u.mao); view.add(u.braco); }
+}
+vestirMaos();
+// onde cada mão descansa: [x, y, z, giro x, giro y, giro z]
+const POSE = {
+  punhos: { r: [.2, -.25, -.52, -.35, .25, .15], l: [-.2, -.27, -.56, -.35, -.25, -.15] },
+  faca: { r: [.27, -.25, -.52, -.75, .1, -.12], l: [-.3, -.4, -.5, -.8, -.3, -.2] },
+  machado: { r: [.3, -.32, -.58, -.5, .15, -.2], l: [-.34, -.44, -.5, -.8, -.3, -.2] },
+  lanca: { r: [.27, -.27, -.4, -1.42, 0, .16], l: [.205, -.225, -.79, -1.42, 0, .16] },
+  arco: { r: [.2, -.42, -.4, -.3, .3, .2], l: [-.2, -.24, -.74, 0, 0, -.5] },
+};
+const V = { arma: 'punhos', nova: 0, cor: 0, mira: 0, ar: 0, x: 0, y: 0, yaw: P.yaw, pitch: P.pitch, lado: 1, baixo: 0, r: [...POSE.punhos.r], l: [...POSE.punhos.l] };
 function updateView(dt) {
   view.visible = G.on && !G.dead && !G.over;
-  for (const w of WORDER) viewItems[w].visible = w === PL.weapon;
+  if (V.arma !== PL.weapon) { V.arma = PL.weapon; V.nova = 1; V.r = [...POSE[V.arma].r]; V.l = [...POSE[V.arma].l]; }   // a arma sobe quando você troca
+  for (const w in viewItems) viewItems[w].visible = w === PL.weapon;
   PL.swing = Math.max(0, PL.swing - dt / .32);
-  const k = Math.sin((1 - PL.swing) * Math.PI) * (PL.swing > 0 ? 1 : 0), bob = Math.sin(P.bob) * .012 * Math.min(1, P.hs / 5);
-  const aim = PL.aim ? 1 : 0;
-  view.position.set(.34 - k * .28 - aim * .06, -.3 + bob + Math.abs(bob) * .5 + aim * .09 - k * .05, -.62 - k * .25 + aim * .14);
-  view.rotation.set(-.25 - k * 1.5 + aim * .65, -.25 + k * .6, -.15 + k * .5);
-  if (PL.weapon === 'arco') view.rotation.set(0, -.1, -.12), view.position.set(.2 - aim * .12, -.16 + bob, -.7 + aim * .1);
+  const E = (k) => 1 - Math.exp(-k * dt), t = 1 - PL.swing, em = PL.swing > 0, w = V.arma;
+  const vai = em ? Math.sin(Math.min(1, t / .55) * Math.PI / 2) * (1 - smooth(.5, 1, t)) : 0;                  // sai rápido e volta devagar
+  const sobe = em && w === 'machado' ? Math.sin(Math.min(1, t / .22) * Math.PI) * (t < .22 ? 1 : 0) : 0;
+  V.nova = Math.max(0, V.nova - dt * 4.5); V.mira = lerp(V.mira, PL.aim ? 1 : 0, E(14)); V.baixo = lerp(V.baixo, PL.crouch ? 1 : 0, E(10));
+  V.cor = lerp(V.cor, P.onGround && !PL.aim && !em ? smooth(WALK + 1, RUN - 1, P.hs) : 0, E(9)); V.ar = lerp(V.ar, P.onGround ? 0 : THREE.MathUtils.clamp(P.vel.y * .02, -.12, .1), E(10));
+  // as mãos chegam um pouquinho depois da cabeça
+  const dy = Math.atan2(Math.sin(P.yaw - V.yaw), Math.cos(P.yaw - V.yaw)), dp = P.pitch - V.pitch; V.yaw = P.yaw; V.pitch = P.pitch;
+  V.x = lerp(V.x + THREE.MathUtils.clamp(dy, -.12, .12) * .3, 0, E(9)); V.y = lerp(V.y - THREE.MathUtils.clamp(dp, -.12, .12) * .3, 0, E(9));
+  const anda = Math.min(1, P.hs / 4) * (P.onGround ? 1 : .2) * (1 - V.mira * .8), b = P.bob, alvo = POSE[w];
+  view.position.set(V.x + Math.sin(b) * .012 * anda, V.y - Math.abs(Math.cos(b)) * .014 * anda - V.ar - P.land * .35 - V.nova * V.nova * .42 + Math.sin(fogU.uTime.value * 1.7) * .003, V.baixo * .04);
+  view.rotation.set(-V.nova * .5, 0, (PL.dodge > 0 ? .12 : 0) - V.x * .5);
+  for (const k of ['r', 'l']) {
+    const s = k === 'r' ? 1 : -1, q = alvo[k].slice(), usa = (w === 'arco') === (k === 'l') || w === 'punhos' || w === 'lanca';
+    // correndo, os braços bombeiam
+    const bomba = Math.sin(b) * s * V.cor; q[1] += bomba * .07 - V.cor * .03; q[2] += bomba * .12; q[0] -= s * V.cor * .03; q[3] += V.cor * (usa && w !== 'punhos' ? .3 : .15) + bomba * .25;
+    if (w === 'punhos' && s === V.lado) { q[0] -= s * vai * .2; q[1] += vai * .13; q[2] -= vai * .36; q[3] -= vai * .35; q[5] += s * vai * .5; }
+    if (w === 'faca' && s > 0) { q[0] -= vai * .42 - sobe * .1; q[1] += vai * .1; q[2] -= vai * .16; q[3] -= vai * .55; q[4] += vai * .7; q[5] += vai * .9; }
+    if (w === 'machado' && s > 0) { q[0] -= vai * .24; q[1] += sobe * .2 + vai * .05; q[2] -= vai * .2; q[3] += sobe * .7 - vai * 1.25; q[4] += vai * .3; q[5] += vai * .25; }
+    if (w === 'lanca') { q[0] -= vai * .1; q[1] += vai * .06; q[2] -= vai * .42; }
+    if (V.mira > 0 && w !== 'arco' && s > 0) { q[0] += V.mira * .04; q[1] += V.mira * .24; q[2] += V.mira * .16; q[3] += V.mira * (w === 'lanca' ? .05 : .8); }   // arma erguida pra lançar
+    if (w === 'arco') {   // a mão direita segura a corda e puxa com a mira
+      if (s < 0) { q[0] += V.mira * .03; q[1] += V.mira * .05; q[5] -= V.mira * .2; }
+      else if (PL.arrows > 0 && !em) { q[0] = lerp(q[0], -.13, V.mira); q[1] = lerp(q[1], -.2, V.mira); q[2] = lerp(q[2], -.4, V.mira); q[5] = lerp(q[5], -.35, V.mira); }
+    }
+    const a = V[k], v = em ? 1 : E(22); for (let i = 0; i < 6; i++) a[i] = lerp(a[i], q[i], v);
+    maos[k].position.set(a[0], a[1], a[2]); maos[k].rotation.set(a[3], a[4], a[5]);
+  }
+  for (const [k, s] of [['r', 1], ['l', -1]]) {   // o antebraço liga o pulso a um cotovelo fora da tela
+    const g = maos[k], b = g.userData.braco; b.position.set(s * .034, -.03, .05).applyEuler(g.rotation).add(g.position);
+    b.quaternion.setFromUnitVectors(UP, vA.set(s * .4, -.62, .02).sub(b.position).normalize().negate());
+  }
+  maos.l.visible = w === 'punhos' || w === 'lanca' || w === 'arco' || V.cor > .05;
+  maos.r.visible = w !== 'arco' || V.mira > .15;
+  for (const g of [maos.l, maos.r]) g.userData.braco.visible = g.visible;
+  naCorda.visible = w === 'arco' && PL.arrows > 0 && !em; naCorda.position.set(maos.l.position.x + .02, maos.l.position.y + .045, maos.l.position.z - .25 + V.mira * .14);
 }
 
 // ---------------------------------------------------------------- avisos, placar e nomes
@@ -2364,7 +2385,7 @@ function finish() {
 // ---------------------------------------------------------------- ações do jogador
 function selectWeapon(w) {
   if (w !== 'punhos' && !PL.inv[w]) return;
-  PL.weapon = w; PL.aim = false; PL.swing = 0;
+  PL.weapon = w; PL.aim = false; PL.swing = 0; PL.pede = false;
 }
 function cycleWeapon(dir) {
   let i = WORDER.indexOf(PL.weapon);
@@ -2373,10 +2394,12 @@ function cycleWeapon(dir) {
 }
 const canAct = () => G.on && !G.dead && !G.over && !paused && countdown <= 0;
 function attack() {
-  if (!canAct() || PL.cd > 0) return;
+  if (!canAct()) return;
+  if (PL.cd > 0) { PL.pede = PL.cd < .28; return; }   // clicou um instante antes: o golpe sai assim que der
+  PL.pede = false;
   if (PL.weapon === 'arco') return throwWeapon();
   const w = WEAPONS[PL.weapon];
-  PL.cd = w.cd; PL.swing = 1; rede.golpe++; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
+  PL.cd = w.cd; PL.swing = 1; V.lado = -V.lado; rede.golpe++; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
   let best = null, bd = 1e9;
   for (const n of [...tributes, ...feras]) {
@@ -2701,10 +2724,9 @@ function mostrarAliado(dt) {
   // o aliado veste verde na sua tela
   const i = al ? al.i : -1;
   if (i !== cintoDe) {
-    const c = new THREE.Color();
-    if (cintoDe >= 0) { const col = VILLAGES[tributes[cintoDe].village][1]; body.torso.setColorAt(cintoDe, c.set(col)); body.belt.setColorAt(cintoDe, c.set('#2a2430')); }
-    if (i >= 0) { body.torso.setColorAt(i, c.set('#2fbf71')); body.belt.setColorAt(i, c.set('#f2c76b')); petals.burst(al.x, al.y + 1.4, al.z, '#6ff0a4', 40); }
-    body.torso.instanceColor.needsUpdate = body.belt.instanceColor.needsUpdate = true; cintoDe = i;
+    if (cintoDe >= 0) corpos.vestir(cintoDe, corpos.corDe(cintoDe));
+    if (i >= 0) { corpos.vestir(i, '#2fbf71', { aliado: true }); petals.burst(al.x, al.y + 1.4, al.z, '#6ff0a4', 40); }
+    cintoDe = i;
   }
   if (keys.has('KeyZ') && al && canAct()) { segura += dt; if (segura > 1.3) { keys.delete('KeyZ'); segura = -1; romper(); } }
 }
@@ -3023,6 +3045,7 @@ function updateGameUI(dt) {
 function updateGame(dt) {
   if (MULTI) seguirRede(dt);
   PL.cd -= dt; PL.dodge -= dt;
+  if (PL.pede && PL.cd <= 0) attack();
   if (countdown <= 0) {
     director(dt);
     if (conduz()) for (const n of tributes) if (n.alive && !n.pessoa) updateNPC(n, dt);
@@ -3433,7 +3456,7 @@ $('skipBtn').addEventListener('click', () => {
   while (l.length > 1) { l.sort((a, b) => power(a) + Math.random() - power(b) - Math.random()); kill(l.shift(), l[0]); }
   checkEnd();
 });
-if (DEBUG) window.__arena = { feras, soltarFeras, novaFera, updateGame, meuAliado, atender, global: (v) => global(v), conduz: () => conduz(), updateNPC, naAgua, romper, G, M, MISSOES, corpo, supr, usoAgora, cuidarMissoes, comecarMissao, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
+if (DEBUG) window.__arena = { scene, renderer, camera, height, V, countdown: (v) => { countdown = v; }, feras, soltarFeras, novaFera, updateGame, meuAliado, atender, global: (v) => global(v), conduz: () => conduz(), updateNPC, naAgua, romper, G, M, MISSOES, corpo, supr, usoAgora, cuidarMissoes, comecarMissao, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
 
 // ---------------------------------------------------------------- várias pessoas
 // O jogo não abre conexão nenhuma: fala por postMessage com o site que o abriu (o Recreio), que faz a rede.
@@ -3456,12 +3479,6 @@ const dePessoa = (id) => tributes.find((n) => n.pessoa === id);
 const haPessoaViva = () => PL.alive || tributes.some((n) => n.alive && n.pessoa);
 const dec = (v) => Math.round(v * 100) / 100;
 
-function pintarCorpo(n) {
-  const c = new THREE.Color(), col = VILLAGES[n.village][1];
-  body.torso.setColorAt(n.i, c.set(col)); body.armL.setColorAt(n.i, c.set(col).multiplyScalar(.85)); body.armR.setColorAt(n.i, c);
-  c.set(col).multiplyScalar(.28); body.legL.setColorAt(n.i, c); body.legR.setColorAt(n.i, c);
-  for (const k in body) body[k].instanceColor.needsUpdate = true;
-}
 // quem ocupa cada vaga: { vaga: [id, nome] }
 function aplicarVagas(vagas) {
   rede.vagas = vagas;
@@ -3475,11 +3492,11 @@ function anunciarVagas() { mandar({ t: 'vagas', v: rede.vagas }); }
 
 function ocuparVaga(vaga, nome) {
   rede.minha = vaga; HERO = PL.name = nome;
-  PL.village = vaga === OESTE ? 11 : Math.floor(vaga / 4);
+  PL.village = vaga === OESTE ? 11 : Math.floor(vaga / 4); vestirMaos();
   if (vaga !== OESTE) {
     const pl = plates[vaga < PLATES / 2 ? vaga : vaga + 1], n = tributes[vaga], oeste = plates[PLATES / 2];
     startPlate = pl; P.pos.set(pl.x, pl.y + EYE, pl.z); P.yaw = Math.atan2(pl.x, pl.z);
-    n.village = 11; n.pack = false; n.x = n.nx = oeste.x; n.z = n.nz = oeste.z; n.y = n.ny = oeste.y; n.yaw = n.nyaw = Math.atan2(-oeste.x, -oeste.z); pintarCorpo(n);
+    n.village = 11; n.pack = false; n.x = n.nx = oeste.x; n.z = n.nz = oeste.z; n.y = n.ny = oeste.y; n.yaw = n.nyaw = Math.atan2(-oeste.x, -oeste.z); corpos.vestir(n.i, VILLAGES[11][1]);
   }
 }
 const itensAgora = () => pickups.map((p) => [p.id, TIPOS_ITEM.indexOf(p.type), Math.round(p.x * 10), Math.round(p.z * 10)]);
@@ -3711,7 +3728,8 @@ function frame() {
     camera.rotation.set(P.pitch + Math.sin(t * .2) * .02, P.yaw + .25 + Math.sin(t * .1) * .1, 0);
   }
 
-  drawTributes(live || !started ? dt : 0);
+  corpos.desenhar(tributes, live || !started ? dt : 0, PL, camera);
+  cortarTapetes();
   sun.position.copy(P.pos).addScaledVector(lightDir, 400);
   sun.target.position.copy(P.pos);
   atualizarOndas(dt);

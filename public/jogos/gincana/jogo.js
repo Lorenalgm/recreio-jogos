@@ -3,6 +3,7 @@ import * as K from './pista.js'
 import { FASES } from './fases.js'
 import { criarCenario } from './cenario.js'
 import { criarBoneco } from './boneco.js'
+import { criarImpactos } from './impacto.js'
 import { sala, conduz, mandar, avisar, relogio, curto, NOME, COR, CHAPEU, COM_GENTE } from './sala.js'
 import * as Som from './som.js'
 const $ = (id) => document.getElementById(id), agora = () => performance.now()
@@ -120,7 +121,7 @@ sala.aoMudar = () => {
 }
 sala.aoRecado = (de, d) => {
   const o = outras.get(de); if (!o) return
-  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || $t('Alguém'); o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(16, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
+  if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); o.nome = curto(d.nome, 14) || $t('Alguém'); o.cor = /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff'; o.ch = Math.max(0, Math.min(17, d.ch | 0)); o.b3.tirar(); o.b3 = criarBoneco(cen.cena, { nome: o.nome, cor: o.cor, chapeu: o.ch }); textoEspera() }
   if (d.t === 'eu' && d.p === prova.id) receberCorpo(o, d.d, true)
   if (d.t === 'porta' && d.p === prova.id && Number.isInteger(d.id)) mundo.quebradas.add(d.id)
   if (d.t === 'bisc' && d.p === prova.id && Number.isInteger(d.id) && Number.isFinite(d.q)) { const q = mundo.pisados.get(d.id); if (q === undefined || d.q > q + K.SUMIDO || d.q < q) mundo.pisados.set(d.id, d.q) }
@@ -150,22 +151,25 @@ function eventos(p, meu) {
   for (const v of p.ev) {
     if (v.startsWith('porta:')) { mandar({ t: 'porta', p: prova.id, id: +v.slice(6) }); if (meu) Som.efeito('porta'); continue }
     if (v.startsWith('biscoito:')) { const id = +v.slice(9); mandar({ t: 'bisc', p: prova.id, id, q: n2(mundo.pisados.get(id)) }); if (meu) Som.efeito('pisa'); continue }
-    if (v === 'amassa') { p.b3.pulso(0.35); continue }
-    if (v.startsWith('pino:')) { cen.rebater(+v.slice(5)); p.b3.pulso(0.7); if (meu) { Som.efeito('pino'); treme = 0.15 } continue }
+    const alto = p.vy, perto = meu || Math.abs(p.s - eu.s) < 30
+    if (v === 'amassa') { p.b3.pulso(0.35); if (perto) { imp.onda(p.x, p.y, p.s, 1.6); imp.poeira(p.x, p.y, p.s, 9, 4) } continue }
+    if (v.startsWith('pino:')) { cen.rebater(+v.slice(5)); p.b3.pulso(0.62); p.b3.tomar(); if (perto) imp.estalo(p.x, p.y + 0.9, p.s, 0.8); if (meu) { Som.efeito('pino'); treme = 0.2; soco = 0.5 } continue }
     if (v === 'queima') { cen.estourar(p.x, p.y + 0.3, p.s, 10, ['#ff7a14', '#ffd84a'], 5); continue }
     if (v === 'geiser') { p.b3.pulso(1.6); if (meu) Som.efeito('molha') }
     if (v === 'turbo') { p.b3.pulso(1.7); cen.estourar(p.x, p.y, p.s, meu ? 30 : 8, cen.LISTA, 8); if (meu) gritar($t('Uhuuu!'), 0.9) }
     if (v === 'molha') { cen.estourar(p.x, p.y + 1, p.s, 10, ['#ffffff', '#9fefff'], 5); if (meu) gritar($t('Splash!'), 0.6) }
-    if (v === 'bate') { p.nb = (p.nb || 0) + 1; cen.estourar(p.x, p.y + 1, p.s, 8, ['#ffffff', '#ffe14d'], 5) }
-    if (v === 'quica') { p.b3.pulso(1.5); cen.quicar(p.s) } if (v === 'pousa') { p.b3.pulso(0.68); if (meu) cen.estourar(p.x, p.y, p.s, 5, ['#ffffff'], 2.4) } if (v === 'pulo') p.b3.pulso(1.35)
+    if (v === 'bate') { p.nb = (p.nb || 0) + 1; p.b3.pulso(0.6); p.b3.tomar(); if (perto) { imp.estalo(p.x - p.vx * 0.04, p.y + 1, p.s - p.vs * 0.04, meu ? 1.5 : 1.1); cen.estourar(p.x, p.y + 1, p.s, meu ? 14 : 7, ['#ffffff', '#ffe14d', '#ff8a1f'], 7) } }
+    if (v === 'quica') { p.b3.pulso(0.55); cen.quicar(p.s); if (perto) imp.onda(p.x, p.y, p.s, 1.3) } if (v === 'pousa' && perto) { const f = Math.min(1, (p.caiu || 0) / 16); imp.poeira(p.x, p.y, p.s, 4 + Math.round(f * 7), 1.8 + f * 3, 0.13 + f * 0.1); if (f > 0.55) { imp.onda(p.x, p.y, p.s, 0.8 + f * 0.7); if (meu) { treme = 0.12 + f * 0.12; soco = Math.max(soco, f * 0.35) } } } if (v === 'pulo') { p.b3.pulso(0.74); if (perto) imp.poeira(p.x, p.y, p.s, 4, 1.6, 0.11) } if (v === 'peixe') { p.b3.pulso(1.35); if (perto) imp.poeira(p.x, p.y + 0.3, p.s, 5, 2, 0.12) }
     if (v === 'volta') p.v = null
+    if (v === 'cai' && perto) imp.onda(p.x, -5.9, p.s, 2.4)
     if (v === 'cai') cen.estourar(p.x, -6, p.s, 26, { piscina: ['#ffffff', '#9ff3f5', '#28cfd8'], doceria: ['#8f4f33', '#b87850', '#e0a070'], espaco: ['#ffffff', '#ffe680', '#b58bff'], vulcao: ['#ffd84a', '#ff7a14', '#e8320f'] }[mundo.f.tema], 10)
     if (v === 'chegou') cen.estourar(p.x, p.y + 2, p.s, meu ? 140 : 26, cen.LISTA, meu ? 12 : 8)
-    if (meu) { Som.efeito(v); if (v === 'bate') treme = 0.45; const g = { bate: [$t('Eita!'), $t('Ai!'), $t('Opa!')], cai: [{ piscina: $t('Tchibum!'), doceria: $t('Glub!'), espaco: $t('Fuuui!'), vulcao: $t('Tssss!') }[mundo.f.tema]], chegou: [$t('Chegou!')] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
+    if (meu) { Som.efeito(v); if (v === 'bate') { treme = 0.45; soco = 1 } const g = { bate: [$t('Eita!'), $t('Ai!'), $t('Opa!')], cai: [{ piscina: $t('Tchibum!'), doceria: $t('Glub!'), espaco: $t('Fuuui!'), vulcao: $t('Tssss!') }[mundo.f.tema]], chegou: [$t('Chegou!')] }[v]; if (g) gritar(g[Math.floor(Math.random() * g.length)], v === 'chegou' ? 2 : 0.7) }
   }
   p.ev.length = 0
 }
-let resto = 0, treme = 0
+let resto = 0, treme = 0, soco = 0, passada = 0
+const imp = criarImpactos(cen.cena, cam)
 function simular(dt, comigo = true) {
   resto = Math.min(resto + dt, 0.12); const h = 1 / 60, ab = aberto()
   while (resto >= h) {
@@ -205,7 +209,7 @@ function camera(dt) {
   if (prova.fase === 'espera') { py = y + 7; pz = -q.s + 11.5; oy = innerWidth < 560 ? y - 2.2 : y - 0.6 }
   if (eu.f && prova.fase !== 'espera') { py = y + 2.9; pz = -q.s + 7.5; oy = y + 1.4 }
   // na descida a lente abre: dá sensação de velocidade
-  const lente = (cam.aspect < 0.8 ? 74 : 60) + Math.max(0, Math.min(12, (Math.hypot(eu.vx, eu.vs) - 9) * 1.6)) * (eu.f ? 0 : 1); if (Math.abs(cam.fov - lente) > 0.05) { cam.fov += (lente - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix() }
+  const lente = (cam.aspect < 0.8 ? 74 : 60) + Math.max(0, Math.min(12, (Math.hypot(eu.vx, eu.vs) - 9) * 1.6)) * (eu.f ? 0 : 1); soco *= Math.exp(-dt * 7); if (Math.abs(cam.fov - lente + soco * 7) > 0.05) { cam.fov += (lente - soco * 7 - cam.fov) * Math.min(1, dt * (soco > 0.15 ? 22 : 5)); cam.updateProjectionMatrix() }
   const k = 1 - Math.exp(-dt * 7); cam.position.x += (px - cam.position.x) * k; cam.position.y += (py - cam.position.y) * k; cam.position.z += (pz - cam.position.z) * k
   olha.x += (ox - olha.x) * k * 1.2; olha.y += (oy - olha.y) * k * 1.2; olha.z += (oz - olha.z) * Math.min(1, k * 1.2)
   cam.up.set(0, 1, 0); cam.lookAt(olha); if (treme > 0) { treme -= dt; cam.position.x += (Math.random() - 0.5) * treme * 0.7; cam.position.y += (Math.random() - 0.5) * treme * 0.7 }
@@ -230,7 +234,12 @@ function quadro() {
   if (prova.fase === 'jogo') { const c = Math.ceil(-tempo()); if (c !== ultimaConta && c <= 3 && c >= 0 && ultimaConta > 0) { ultimaConta = c; gritar(c ? String(c) : $t('Já!'), c ? 0.9 : 0.8); Som.efeito(c ? 'conta' : 'ja') } }
   Som.ritmo.bpm = prova.fase === 'jogo' && tempo() > 0 ? (eu.s > mundo.f.chegada * 0.8 ? 168 : 150) : 118; Som.ritmo.tom = [0, 3, -4, -2][prova.fi]
   if (gritoAte && n > gritoAte) { $('grito').textContent = ''; gritoAte = 0 }
-  for (const p of corpos()) p.b3.mover(p, dt, t)
+  // quem vem pela rede não traz o evento da pancada: o próprio boneco avisa
+  for (const p of corpos()) { p.b3.mover(p, dt, t); if (p.b3.apanhou() && p.a && Math.abs(p.s - eu.s) < 30) imp.estalo(p.x, p.y + 1, p.s, 1.1) }
+  // poeirinha de quem está correndo de verdade
+  if (eu.chao && !eu.f && Math.hypot(eu.vx, eu.vs) > 6.5 && (passada -= dt) < 0) { passada = 0.17; const w = eu.v || eu; imp.poeira(w.x - eu.vx * 0.05, w.y, w.s - eu.vs * 0.05, 1, 0.5, 0.12) }
+  if (eu.chao && eu.peixe > 0 && (passada -= dt) < 0) { passada = 0.05; const w = eu.v || eu; imp.poeira(w.x, w.y, w.s, 2, 1.4, 0.13) }
+  imp.mover(dt)
   let h = null; for (const c of mundo.f.chao) { const q = K.topo(c, eu.x, eu.s, t, 0.2, mundo); if (q !== null && q < eu.y + 0.3 && (h === null || q > h)) h = q }
   cen.alvo.visible = !eu.chao && h !== null && !(eu.morto > 0); if (h !== null) cen.alvo.position.set((eu.v || eu).x, h + 0.05, -(eu.v || eu).s)
   camera(dt); cen.atualizar(t - (1 / 60), dt, mundo, aberto(), { volta: eu.volta, s: (eu.v || eu).s, y: Math.max(0, (eu.v || eu).y) }); etiquetas()

@@ -20,7 +20,7 @@ window.INGLES = {
   'QR code do Pix': 'Pix QR code', 'Copiar código Pix': 'Copy Pix code', 'Pix copia e cola': 'Pix payment code',
   'Voltar': 'Back', 'pro pátio': 'to the yard', 'Chat': 'Chat',
   'boné': 'cap', 'laço': 'bow', 'planta': 'plant', 'coroa': 'crown', 'antena': 'antenna', 'balde': 'bucket', 'cartola': 'top hat', 'palha': 'straw hat', 'festa': 'party hat',
-  'gorro': 'beanie', 'gatinho': 'kitty', 'bruxo': 'wizard', 'hélice': 'propeller', 'vaqueiro': 'cowboy', 'flor': 'flower', 'chef': 'chef', 'sem chapéu': 'no hat',
+  'gorro': 'beanie', 'gatinho': 'kitty', 'bruxo': 'wizard', 'hélice': 'propeller', 'vaqueiro': 'cowboy', 'flor': 'flower', 'chef': 'chef', 'barco': 'boat', 'sem chapéu': 'no hat',
   'céu': 'sky', 'Próximo jogo': 'Next game', 'Café': 'Coffee', 'Você': 'You', 'Alguém': 'Someone', 'alguém': 'someone',
   '{0} tirou os bots.': '{0} removed the bots.', '{0} entrou na sala.': '{0} joined the room.', '{0} saiu da sala.': '{0} left the room.',
   '{0} e {1}': '{0} and {1}', '{0} entrou': '{0} joined', '{0} saiu': '{0} left', '{0} (você)': '{0} (you)', '{0} (jogando)': '{0} (playing)',

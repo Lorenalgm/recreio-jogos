@@ -1,6 +1,7 @@
 // Tudo que aparece além dos bonecos: pista, obstáculos, piscina, céu e confete.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { prepararVinil } from './boneco.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FASES, PORTAS, LARGURA, PORTAO, SUMIDO, TREME, desvio, giro, martelo, bolas, prensa, inclina, jato, rolo, pino, pinoY, meteoros, AVISO, vao, muroY, brasa, geiser } from './pista.js'
@@ -67,7 +68,7 @@ export function criarCenario(tela3d) {
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.98
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap
   const cam = new T.PerspectiveCamera(60, 1, 0.1, 700)
-  { const pm = new T.PMREMGenerator(r); raiz.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; raiz.environmentIntensity = 0.34; pm.dispose() }
+  { const pm = new T.PMREMGenerator(r); raiz.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; raiz.environmentIntensity = 0.34; pm.dispose(); prepararVinil(r) }
   raiz.fog = new T.Fog('#ffd9ec', 60, 240); const meia = new T.HemisphereLight('#ffffff', '#ff9fd0', 1.9); raiz.add(meia)
   const sol = new T.DirectionalLight('#fff4dc', 2.3); sol.castShadow = true; sol.shadow.mapSize.set(leve ? 1024 : 2048, leve ? 1024 : 2048); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.04
   Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 34, bottom: -16, near: 1, far: 90 }); raiz.add(sol, sol.target)

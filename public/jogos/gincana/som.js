@@ -44,6 +44,7 @@ export function efeito(k) {
   if (k === 'turbo') nota(220, t, 0.7, 0.26, 'sawtooth', geral, 1300)
   if (k === 'molha') chiado(t, 0.3, 0.5, 1400)
   if (k === 'pisa') nota(620 + Math.random() * 200, t, 0.06, 0.1, 'triangle')
+  if (k === 'pousa') nota(120, t, 0.09, 0.2, 'sine', geral, 60)
   if (k === 'cai') { chiado(t, 0.5, 0.6, 900); nota(420, t, 0.4, 0.14, 'sine', geral, 90) }
   if (k === 'volta') [392, 523].forEach((f, i) => nota(f, t + i * 0.08, 0.12, 0.12))
   if (k === 'conta') nota(440, t, 0.16, 0.25)
