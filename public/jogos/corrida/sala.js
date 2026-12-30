@@ -3,8 +3,8 @@
 // O Recreio leva os recados por postMessage. Se quem conduz sai, a próxima continua do último retrato.
 // Aberto sozinho, fora do Recreio, vira um treino solo.
 import { cars, paints, grid, L, limite, percursos } from './course.js'
-import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome } from '../comum.js'
-export { COM_GENTE, COR, avisar }
+import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome, aoVirar } from '../comum.js'
+export { COM_GENTE, COR, avisar, aoVirar }
 export const NOME = nome('', 16)
 
 const ESPERA = 8000, PILOTOS = 12, MAXIMO = 18

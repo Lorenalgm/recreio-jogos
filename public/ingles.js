@@ -18,6 +18,7 @@ window.INGLES = {
   'O Recreio Games é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.': 'Recreio Games is free. If you want to help keep it running, buy me a coffee and pay what you like.',
   'Abre o Buy Me a Coffee em outra aba.': 'Opens Buy Me a Coffee in a new tab.',
   'QR code do Pix': 'Pix QR code', 'Copiar código Pix': 'Copy Pix code', 'Pix copia e cola': 'Pix payment code',
+  'Este jogo fica melhor com o celular deitado.': 'This game plays better with your phone sideways.', 'Virar': 'Rotate', 'Tela cheia': 'Full screen',
   'Voltar': 'Back', 'pro pátio': 'to the yard', 'Chat': 'Chat',
   'boné': 'cap', 'laço': 'bow', 'planta': 'plant', 'coroa': 'crown', 'antena': 'antenna', 'balde': 'bucket', 'cartola': 'top hat', 'palha': 'straw hat', 'festa': 'party hat',
   'gorro': 'beanie', 'gatinho': 'kitty', 'bruxo': 'wizard', 'hélice': 'propeller', 'vaqueiro': 'cowboy', 'flor': 'flower', 'chef': 'chef', 'barco': 'boat', 'sem chapéu': 'no hat',

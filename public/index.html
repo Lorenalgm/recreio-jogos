@@ -31,7 +31,8 @@
 @font-face{font-family:Onest;src:url(fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--piso:#2e78d2;--quadra:#ef5a40;--sol:#ffce2e;--tinta:#15233f;--giz:#fff;--suave:#e6eefb}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--piso)}body{margin:0}
+html{background:var(--piso);-webkit-text-size-adjust:100%}html:has(.emjogo){background:var(--tinta)}   /* com o iPhone deitado sobra uma faixa ao lado do recorte da câmera */
+body{margin:0}
 /* fora do pátio a página rola: a entrada em cima (#capa), a apresentação embaixo (#vitrine). Dentro, só o pátio */
 html.dentro,html.dentro body{height:100%;overflow:hidden}.dentro #capa,.dentro #vitrine{display:none}
 #capa{position:relative;z-index:6;min-height:calc(100svh - 76px);display:flex;align-items:flex-end;justify-content:center;padding:calc(max(12.5vw,min(25svh,27.8vw)) + 6px) 12px 20px}   /* em cima, o espaço do logo pintado no muro */
@@ -125,6 +126,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 #jogo header h2{font-size:18px}
 #jogo header button{min-height:0;height:100%;padding:0 10px;background:none;color:#fff;font-size:15px;border-radius:8px}#jogo header button:hover{background:rgba(255,255,255,.14)}
 #jogo :focus-visible,.emjogo #doca :focus-visible{outline-color:var(--sol);outline-offset:-3px}
+#virar{position:absolute;z-index:1;top:calc(var(--barra) + 8px);left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 20px));display:flex;align-items:center;gap:10px;background:var(--giz);color:var(--tinta);border-radius:16px;padding:8px 8px 8px 12px;box-shadow:0 4px 18px rgba(21,35,63,.35)}#virar svg{flex:none}#virar p{flex:1;margin:0;font-weight:600;font-size:15px;line-height:1.25}
 #palco{flex:1;position:relative;display:grid;place-items:center}
 #palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 #palco div{max-width:460px;padding:24px}
@@ -147,7 +149,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   .gestos #gestos{display:flex}#roda,#fileira{bottom:72px}.gestos #roda,.gestos #fileira{bottom:128px}
   #jogo{--barra:42px}#jogo header h2{flex:1;text-align:center;font-size:17px}#volta span{display:none}#b-chat{display:block}
   .emjogo #doca,.emjogo #gestos,.emjogo #b-gestos{display:none}
-  .emjogo.chat #doca{display:flex;left:74px;width:auto;top:3px}.chat #jogo h2,.chat #b-chat{visibility:hidden}
+  .emjogo.chat #doca{display:flex;left:74px;width:auto;top:3px}.chat #jogo h2,.chat #b-chat,.chat #b-cheia{visibility:hidden}
   .emjogo #fala,.emjogo #fala input{height:36px;font-size:16px}.emjogo #fala button{display:block;min-height:0;height:36px;padding:0 12px;background:none;color:#fff}
   #papo{top:50px}
 }
@@ -156,8 +158,9 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
   #painel header{position:sticky;top:0;background:var(--giz);padding:12px 0 8px;margin-bottom:6px;z-index:1}#painel header button{background:var(--suave)}
 }
 @media(max-height:480px){
+  #jogo{--barra:36px}.emjogo.chat #doca{top:0}
   #entrada{padding:14px 18px;grid-template-columns:110px 1fr;border-radius:22px}
-  #espelho{width:96px;height:106px}#ch-nome{font-size:11px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
+  #espelho{width:96px;height:92px}#chapeu{grid-template-columns:1fr 1fr;gap:2px 4px;justify-items:center}#ch-nome{grid-row:1;grid-column:1/3;font-size:13px}#escolha,#convidado{margin-top:0}#cores{margin:2px -6px}#nome{height:46px}
   #aviso{top:64px}#capa{padding-top:20px}
   #fileira{display:flex;align-items:center;width:min(620px,calc(100vw - 24px));padding:6px}#fileira header{order:1}#fileira h2{display:none}#fileira .jogos{flex:1}#fileira .jogos canvas{display:none}#fileira .jogos button{min-height:44px;padding:4px 8px;align-content:center}
   #qual canvas{display:none}#qual button{align-content:center}
@@ -234,7 +237,7 @@ canvas#patio{position:fixed;inset:0;width:100%;height:100%;touch-action:none;out
 
 <aside id="painel" hidden><header><h2></h2><button id="fecha">Fechar</button></header><section id="sala" hidden><p>Código da sala</p><strong></strong><div><button id="b-link" class="vai">Copiar link</button><button id="b-mandar">Compartilhar</button><button id="b-sair">Sair da sala</button></div></section><button id="bots" hidden></button><ul id="lista"></ul><ul id="gente"></ul><section id="movimento"><h3>Entrou e saiu</h3><ul></ul></section><section id="placar"><p></p><table><thead><tr><th></th><th>Nome</th><th>Vitórias</th><th>Partidas</th></tr></thead><tbody></tbody></table><h3>Últimas partidas</h3><ul></ul></section><section id="cafe" hidden><p>O Recreio Games é de graça. Se quiser ajudar a manter, pague um café. O valor é você quem escolhe.</p><img src="pix.svg" alt="QR code do Pix"><button id="b-pix" class="vai">Copiar código Pix</button><textarea id="pix" readonly aria-label="Pix copia e cola"></textarea><a id="b-bmc" class="vai" target="_blank" rel="noopener" hidden>Pagar um café</a><p class="quem"></p></section></aside>
 
-<section id="jogo" hidden><header><button id="volta">Voltar<span> pro pátio</span></button><h2></h2><button id="b-chat" aria-expanded="false" aria-controls="doca">Chat</button></header><div id="palco"></div></section>
+<section id="jogo" hidden><header><button id="volta">Voltar<span> pro pátio</span></button><h2></h2><button id="b-chat" aria-expanded="false" aria-controls="doca">Chat</button><button id="b-cheia" aria-label="Tela cheia" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header><div id="virar" role="status" hidden><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="11.500" width="19" height="10" rx="2.200"/><path d="M6 8a8 8 0 0 1 11-3.500M17.500 1.500v3.300h-3.300"/></svg><p>Este jogo fica melhor com o celular deitado.</p><button class="vai"></button></div><div id="palco"></div></section>
 <div id="papo" aria-live="polite" hidden></div>
 
 <script src="ingles.js"></script>

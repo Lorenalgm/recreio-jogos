@@ -5,6 +5,7 @@
 //   chamada  uma linha
 //   desenho  'pista' | 'clareira' | 'gincana' | 'cozinha' | 'palco' (círculo com a inicial, serve pra qualquer jogo)
 //   cor      cor do chão (só no 'palco')
+//   deitado  true se no celular fica melhor com a tela deitada: o site sugere virar
 //   url      endereço do jogo; enquanto estiver vazio, abre a tela "ainda não ligado"
 //
 // O jogo abre dentro do site com ?sala=...&nome=...&cor=...&chapeu=... no endereço, e não precisa de servidor próprio:
@@ -25,8 +26,8 @@
 //
 // Cada recado pode ter até 4 KB, e umas 30 vezes por segundo no máximo.
 window.JOGOS = [
-  { id: 'corrida',  nome: $t('Corrida'),  chamada: $t('Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.'), desenho: 'pista', url: 'jogos/corrida/index.html' },
-  { id: 'arena',    nome: $t('Amanhecer na Arena'), curto: $t('Arena'), chamada: $t('48 entram, um sai. Uns 10 minutos.'), desenho: 'clareira', url: 'jogos/arena/index.html' },
-  { id: 'gincana',  nome: $t('Gincana'),  chamada: $t('Quatro pistas de obstáculos valendo pontos. Sempre 12 na largada.'), desenho: 'gincana', url: 'jogos/gincana/index.html' },
+  { id: 'corrida',  nome: $t('Corrida'),  chamada: $t('Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.'), desenho: 'pista', url: 'jogos/corrida/index.html', deitado: true },
+  { id: 'arena',    nome: $t('Amanhecer na Arena'), curto: $t('Arena'), chamada: $t('48 entram, um sai. Uns 10 minutos.'), desenho: 'clareira', url: 'jogos/arena/index.html', deitado: true },
+  { id: 'gincana',  nome: $t('Gincana'),  chamada: $t('Quatro pistas de obstáculos valendo pontos. Sempre 12 na largada.'), desenho: 'gincana', url: 'jogos/gincana/index.html', deitado: true },
   { id: 'interditado', nome: $t('Interditado'), chamada: $t('Quem na cozinha é da vigilância? De 4 a 12 pessoas.'), desenho: 'cozinha', url: 'jogos/interditado/index.html' },
 ];

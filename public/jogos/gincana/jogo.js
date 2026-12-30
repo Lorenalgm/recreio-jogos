@@ -4,7 +4,7 @@ import { FASES } from './fases.js'
 import { criarCenario } from './cenario.js'
 import { criarBoneco } from './boneco.js'
 import { criarImpactos } from './impacto.js'
-import { sala, conduz, mandar, avisar, relogio, curto, NOME, COR, CHAPEU, COM_GENTE } from './sala.js'
+import { sala, conduz, mandar, avisar, relogio, curto, NOME, COR, CHAPEU, COM_GENTE, aoVirar } from './sala.js'
 import * as Som from './som.js'
 const $ = (id) => document.getElementById(id), agora = () => performance.now()
 const TOTAL = 12, CORES_BOT = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b']
@@ -30,7 +30,9 @@ addEventListener('keyup', (e) => teclas.delete(MAPA[e.code])); addEventListener(
 $('c').addEventListener('pointerdown', () => { Som.ligar(); focus() })
 const mancha = $('mancha'), move = (e) => { const b = mancha.getBoundingClientRect(); let x = (e.clientX - b.left - 65) / 46, y = (e.clientY - b.top - 65) / 46; const l = Math.max(1, Math.hypot(x, y)); toque.x = x / l; toque.y = y / l; mancha.firstChild.style.transform = `translate(${toque.x * 36}px,${toque.y * 36}px)` }
 mancha.addEventListener('pointerdown', (e) => { Som.ligar(); mancha.setPointerCapture(e.pointerId); toque.id = e.pointerId; move(e) }); mancha.addEventListener('pointermove', (e) => { if (e.pointerId === toque.id) move(e) })
-for (const n of ['pointerup', 'pointercancel']) mancha.addEventListener(n, () => { toque.id = null; toque.x = toque.y = 0; mancha.firstChild.style.transform = '' })
+const soltar = () => { toque.id = null; toque.x = toque.y = 0; mancha.firstChild.style.transform = '' }
+for (const n of ['pointerup', 'pointercancel']) mancha.addEventListener(n, soltar)
+aoVirar(soltar)
 $('pular').addEventListener('pointerdown', (e) => { e.preventDefault(); Som.ligar(); pulo = true })
 const vontade = () => { const e = { x: (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0) + toque.x, s: (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0) - toque.y, pulo }; pulo = false; return e }
 $('som').onclick = () => { Som.ligar(); const l = Som.alternar(); $('som').textContent = l ? $t('Som ligado') : $t('Sem som'); $('som').setAttribute('aria-pressed', l); $('som').blur() }

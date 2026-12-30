@@ -1,6 +1,6 @@
 import { QUADRO, SINETA, SALAS, TIPOS, MAO, W, H, andar, raio, enxerga, salaEm, longe, rumo, LIXEIRAS, lixeiraPerto } from './mapa.js'
 import { VISAO, VISAO_FISCAL, VISAO_ESCURO, PASSO, FOTO, MINIMO } from './regras.js'
-import { sala, agir, contar, chat, estouDentro } from './sala.js'
+import { sala, agir, contar, chat, estouDentro, aoVirar } from './sala.js'
 import { planta, problema, cozinheiro, bola, pose, FOGOES } from './desenho.js'
 import { abrir } from './tarefas.js'
 import { criarHistoria } from './historia.js'
@@ -230,7 +230,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') usar('q')
   if (e.code === 'KeyR') usar('r')
 })
-addEventListener('keyup', (e) => { teclas.delete(e.code); if (e.code === 'Space') faz?.jogo?.tecla(false) }); addEventListener('blur', () => { teclas.clear(); dedo = null })
+addEventListener('keyup', (e) => { teclas.delete(e.code); if (e.code === 'Space') faz?.jogo?.tecla(false) }); addEventListener('blur', () => { teclas.clear(); dedo = null }); aoVirar(() => { dedo = null })
 // no toque, o direcional nasce onde o dedo encostar, pra mão não tapar o boneco. No mouse, anda na direção do ponteiro
 let base = null, dono = null
 const ALCANCE = 44
@@ -336,7 +336,8 @@ function desenhar(t) {
   if (dedo && base && !faz?.jogo) { bola(g, ...base, ALCANCE + 14, 'rgba(251,247,236,.14)'); g.strokeStyle = 'rgba(251,247,236,.45)'; g.lineWidth = 2; g.beginPath(); g.arc(...base, ALCANCE + 14, 0, 7); g.stroke(); bola(g, ...dedo, 24, 'rgba(251,247,236,.75)') }
   if (fase !== 'jogo') return
   // na borda do círculo: a seta do objetivo, e pra vigilância também o resto da bagunça
-  const R = visao * px + 26, na = (a, z, c, i, seta, fg = {}) => { const x = Math.max(z + 6, Math.min(w - z - 6, cx + Math.cos(a) * R)), y = Math.max(z + 6, Math.min(h - z - 6, cy + Math.sin(a) * R)); if (seta) { g.save(); g.translate(x, y); g.rotate(a); const p = 4 + Math.sin(seg * 6) * 3; g.fillStyle = c; g.beginPath(); g.moveTo(z + 13 + p, 0); g.lineTo(z * .55 + p, -z * .75); g.lineTo(z * .55 + p, z * .75); g.fill(); g.restore() } bola(g, x, y, z, c); g.save(); g.translate(x, y + (i === 'fogo' ? z * .4 : 0)); g.scale(z * 1.35, z * 1.35); problema[i](g, 0, fg); g.restore() }
+  const R = visao * px + (deitado() ? -16 : 26),   // deitado o círculo encosta nos botões, então os símbolos ficam por dentro
+     na = (a, z, c, i, seta, fg = {}) => { const x = Math.max(z + 6, Math.min(w - z - 6, cx + Math.cos(a) * R)), y = Math.max(z + 6, Math.min(h - z - 6, cy + Math.sin(a) * R)); if (seta) { g.save(); g.translate(x, y); g.rotate(a); const p = 4 + Math.sin(seg * 6) * 3; g.fillStyle = c; g.beginPath(); g.moveTo(z + 13 + p, 0); g.lineTo(z * .55 + p, -z * .75); g.lineTo(z * .55 + p, z * .75); g.fill(); g.restore() } bola(g, x, y, z, c); g.save(); g.translate(x, y + (i === 'fogo' ? z * .4 : 0)); g.scale(z * 1.35, z * 1.35); problema[i](g, 0, fg); g.restore() }
   if (vigia) for (const q of r.probs) if (!q.m && !q.p && q.t !== 'fogo' && q.n !== m.t && dist(q, mim) > visao) na(Math.atan2(q.y - mim.y, q.x - mim.x), 13, '#7d7a5c', q.t)
   if (alvo && !(dist(alvo, mim) < visao && enxerga(mim, alvo, visao))) {
     let p = alvo; if (guia) p = mim, [0, 0, 0, 0, 0].every(() => { const n = rumo(p, alvo), fim = n === alvo || !enxerga(mim, n, 9); p = n; return !fim })

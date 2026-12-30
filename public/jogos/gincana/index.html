@@ -11,7 +11,7 @@
 @font-face{font-family:Onest;src:url(../../fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--tinta:#15233f;--sol:#ffce2e;--rosa:#ff5fa2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#7fd8ff;color:var(--tinta);font:600 16px/1.35 Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;background:#7fd8ff;color:var(--tinta);font:600 16px/1.35 Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 h1,h2,.gordo{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;line-height:1;margin:0}
@@ -56,6 +56,8 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 #pular{position:fixed;right:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:var(--sol);font:400 24px "Bagel Fat One",sans-serif;padding:0;touch-action:none;box-shadow:0 6px 0 #d79a12}
 @media(pointer:coarse){.jogo #toque{display:block}#dica{display:none!important}}
 @media(max-width:560px){.escolhas{justify-content:center}#espera{flex-direction:column;align-items:stretch;text-align:center;gap:12px;max-height:calc(100% - 80px);overflow:auto;width:calc(100vw - 24px)}#topo{padding-right:0;top:64px}}
+/* celular deitado: a espera vira uma faixa e deixa ver a largada */
+@media(max-height:480px) and (min-aspect-ratio:1/1){#espera{bottom:10px;padding:10px 14px;gap:14px;border-radius:20px;max-width:calc(100vw - 20px)}#espera h1{font-size:24px}#espera p{margin:2px 0 0;font-size:14px;max-width:none}#espera .escolhas{margin-top:8px;flex-wrap:nowrap}#espera .escolhas button{padding:0 10px;white-space:nowrap}#espera .vai{padding:0 20px;font-size:21px;min-height:54px}#topo{width:min(560px,calc(100vw - 264px))}#trecho{top:84px}#fim{width:min(600px,calc(100vw - 24px));padding:10px 18px}#fim h2{font-size:25px;margin-bottom:5px}#sub{margin:0 0 6px;font-size:14px}#fim ol{columns:2;column-gap:20px;margin-bottom:8px}#fim li{break-inside:avoid}#fim .escolhas{margin-bottom:8px}#fim .vai{width:100%;min-height:46px;font-size:20px;bottom:-6px}body:has(#fim:not([hidden])) :is(#topo,#som){visibility:hidden}#mancha{left:16px;bottom:14px}#pular{right:16px;bottom:18px;width:104px;height:104px}#lugar{font-size:32px}#tempo{font-size:22px}#placar{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){#grito.p{animation:none}}
 </style>
 </head>

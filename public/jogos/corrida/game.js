@@ -1,6 +1,6 @@
 import { rendererForGame } from './render.js'
 import { cars, paints, createPrediction, seguir, drive, L, M, grid, limite, percursos } from './course.js'
-import { Tomada, COM_GENTE, NOME, COR, avisar } from './sala.js'
+import { Tomada, COM_GENTE, NOME, COR, avisar, aoVirar } from './sala.js'
 const guardar = (v) => { try { v === undefined || localStorage.setItem('corrida-graficos', v); return localStorage.getItem('corrida-graficos') } catch { return null } }
 const $ = (id) => document.getElementById(id),
   ui = $('ui'),
@@ -466,6 +466,7 @@ export async function start() {
   }
   onkeydown = onkeyup = keyboard
   onblur = soltarTudo
+  aoVirar(soltarTudo)
   document.addEventListener('visibilitychange', () => document.hidden && soltarTudo())
   setInterval(() => {
     if (ws && performance.now() - lastState > 6000 && ws.readyState < 2) ws.close()

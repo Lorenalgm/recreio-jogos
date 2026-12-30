@@ -20,5 +20,10 @@ export function ouvir(aoMudar, aoRecado) {
   })
   avisar({ tipo: 'sala:oi' })
 }
+// Virou o celular: solta o que estava apertado (fn) e mede a tela de novo. O iPhone avisa a virada antes de
+// terminar de mudar o tamanho, e quem mede só na hora fica com a imagem esticada
+export const aoVirar = (fn) => matchMedia('(orientation:portrait)').addEventListener('change', () => {
+  fn(); for (const ms of [120, 400, 900]) setTimeout(() => dispatchEvent(new Event('resize')), ms)
+})
 // vive num worker porque o navegador segura os timers de aba escondida
 export const relogio = (fn, ms) => { new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`]))).onmessage = fn }

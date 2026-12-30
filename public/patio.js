@@ -662,6 +662,7 @@ function abrirJogo(j, sala) {
     t.textContent = $t`${j.nome} abre aqui`; x.textContent = $t('Este jogo ainda não foi ligado ao site. O chat continua funcionando com quem ficou no pátio.'); d.append(t, x); p.append(d);
   }
   mostrarPapo(); quadroJogo ? quadroJogo.focus() : $('volta').focus();
+  sugerirVirar(j);
   comecarMedida(j.id);
 }
 // Medição da partida: quantas pessoas de verdade se juntaram e quanto durou. Bot não conta.
@@ -681,7 +682,7 @@ setInterval(medirGente, 2000);
 addEventListener('pagehide', acabarMedida);
 function fecharJogo() {
   if (!jogando) return;
-  acabarMedida(); semFileira = false; jogando = null; quadroJogo = null; reuniao = false; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('papo').hidden = true; document.body.classList.remove('emjogo');
+  acabarMedida(); semFileira = false; jogando = null; quadroJogo = null; reuniao = false; abrirChat(false); $('palco').textContent = ''; $('jogo').hidden = true; $('virar').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); $('papo').hidden = true; document.body.classList.remove('emjogo');
   publicar({ j: null }); tela.focus();
 }
 addEventListener('message', e => {
@@ -700,6 +701,29 @@ addEventListener('message', e => {
   }
 });
 $('volta').onclick = fecharJogo;
+
+/* ---------- celular deitado ---------- */
+// No Android o próprio site põe em tela cheia e vira. O iPhone não deixa: lá só dá pra sugerir.
+const emPe = matchMedia('(orientation:portrait)'), celular = matchMedia('(hover:none) and (pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const podeVirar = celular && document.fullscreenEnabled && !!screen.orientation?.lock;
+let viraT;
+function sugerirVirar(j) {
+  $('b-cheia').hidden = !podeVirar; clearTimeout(viraT);
+  $('virar').hidden = !(celular && j.deitado && emPe.matches); if ($('virar').hidden) return;
+  $('virar').lastElementChild.textContent = podeVirar ? $t('Virar') : $t('Entendi'); viraT = setTimeout(() => { $('virar').hidden = true; }, 9000);
+}
+async function telaCheia() {
+  $('virar').hidden = true;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (JOGOS.find(j => j.id === jogando?.g)?.deitado) await screen.orientation.lock('landscape'); }
+  } catch {}
+  quadroJogo?.focus();
+}
+$('b-cheia').onclick = telaCheia;
+$('virar').lastElementChild.onclick = () => { if (podeVirar) telaCheia(); else { $('virar').hidden = true; quadroJogo?.focus(); } };
+// quem mede a tela só na hora da virada pega o tamanho antigo no iPhone
+emPe.addEventListener('change', () => { if (!emPe.matches) $('virar').hidden = true; for (const ms of [120, 400, 900]) setTimeout(medir, ms); });
 
 /* ---------- interface ---------- */
 const noDedo = matchMedia('(hover:none)').matches;

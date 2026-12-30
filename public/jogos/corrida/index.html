@@ -28,6 +28,7 @@
         -webkit-user-select: none;
         user-select: none;
         -webkit-touch-callout: none;
+        -webkit-text-size-adjust: 100%;
         -webkit-tap-highlight-color: transparent;
       }
       input {
@@ -672,6 +673,111 @@
         }
         #mapas svg {
           height: 44px;
+        }
+      }
+      /* o botão que faz o jogo andar nunca fica escondido embaixo do cartão */
+      .card .primary {
+        position: sticky;
+        bottom: -11px; /* encosta no fim do cartão, senão a lista aparece por baixo */
+        z-index: 1;
+      }
+      /* celular deitado: cartão baixinho e placar de lado, longe do acelerador */
+      @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+        .card {
+          left: 12px;
+          width: min(350px, 54vw);
+          max-height: calc(100dvh - 12px);
+          padding: 10px 16px 12px;
+          border-radius: 20px;
+        }
+        .card h1,
+        .card h1 + p:not(#load),
+        #hint {
+          display: none;
+        }
+        .card h2 {
+          margin: 2px 0 6px;
+          font-size: 22px;
+        }
+        .card p {
+          margin: 6px 0;
+        }
+        .picker {
+          margin: 2px 0 8px;
+        }
+        .swatches {
+          margin: 6px 0 8px;
+        }
+        .primary {
+          margin-top: 6px;
+          padding: 11px;
+          bottom: -8px;
+        }
+        .row {
+          margin: 3px 0;
+        }
+        #aviso {
+          padding: 7px 12px;
+          margin-bottom: 8px;
+          border-radius: 12px;
+        }
+        #aviso b {
+          font-size: 15px;
+        }
+        #mapas button {
+          display: grid;
+          grid-template-columns: 34px 1fr;
+          column-gap: 8px;
+          align-items: center;
+          padding: 6px 8px;
+        }
+        #mapas svg {
+          grid-row: 1/3;
+          width: 34px;
+          height: 34px;
+          margin: 0;
+        }
+        #mapas small {
+          display: none;
+        }
+        #mapas b {
+          grid-row: 1/3;
+        }
+        #laps {
+          margin: 6px 0;
+        }
+        #laps button {
+          padding: 6px 12px;
+        }
+        #farol {
+          top: 14%;
+          gap: 3px;
+        }
+        #farol div {
+          padding: 7px 12px;
+        }
+        #farol b {
+          font-size: 44px;
+        }
+        #farol span {
+          font-size: 12px;
+          padding: 4px 11px;
+        }
+        .hud.right {
+          display: grid;
+          grid-template-columns: auto 70px;
+          column-gap: 10px;
+          align-items: center;
+          padding: 6px 10px;
+        }
+        .hud.right #mini {
+          grid-area: 1/2/4/3;
+          width: 70px;
+          height: 70px;
+          margin: 0;
+        }
+        .hud.right button {
+          margin: 0 0 0 auto;
         }
       }
       @media (max-width: 380px) {

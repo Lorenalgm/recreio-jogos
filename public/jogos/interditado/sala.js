@@ -2,8 +2,9 @@
 // Uma cópia da partida fica sempre com a segunda pessoa, que assume se a primeira sair.
 // Aberto fora do Recreio, joga sozinho com bots.
 import { Partida } from './regras.js'
-import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome } from '../comum.js'
+import { COM_GENTE, COR, avisar, enviar, ouvir, relogio, curto, nome, aoVirar } from '../comum.js'
 const NOME = nome($t('Você'))
+export { aoVirar }
 export const chat = (aberto) => avisar({ tipo: 'recreio:chat', aberto })
 export const contar = (texto, venceu) => avisar({ tipo: 'recreio:resultado', texto, venceu })
 
