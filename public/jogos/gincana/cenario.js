@@ -1,4 +1,5 @@
 // Tudo que aparece além dos bonecos: pista, obstáculos, piscina, céu e confete.
+import { criarQualidade } from '../qualidade.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { prepararVinil } from './boneco.js'
@@ -303,7 +304,8 @@ export function criarCenario(tela3d) {
   function estourar(x, y, s, n, cores, forca = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, f = forca * (0.4 + Math.random()); Object.assign(ps[ip], { x, y, z: -s, vx: Math.cos(a) * f * 0.7, vy: f * (0.7 + Math.random() * 0.7), vz: Math.sin(a) * f * 0.7, v: 0.7 + Math.random() * 0.9, g: Math.random() * 6 }); part.setColorAt(ip, cor.set(cores[i % cores.length])); ip = (ip + 1) % N } part.instanceColor.needsUpdate = true }
   const alvo = new T.Mesh(new T.RingGeometry(0.38, 0.58, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false })); raiz.add(alvo)
 
-  let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.75), soma = 0, quadros = 0, calma = 0, meio = leve, par = 0
+  let qual = Math.min(devicePixelRatio, leve ? 2 : 1.75), meio = leve, par = 0
+  const ajustar = criarQualidade({ max: qual, min: Math.min(qual, leve ? 0.9 : 0.6), mudar: (q) => { qual = q; medir() }, semSaida: () => { meio = true } })
   function medir() { r.setPixelRatio(qual); r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 74 : 60; cam.updateProjectionMatrix() }
   addEventListener('resize', medir); medir()
   let velho = -1
@@ -341,9 +343,7 @@ export function criarCenario(tela3d) {
     rebater(i) { if (pinM[i]) pinM[i].pula = 1 },
     quicar(s) { const q = moveis.find((m) => m.disco && Math.abs(m.c.s - s) < 3.5); if (q) q.g.scale.y = 0.45 },
     desenhar(dt) {
-      if (meio) { r.shadowMap.autoUpdate = false; if (par++ % 2) r.shadowMap.needsUpdate = true } r.render(raiz, cam); soma += dt; quadros++; calma -= dt
-      // só mexe na qualidade se ficar lento de verdade, e com intervalo: trocar toda hora também trava
-      if (soma > 2) { const f = quadros / soma; soma = quadros = 0; if (f < 40 && calma < 0 && dt < 0.09) { calma = 4; if (qual > 0.6) { qual = Math.max(0.6, qual * 0.78); medir() } else meio = true } }
+      if (meio) { r.shadowMap.autoUpdate = false; if (par++ % 2) r.shadowMap.needsUpdate = true } r.render(raiz, cam); ajustar()
     },
   }
   return api

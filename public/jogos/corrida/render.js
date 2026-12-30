@@ -213,6 +213,8 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     fpsTime = 0,
     frames = 0,
     slow = 0,
+    teste = 0, // fps de antes de baixar, pra conferir se adiantou
+    piso = 38,
     scale = 1,
     lastShadow = -Infinity
   renderer.shadowMap.autoUpdate = false
@@ -230,7 +232,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     cam.aspect = innerWidth / innerHeight
     cam.updateProjectionMatrix()
     const maxPixels = low ? 720000 : mode === 'high' ? 2800000 : 1650000
-    const ratio = Math.min(low ? 0.9 : mode === 'high' ? 1.75 : 1.4, devicePixelRatio, Math.sqrt(maxPixels / (innerWidth * innerHeight))) * scale
+    const ratio = Math.min(low ? 1 : mode === 'high' ? 1.75 : matchMedia('(pointer:coarse)').matches ? 2 : 1.4, devicePixelRatio, Math.sqrt(maxPixels / (innerWidth * innerHeight))) * scale
     renderer.setPixelRatio(ratio)
     renderer.setSize(innerWidth, innerHeight)
     renderer.shadowMap.enabled = !low
@@ -514,9 +516,18 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     if (++frames && now - fpsTime >= 1600) {
       const fps = Math.round((frames * 1000) / (now - fpsTime))
       if (!document.hidden && mode === 'auto') {
-        slow = fps < (preview || room ? 21 : low ? 26 : 38) ? slow + 1 : 0
+        // economia de bateria no iPhone trava em 30: se baixar não ganhou quadro nenhum, volta pra imagem boa
+        if (teste && fps < teste * 1.12) {
+          low = false
+          piso = fps * 0.8
+          slow = 0
+          resize()
+        }
+        teste = 0
+        slow = fps < (preview || room ? 21 : low ? 26 : piso) ? slow + 1 : 0
         if (slow >= 2 && (!low || scale > 0.72)) {
           if (low) scale = 0.72
+          else teste = fps
           low = true
           slow = 0
           resize()

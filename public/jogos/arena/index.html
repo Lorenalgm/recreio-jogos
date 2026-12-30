@@ -19,7 +19,7 @@
     --tinta: #15233f; --giz: #fff; --suave: #e6eefb; --sol: #ffce2e; --luta: #ff6a4d; --cuida: #45c27a; --agua: #3fb4f0; --pao: #f09a45;
     --noite: rgba(21,35,63,.72); --cinza: #55627c;
     --titulo: "Bagel Fat One", Onest, sans-serif; --texto: Onest, system-ui, sans-serif;
-    --e: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
+    --e: var(--bl, 0px); --d: var(--br, 0px); --t: 0px; --b: var(--bb, 0px);   /* o patio.js preenche: dentro do iframe o env() vem zerado */
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -378,7 +378,7 @@ function slopeAt(x, z) {
 // ---------------------------------------------------------------- renderer / pós-processamento
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-const PR = Math.min(devicePixelRatio, isTouchDevice ? 1.25 : 1.5);
+const PR = Math.min(devicePixelRatio, 1.5);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -3698,7 +3698,7 @@ function adaptResolution(rawDt) {
   if (perfAcc < 1.5) return;
   const avg = perfAcc / perfFrames; perfAcc = 0; perfFrames = 0;
   let next = pr;
-  if (avg > 1 / 26) next = Math.max(.7, pr - .15);
+  if (avg > 1 / 26) next = Math.max(isTouchDevice ? .85 : .7, pr - .15);
   else if (avg < 1 / 40) next = Math.min(PR, pr + .1);
   if (Math.abs(next - pr) > .01) {
     pr = next;

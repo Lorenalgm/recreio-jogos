@@ -1,0 +1,13 @@
+{
+  "name": "Recreio Games",
+  "short_name": "Recreio",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2e78d2",
+  "theme_color": "#15233f",
+  "icons": [
+    { "src": "icone-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

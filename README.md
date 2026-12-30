@@ -12,6 +12,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 - `public/jogos.js`: a lista de jogos. Preencha `url` pra ligar um jogo.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
 - `public/jogos/comum.js`: a conversa com o Recreio, que os quatro jogos usam.
+- `public/jogos/qualidade.js`: resolução que se ajusta sozinha nos jogos 3D.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
 - `public/som.js`: libera o som no celular (iPhone, principalmente). Todo jogo com som carrega este arquivo antes dos outros.

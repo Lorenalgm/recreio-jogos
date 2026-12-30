@@ -656,7 +656,7 @@ function abrirJogo(j, sala) {
   const p = $('palco'); p.textContent = '';
   if (j.url) {
     const u = new URL(j.url, location.href); u.searchParams.set('sala', sala); u.searchParams.set('nome', eu.n); u.searchParams.set('cor', CORES[eu.c]); u.searchParams.set('chapeu', eu.h); u.searchParams.set('lang', $idioma);
-    quadroJogo = document.createElement('iframe'); quadroJogo.title = j.nome; quadroJogo.allow = 'fullscreen; gamepad; autoplay; web-share; clipboard-write'; quadroJogo.src = u.href; p.append(quadroJogo); quadroJogo.focus();
+    quadroJogo = document.createElement('iframe'); quadroJogo.title = j.nome; quadroJogo.allow = 'fullscreen; gamepad; autoplay; web-share; clipboard-write'; quadroJogo.src = u.href; quadroJogo.onload = passarBordas; p.append(quadroJogo); quadroJogo.focus();
   } else {
     const d = document.createElement('div'), t = document.createElement('h3'), x = document.createElement('p');
     t.textContent = $t`${j.nome} abre aqui`; x.textContent = $t('Este jogo ainda não foi ligado ao site. O chat continua funcionando com quem ficou no pátio.'); d.append(t, x); p.append(d);
@@ -688,7 +688,7 @@ function fecharJogo() {
 addEventListener('message', e => {
   if (!quadroJogo || e.source !== quadroJogo.contentWindow || !e.data) return;
   if (e.data.tipo === 'recreio:sair') return fecharJogo();
-  if (e.data.tipo === 'sala:oi') avisarSala(true);
+  if (e.data.tipo === 'sala:oi') { passarBordas(); avisarSala(true); }
   if (e.data.tipo === 'recreio:chat') { reuniao = !!e.data.aberto; if (reuniao || document.activeElement !== $('msg')) abrirChat(reuniao); }
   if (e.data.tipo === 'sala:enviar' && jogando) publicar.jogo(jogando.r, e.data.para, e.data.d);
   if (e.data.tipo === 'recreio:resultado') {
@@ -703,27 +703,38 @@ addEventListener('message', e => {
 $('volta').onclick = fecharJogo;
 
 /* ---------- celular deitado ---------- */
+// O jogo ocupa a tela até a borda, e só o site sabe onde fica o recorte da câmera: manda as medidas pra ele.
+function passarBordas() {
+  const b = getComputedStyle($('bordas'));
+  try { const r = quadroJogo.contentDocument.documentElement.style; r.setProperty('--bl', b.paddingLeft); r.setProperty('--br', b.paddingRight); r.setProperty('--bb', b.paddingBottom); } catch {}   // jogo de outro site
+}
+addEventListener('resize', passarBordas);
 // No Android o próprio site põe em tela cheia e vira. O iPhone não deixa: lá só dá pra sugerir.
 const emPe = matchMedia('(orientation:portrait)'), celular = matchMedia('(hover:none) and (pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
-const podeVirar = celular && document.fullscreenEnabled && !!screen.orientation?.lock;
+const podeCheia = !!document.fullscreenEnabled, podeVirar = celular && podeCheia && !!screen.orientation?.lock;
+const iphone = celular && !podeCheia && /iPhone|iPod/.test(navigator.userAgent), peloIcone = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
 let viraT;
+function dizerVirar(texto, botao) { $('virar').hidden = false; $('virar').children[1].textContent = texto; $('virar').lastElementChild.textContent = botao; }
 function sugerirVirar(j) {
-  $('b-cheia').hidden = !podeVirar; clearTimeout(viraT);
-  $('virar').hidden = !(celular && j.deitado && emPe.matches); if ($('virar').hidden) return;
-  $('virar').lastElementChild.textContent = podeVirar ? $t('Virar') : $t('Entendi'); viraT = setTimeout(() => { $('virar').hidden = true; }, 9000);
+  $('b-cheia').hidden = !podeCheia && !(iphone && !peloIcone); clearTimeout(viraT); $('virar').hidden = true;
+  if (!(celular && j.deitado && emPe.matches)) return;
+  dizerVirar($t('Este jogo fica melhor com o celular deitado.'), podeVirar ? $t('Virar') : $t('Entendi')); $('virar').lastElementChild.onclick = podeVirar ? telaCheia : fecharVirar;
+  viraT = setTimeout(() => { $('virar').hidden = true; }, 9000);
 }
+function fecharVirar() { $('virar').hidden = true; quadroJogo?.focus(); }
 async function telaCheia() {
   $('virar').hidden = true;
+  if (!podeCheia) { clearTimeout(viraT); dizerVirar($t('Toque em Compartilhar e em Adicionar à Tela de Início. Pelo ícone, abre em tela cheia.'), $t('Entendi')); $('virar').lastElementChild.onclick = fecharVirar; return; }
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (JOGOS.find(j => j.id === jogando?.g)?.deitado) await screen.orientation.lock('landscape'); }
+    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (podeVirar && JOGOS.find(j => j.id === jogando?.g)?.deitado) await screen.orientation.lock('landscape'); }
   } catch {}
   quadroJogo?.focus();
 }
 $('b-cheia').onclick = telaCheia;
-$('virar').lastElementChild.onclick = () => { if (podeVirar) telaCheia(); else { $('virar').hidden = true; quadroJogo?.focus(); } };
+document.addEventListener('fullscreenchange', () => { const t = document.fullscreenElement ? $t('Sair da tela cheia') : $t('Tela cheia'); $('b-cheia').lastElementChild.textContent = t; $('b-cheia').setAttribute('aria-label', t); });
 // quem mede a tela só na hora da virada pega o tamanho antigo no iPhone
-emPe.addEventListener('change', () => { if (!emPe.matches) $('virar').hidden = true; for (const ms of [120, 400, 900]) setTimeout(medir, ms); });
+emPe.addEventListener('change', () => { if (!emPe.matches) { clearTimeout(viraT); $('virar').hidden = true; } for (const ms of [120, 400, 900]) setTimeout(() => { medir(); passarBordas(); }, ms); });
 
 /* ---------- interface ---------- */
 const noDedo = matchMedia('(hover:none)').matches;
