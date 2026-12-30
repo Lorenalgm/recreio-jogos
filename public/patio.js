@@ -828,7 +828,7 @@ const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';                   // sem vogais, pra não
 const sortearCodigo = () => [...crypto.getRandomValues(new Uint32Array(4))].map(n => LETRAS[n % LETRAS.length]).join('');
 const limparCodigo = t => (/[?&](?:sala|turma)=([^&#\s]+)/.exec(t)?.[1] || t).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
 const errar = t => { $('erro').textContent = t; };
-let vazia = null, ocupado = false;                       // vazia: código que já avisei que não tem ninguém
+let ocupado = false;
 function lerNome() { eu.n = $('nome').value.trim().slice(0, 14); if (!eu.n) { errar($t('Escreva seu nome primeiro.')); $('nome').focus(); } return eu.n; }
 async function tentar(fazer) {
   if (ocupado || !lerNome()) return;
@@ -850,9 +850,9 @@ const entrarComCodigo = () => {
   if (!c) { if (lerNome()) { errar($t('Digite o código que te mandaram.')); $('codigo').focus(); } return; }
   tentar(async () => {
     turma = c; const la = await publicar.entrar(c);
-    if (la.some(p => p?.n) || vazia === c) return entrarNoPatio('entrou-com-codigo');
-    publicar.entrar(null); turma = null; vazia = c; $('b-codigo').textContent = $t('Entrar assim mesmo');
-    errar($t`Não tem ninguém na sala ${c} agora. Confira o código.`);
+    if (la.some(p => p?.n)) return entrarNoPatio('entrou-com-codigo');
+    publicar.entrar(null); turma = null;                   // código sem ninguém não abre sala
+    errar($t`A sala ${c} não existe.`);
   });
 };
 function entrarNoPatio(como) {
@@ -877,7 +877,7 @@ function mostrarConvite() {
 }
 $('entrada').onsubmit = e => { e.preventDefault(); if (!turma) criarSala(escolhido); else if (!ocupado && lerNome()) { errar(''); entrarNoPatio('entrou-por-convite'); } };
 $('b-codigo').onclick = entrarComCodigo;
-$('codigo').oninput = () => { vazia = null; errar(''); $('b-codigo').textContent = $t('Entrar'); };
+$('codigo').oninput = () => errar('');
 $('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); entrarComCodigo(); } };
 $('nome').onkeydown = e => { if (e.key === 'Enter' && !turma && $('codigo').value.trim()) { e.preventDefault(); entrarComCodigo(); } };
 $('b-outra').onclick = () => { publicar.entrar(null); turma = null; avisar('', 0); try { history.replaceState(null, '', location.pathname); } catch {} mostrarConvite(); };

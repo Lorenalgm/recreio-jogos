@@ -44,7 +44,7 @@ window.INGLES = {
   'Amarelinha': 'Hopscotch', 'Cada casa toca uma nota.': 'Every square plays a note.', 'Jogar': 'Play', 'Ir até lá': 'Go there',
   'Amarelo': 'Yellow', 'Rosa': 'Pink', 'Verde-água': 'Mint', 'Branco': 'White', 'Laranja': 'Orange', 'Lilás': 'Lilac', 'Azul': 'Blue', 'Azul-escuro': 'Navy',
   'Escreva seu nome primeiro.': 'Enter your name first.', 'Essa sala está cheia.': 'That room is full.', 'Não consegui conectar. Tente de novo.': "Couldn't connect. Try again.",
-  'Digite o código que te mandaram.': 'Enter the code you were sent.', 'Entrar assim mesmo': 'Join anyway', 'Não tem ninguém na sala {0} agora. Confira o código.': "There's no one in room {0} right now. Check the code.",
+  'Digite o código que te mandaram.': 'Enter the code you were sent.', 'A sala {0} não existe.': "Room {0} doesn't exist.",
   'Toque ou arraste o dedo no chão pra andar.': 'Tap or drag on the ground to walk.', 'Clique no chão ou use as setas pra andar.': 'Click the ground or use the arrow keys to walk.',
   'Você recebeu um convite.': "You've been invited.", '{0} está te esperando.': '{0} is waiting for you.', '{0} e {1} já estão lá.': '{0} and {1} are already there.',
   '{0}, {1} e mais {2} já estão lá.': '{0}, {1} and {2} more are already there.', 'Entrar na sala {0}': 'Join room {0}',
