@@ -86,7 +86,7 @@ function mostrar(k, x, z, v) {
   const perto = Math.hypot(x - eu.x, z - eu.z) < 7
   if (k === 'pago') { cen.moedas(x, 1.3, z - 0.4, Math.min(16, 4 + Math.round(v / 6))); voar('+' + reais(v), x, 2.5, z, 'din'); moedinhas(x, 1.6, z, Math.min(7, 2 + Math.round(v / 8))); Som.efeito('dinheiro', E.comb); if (v > 45) { cen.socar(1); cen.solta(x, 1.6, z, 26, ['#ffce2e', '#e2453b', '#ffffff', '#2467bb'], 6, 0.1, 10, 1) } }
   if (k === 'estrela') { Som.efeito('estrela'); faixa(v === 1 ? $t('Meta batida!') : v === 2 ? $t('Duas estrelas!') : $t('Três estrelas!'), v === 3 ? $t('Dia histórico no bairro.') : $t('Ainda dá pra mais.')); cen.solta(mapa.L / 2, 3, mapa.D / 2, 60, ['#ffce2e', '#e2453b', '#2467bb', '#ffffff', '#2f9e5b'], 9, 0.12, 9, 1.5) }
-  if (k === 'repos') { const q = [eu, ...outras.values()].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; cen.pulsar(v); cen.encher(v, [q.x, 0.9, q.z]); cen.solta(x, 0.9, z, 9, PO, 2.4, 0.12, 3, 0.6); if (perto) Som.efeito('repor') }
+  if (k === 'repos') { const q = [eu, ...outras.values()].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; cen.balancar(v); cen.encher(v, [q.x, 0.9, q.z]); cen.solta(x, 0.9, z, 9, PO, 2.4, 0.12, 3, 0.6); if (perto) Som.efeito('repor') }
   if (k === 'pegou') { const m = cen.moveis.get(v); if (m) cen.jogar(v, [m.x, 1.1, m.z], [x, 0.75, z], { t: 0.3, alto: 0.45, s: 0.6 }); if (perto) Som.efeito('pega') }
   if (k === 'porta') { faixa($t('Porta aberta!'), $t('Lá vem o primeiro freguês.')); Som.efeito('sino') }
   if (k === 'triste') { voar($t('Desistiu'), x, 2.4, z, 'mal'); Som.efeito('triste') } if (k === 'perdeu') bater($('serie'))

@@ -91,7 +91,7 @@ export function criarCena(tela3d) {
     const f = Mv.fazer(k), df = COISAS[k], g = new T.Group(), d = new T.Group(); d.position.z = -df.d / 2; g.add(d); add(f.g, f.ouro ? dourado : mat, d); const o = { k, g, d, f, n: -1, pulo: 0, e: df.e, anim: null }
     if (!df.plano) { const s = new T.Mesh(new T.PlaneGeometry(df.w * 1.6, df.d * 1.6).rotateX(-1.571).translate(0, 0.016, 0), sombraM); s.renderOrder = 1; g.add(s) }
     if (df.e !== undefined) {
-      const max = f.vagas.length + (PRODUTOS[df.e].maq ? 4 : 0); o.inst = new T.InstancedMesh(F[df.e], brilho, max); o.inst.userData.fica = 1; o.inst.castShadow = o.inst.receiveShadow = true; o.inst.frustumCulled = false; d.add(o.inst); o.s = new Float32Array(max); o.v = new Float32Array(max); for (let i = 0; i < max; i++) porInstancia(o, i, 0)
+      const max = f.vagas.length + (PRODUTOS[df.e].maq ? 4 : 0); o.inst = new T.InstancedMesh(F[df.e], brilho, max); o.inst.userData.fica = 1; o.inst.castShadow = o.inst.receiveShadow = true; o.inst.frustumCulled = false; d.add(o.inst); o.s = new Float32Array(max); o.v = new Float32Array(max); o.chega = new Float32Array(max); for (let i = 0; i < max; i++) porInstancia(o, i, 0)
       if (f.disco) { const q = new Molde(); q.geo(new T.CylinderGeometry(0.26, 0.26, 0.04, 22), '#6b1f5e'); for (let i = 0; i < 3; i++) q.geo(new T.TorusGeometry(0.09 + i * 0.065, 0.014, 5, 18, 2.4).rotateX(1.571).rotateY(i * 2).translate(0, 0.025, 0), '#a24c93'); o.disco = add(q.junta(), brilho, d); o.disco.position.set(...f.disco) }
       if (f.brasa) { o.brasa = new T.Mesh(new T.PlaneGeometry(0.64, 0.36), new T.MeshBasicMaterial({ color: '#4a2a22' })); o.brasa.position.set(...f.brasa); d.add(o.brasa) }
     }
@@ -141,10 +141,19 @@ export function criarCena(tela3d) {
   const solta = (x, y, z, n, cores, f = 3, tam = 0.09, g = 9, vida = 0.7) => { for (let i = 0; i < n; i++) { const p = ps[ip = (ip + 1) % N], a = Math.random() * 6.283, v = f * (0.35 + Math.random() * 0.65); Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: f * (0.4 + Math.random() * 0.8), v: vida * (0.6 + Math.random() * 0.5), g, r: tam * (0.6 + Math.random() * 0.8) }); p.v0 = p.v; bolinha.setColorAt(ip, cor0.set(cores[i % cores.length])) } bolinha.instanceColor.needsUpdate = true }
   const moedas = (x, y, z, n) => { for (let i = 0; i < n; i++) { const p = ms[im = (im + 1) % ME], a = Math.random() * 6.283, v = 0.6 + Math.random() * 1.9; Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 4.2 + Math.random() * 3, v: 1.05 + Math.random() * 0.3, w: 9 + Math.random() * 9 }) } }
   // produto jogado de um lugar pro outro, em arco, girando
-  const voos = Array.from({ length: 22 }, () => { const m = new T.Mesh(F[0], brilho); m.visible = false; m.castShadow = true; m.frustumCulled = false; cena.add(m); return { m, u: 1 } }); let iv = 0
-  const jogar = (e, de, ate, { t = 0.36, alto = 0.7, espera = 0, s = 0.8, fim } = {}) => { const v = voos[iv = (iv + 1) % voos.length]; v.m.geometry = F[e]; v.m.visible = false; Object.assign(v, { de, ate, t, alto, s, fim, u: -espera / t - 0.0001, g: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 3) }) }
-  // repor: as caixas abrem e cada produto pula pra sua vaga
-  function encher(e, de) { const o = porE.get(e); if (!o) return; const vazias = []; for (let i = 0; i < Math.min(o.s.length, o.f.vagas.length); i++) if (o.s[i] < 0.5) vazias.push(i); o.freio = 0.3; vazias.slice(0, 6).forEach((i, n) => { const [x, y, z] = o.f.vagas[i], [a, b] = local(o, x, z - COISAS[o.k].d / 2); jogar(e, de, [a, y + 0.1, b], { espera: n * 0.045, t: 0.34, alto: 0.55 }) }) }
+  const voos = Array.from({ length: 34 }, () => { const m = new T.Mesh(F[0], brilho); m.visible = false; m.castShadow = true; m.frustumCulled = false; cena.add(m); return { m, u: 1 } }); let iv = 0
+  const jogar = (e, de, ate, { t = 0.36, alto = 0.7, espera = 0, s = 0.8, pose, fim } = {}) => { const v = voos[iv = (iv + 1) % voos.length]; v.m.geometry = F[e]; v.m.visible = false; Object.assign(v, { de, ate, t, alto, s, pose, fim, u: -espera / t - 0.0001, g: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 3) }) }
+  // repor: cada produto pula até a sua vaga e só aparece nela quando chega, já na posição certa
+  function encher(e, de) {
+    const o = porE.get(e); if (!o) return; let n = 0
+    for (let i = 0; i < o.f.vagas.length; i++) {
+      if (o.s[i] >= 0.5 || o.chega[i] > 0) continue
+      const [x, y, z, rx = 0] = o.f.vagas[i], [a, b] = local(o, x, z - COISAS[o.k].d / 2), espera = n++ * 0.035, t = 0.34
+      o.s[i] = o.v[i] = 0; porInstancia(o, i, 0); o.chega[i] = espera + t
+      jogar(e, de, [a, y, b], { espera, t, alto: 0.55, s: o.f.esc, pose: [rx, o.r * Math.PI / 2 + ((i * 37) % 7 - 3) * 0.05] })
+    }
+    if (n) o.inst.instanceMatrix.needsUpdate = true
+  }
   // poças: água da chuva na porta e leite derramado
   const POCAS = ['#8fd8f5', '#ffffff'].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.05, transparent: true, opacity: c === '#ffffff' ? 0.95 : 0.8 })), pocas = new Map(), pocaG = (() => { const s = new T.Shape(); for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.283, q = 0.52 + Math.sin(a * 3) * 0.07 + Math.sin(a * 5 + 1) * 0.05; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 0.86) } return new T.ShapeGeometry(s).rotateX(-1.571) })()
   // a chuva cai só do lado de fora. Perto da câmera ela é baixinha, senão na tela parece que chove dentro da loja
@@ -188,7 +197,7 @@ export function criarCena(tela3d) {
   const mirar = (px, py) => { rato.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); raio.setFromCamera(rato, cam) }
   return {
     cena, cam, mat, brilho, icones, iconeRodo, retratos, solta, moedas, jogar, encher, montar, segurar, conferir, acenar() { let i = 0; for (const o of itens.values()) o.pulo = 0.5 + (i++ % 7) * 0.07 }, levar(id, x, z, alto) { const o = itens.get(id); if (o) o.g.position.set(x, alto, z) }, moveis: porE, itens, formas: F, caixa: caixote(), cesta: cestinha(), sacola: sacola(), rodo: rodo(),
-    pulsar(e) { const o = porE.get(e); if (o) o.pulo = 1 }, pulsarId(id) { const o = itens.get(id); if (o) o.pulo = 1 },
+    pulsar(e) { const o = porE.get(e); if (o) o.pulo = 1 }, balancar(e) { const o = porE.get(e); if (o) o.vb += 0.9 }, pulsarId(id) { const o = itens.get(id); if (o) o.pulo = 1 },
     tremer(v) { treme = Math.max(treme, v) }, socar(v) { soco = Math.max(soco, v) },
     marcar(x, z) { anel.position.x = x; anel.position.z = z; anelT = 0 }, vao(...v) { borda = v }, get rotas() { return cidade?.rotas || [] },
     // a coisa que está mesmo embaixo do dedo, pela forma dela
@@ -205,14 +214,14 @@ export function criarCena(tela3d) {
       hora(d.u, dt, d.luz, d.chuva); grade.visible = !!d.arruma; abajur.color.set('#fff0b8').multiplyScalar(d.luz ? 0.4 : 1)
       for (const o of itens.values()) {
         if (o.pulo > 0) { o.pulo = Math.max(0, o.pulo - dt * 2.4); const k = Math.sin(o.pulo * 15) * o.pulo * 0.13; o.g.scale.set(1 + k, 1 - k * 1.2, 1 + k) } o.anim?.(t, dt, d); if (o.e === undefined) continue
-        if (o.pulo > 0.9) o.vb += 0.9; if (o.balanco || o.vb) { const h = Math.min(dt, 0.03); o.vb += (-o.balanco * 160 - o.vb * 5) * h; o.balanco += o.vb * h; if (Math.abs(o.balanco) + Math.abs(o.vb) < 0.002) o.balanco = o.vb = 0; o.cartaz.rotation.x = -0.1 + o.balanco } if (o.freio > 0) { o.freio -= dt; continue }
+        if (o.pulo > 0.9) o.vb += 0.9; if (o.balanco || o.vb) { const h = Math.min(dt, 0.03); o.vb += (-o.balanco * 160 - o.vb * 5) * h; o.balanco += o.vb * h; if (Math.abs(o.balanco) + Math.abs(o.vb) < 0.002) o.balanco = o.vb = 0; o.cartaz.rotation.x = -0.1 + o.balanco }
         const q = d.est[o.e] || { n: 6, m: 0, t: 0 }, n = Math.min(q.n, o.s.length); let mexeu = false
-        for (let i = 0; i < o.s.length; i++) { const a = i < n ? 1 : 0; if (Math.abs(o.s[i] - a) > 0.004) { if (a && o.s[i] === 0 && i > 0 && o.s[i - 1] < 0.35) continue; const h = Math.min(dt, 0.03); o.v[i] += ((a - o.s[i]) * 420 - o.v[i] * 24) * h; o.s[i] = Math.max(0, o.s[i] + o.v[i] * h); if (!a && o.s[i] < 0.06) { o.s[i] = 0; o.v[i] = 0 } } else if (o.s[i] !== a) { o.s[i] = a; o.v[i] = 0 } else continue; porInstancia(o, i, o.s[i]); mexeu = true }
+        for (let i = 0; i < o.s.length; i++) { if (o.chega[i] > 0) { if ((o.chega[i] -= dt) <= 0) { o.chega[i] = 0; o.s[i] = 1; o.v[i] = 1.6; porInstancia(o, i, 1); mexeu = true } continue } const a = i < n ? 1 : 0; if (Math.abs(o.s[i] - a) > 0.004) { if (a && o.s[i] === 0 && i > 0 && o.s[i - 1] < 0.35) continue; const h = Math.min(dt, 0.03); o.v[i] += ((a - o.s[i]) * 420 - o.v[i] * 24) * h; o.s[i] = Math.max(0, o.s[i] + o.v[i] * h); if (!a && o.s[i] < 0.06) { o.s[i] = 0; o.v[i] = 0 } } else if (o.s[i] !== a) { o.s[i] = a; o.v[i] = 0 } else continue; porInstancia(o, i, o.s[i]); mexeu = true }
         if (mexeu) o.inst.instanceMatrix.needsUpdate = true
         const roda = q.m === 1 && !d.luz; if (o.disco) { o.disco.rotation.y += dt * (roda ? 15 : 0); o.d.position.x = roda ? Math.sin(t * 70) * 0.012 : 0 } if (o.brasa) o.brasa.material.color.set(roda ? '#ff9a2e' : q.m === 2 ? '#ffcf5a' : '#4a2a22').multiplyScalar(roda ? 0.88 + Math.sin(t * 9) * 0.12 : 1)
         if (q.m === 3 && Math.random() < dt * 7) solta(o.ficha.x + 0.1, o.ficha.y - 0.8, o.ficha.z, 1, ['#8d85a0', '#b3abbc'], 0.7, 0.2, -1.6, 1.2)
       }
-      for (const v of voos) { if (!v.m.visible && v.u < 0) { v.u += dt / v.t; if (v.u >= 0) v.m.visible = true; continue } if (!v.m.visible) continue; v.u += dt / v.t; if (v.u >= 1) { v.m.visible = false; v.u = 1; v.fim?.(); continue } const [a, b] = [v.de, v.ate], u = v.u; v.m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * v.alto * u * (1 - u), a[2] + (b[2] - a[2]) * u); v.m.rotation.set(u * v.g, u * v.g * 0.7, 0); v.m.scale.setScalar(v.s) }
+      for (const v of voos) { if (!v.m.visible && v.u < 0) { v.u += dt / v.t; if (v.u >= 0) v.m.visible = true; continue } if (!v.m.visible) continue; v.u += dt / v.t; if (v.u >= 1) { v.m.visible = false; v.u = 1; v.fim?.(); continue } const [a, b] = [v.de, v.ate], u = v.u; v.m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * v.alto * u * (1 - u), a[2] + (b[2] - a[2]) * u); if (v.pose) v.m.rotation.set(v.pose[0] * u, v.pose[1] + (1 - u) * v.g, 0); else v.m.rotation.set(u * v.g, u * v.g * 0.7, 0); v.m.scale.setScalar(v.s) }
       cidade?.atualizar(dt, t, noite, d.chuva, solta)
       for (const [id, m] of pocas) if (!d.poc.some((q) => q[0] === id)) { cena.remove(m); pocas.delete(id) } for (const [id, x, z, leite] of d.poc) { let m = pocas.get(id); if (!m) { m = new T.Mesh(pocaG, POCAS[leite ? 1 : 0]); m.position.set(x, 0.024, z); m.rotation.y = id; m.scale.setScalar(0.01); m.receiveShadow = true; cena.add(m); pocas.set(id, m) } m.scale.x = m.scale.z += ((d.limpando === id ? 0.15 : 1.15) - m.scale.z) * Math.min(1, dt * (d.limpando === id ? 3 : 6)); m.scale.y = 1 }
       let vivas = 0; ps.forEach((p, i) => { if (p.v <= 0) return; vivas++; p.v -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.03, p.y + p.vy * dt); p.z += p.vz * dt; p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2; tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(Math.max(0, p.v / p.v0) * p.r); tmp.updateMatrix(); bolinha.setMatrixAt(i, tmp.matrix) }); bolinha.visible = vivas > 0; if (vivas) bolinha.instanceMatrix.needsUpdate = true

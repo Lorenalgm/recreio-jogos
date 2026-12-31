@@ -7,11 +7,11 @@ const grade = (nx, linhas, larg, f) => linhas.flatMap((l) => Array.from({ length
 function prateleira(cor, borda, ad) {
   const m = new Molde(), W = 2.5; m.caixa(W, 2.25, 0.1, 0, 1.13, 0.07, cor); for (const s of [-1, 1]) m.caixa(0.1, 2.3, 0.86, s * (W / 2 - 0.05), 1.15, 0.45, cor)
   for (const y of [0.18, 0.86, 1.54]) { m.caixa(W - 0.18, 0.07, 0.78, 0, y, 0.47, CREME, 0.02); m.caixa(W - 0.18, 0.13, 0.05, 0, y, 0.88, borda, 0.02) }
-  m.caixa(W, 0.1, 0.92, 0, 2.3, 0.46, cor); if (ad) { m.caixa(1.3, 0.42, 0.06, 0, 2.32, 0.94, '#ffffff', 0.05); m.cola(ad, 1.16, 0.38, 0, 2.32, 0.973) }
+  m.caixa(W + 0.04, 0.1, 0.92, 0, 2.3, 0.46, cor); if (ad) { m.caixa(1.3, 0.42, 0.06, 0, 2.32, 0.94, '#ffffff', 0.05); m.cola(ad, 1.16, 0.38, 0, 2.32, 0.973) }
   return { g: m.junta(), vagas: grade(4, [0.9, 1.58, 0.22], 2.2, (x, y) => [x, y, 0.52]), esc: 1.02 }
 }
 function geladeira(cor, dentro) {
-  const m = new Molde(); m.caixa(1.96, 2.5, 0.12, 0, 1.25, 0.08, '#dfeaf2'); for (const s of [-1, 1]) m.caixa(0.12, 2.5, 0.92, s * 0.92, 1.25, 0.48, '#f8fcff'); m.caixa(1.96, 0.16, 0.94, 0, 0.08, 0.48, cor); m.caixa(1.96, 0.5, 0.96, 0, 2.3, 0.48, cor, 0.1); m.cola('frio', 1.5, 0.38, 0, 2.3, 0.964)
+  const m = new Molde(); m.caixa(1.9, 2.5, 0.12, 0, 1.25, 0.08, '#dfeaf2'); for (const s of [-1, 1]) m.caixa(0.12, 2.5, 0.92, s * 0.91, 1.25, 0.48, '#f8fcff'); m.caixa(2, 0.16, 0.94, 0, 0.08, 0.48, cor); m.caixa(2, 0.5, 0.96, 0, 2.3, 0.48, cor, 0.1); m.cola('frio', 1.5, 0.38, 0, 2.3, 0.964)
   m.geo(new T.PlaneGeometry(1.76, 1.9).translate(0, 1.1, 0.145), dentro); for (const y of [0.18, 0.8, 1.42]) m.caixa(1.74, 0.04, 0.74, 0, y, 0.5, '#ffffff', 0.01)
   return { g: m.junta(), vagas: grade(4, [0.83, 1.45, 0.21], 1.62, (x, y) => [x, y, 0.56]), esc: 0.92 }
 }
