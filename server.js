@@ -14,6 +14,7 @@ const MAX_POR_TURMA = 60, MAX_CONEXOES = 1500, MAX_TURMAS = 1000;
 const JANELA_IP = 10 * 60000, MAX_ABERTAS_IP = 50, MAX_ENTRADAS_IP = 300, MAX_SALAS_NOVAS_IP = 40;
 const porIp = new Map();      // ip -> { abertas, entradas: [hora], novas: [hora] }
 const MAX_FILA = 1 << 20;     // quem não dá conta de receber é desligado, senão a memória enche
+const MAX_BYTES = 250000;     // por segundo e por pessoa; a partida mais cheia usa bem menos (cada recado é repetido pra sala toda)
 const GUARDA = 30 * 60000;
 const CAMPOS = new Set(['n', 'c', 'h', 'x', 'y', 'e', 'm', 'j', 's', 'b', 'bt', 'sb', 'u']);
 const PUBLICO = path.join(__dirname, 'public');
@@ -21,6 +22,7 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 // Os jogos só carregam o que é daqui, a three.js do jsdelivr e as fontes do Google.
 const CSP_JOGOS = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+const IMAGEM = new Set(['.png', '.jpg', '.webp']);   // um dia no navegador; pra trocar uma imagem na hora, mude o nome dela
 const COMPRIME = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.xml']);
 
 // Cada arquivo fica na memória já comprimido, e só é lido de novo se mudar no disco.
@@ -51,10 +53,11 @@ const servidor = http.createServer(async (req, res) => {
     const etag = `"${p.etag}${cod && '-' + cod}"`;
     const cab = {
       'content-type': TIPOS[tipo] || 'application/octet-stream', etag, vary: 'accept-encoding',
-      'cache-control': tipo === '.woff2' ? 'public, max-age=2592000' : 'no-cache',   // o resto pergunta se mudou e, se não, não baixa
+      'cache-control': tipo === '.woff2' ? 'public, max-age=2592000' : IMAGEM.has(tipo) ? 'public, max-age=86400' : 'no-cache',   // o resto pergunta se mudou e, se não, não baixa
       'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
     };
-    if (tipo === '.html') cab['content-security-policy'] = rota.startsWith('/jogos/') ? CSP_JOGOS : "frame-ancestors 'self'";
+    if (tipo === '.html') cab['content-security-policy'] = rota.startsWith('/jogos/') ? CSP_JOGOS : "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
+    if (req.headers['x-forwarded-proto'] === 'https') cab['strict-transport-security'] = 'max-age=15552000';
     // o proxy da hospedagem pode enfraquecer a etiqueta com W/
     if ((req.headers['if-none-match'] || '').split(',').some(e => e.trim().replace(/^W\//, '') === etag)) { res.writeHead(304, cab).end(); return; }
     const corpo = cod ? p[cod] : p.dados;
@@ -77,8 +80,15 @@ function mandar(ws, texto) {
   if (ws.bufferedAmount > MAX_FILA) ws.terminate(); else ws.send(texto);
 }
 
-// Quem está na frente do servidor (Render) põe o IP de quem conectou no fim de x-forwarded-for; o começo pode ser mentira.
-const ipDe = req => (String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
+// De quem é a conexão. No Render o último IP de x-forwarded-for é o do próprio proxy (todo mundo pareceria a mesma pessoa);
+// quem vale lá é cf-connecting-ip, que a Cloudflare na frente dele sempre reescreve. Em outra hospedagem esse cabeçalho pode ser mentira.
+const NO_RENDER = !!process.env.RENDER;
+function ipDe(req) {
+  const ip = (NO_RENDER && String(req.headers['cf-connecting-ip'] || '').trim()) || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '?';
+  if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^::ffff:/, '');
+  const [a, b] = ip.split('::'), e = a ? a.split(':') : [], d = b ? b.split(':') : [];     // em IPv6 cada casa tem um bloco /64 inteiro
+  return [...e, ...(b === undefined ? [] : Array(Math.max(0, 8 - e.length - d.length)).fill('0')), ...d].slice(0, 4).join(':');
+}
 const janela = lista => { const corte = Date.now() - JANELA_IP; while (lista.length && lista[0] < corte) lista.shift(); return lista; };
 
 wss.on('connection', (ws, req) => {
@@ -107,14 +117,14 @@ wss.on('connection', (ws, req) => {
   turma.set(id, eu);
   ws.vivo = true;
 
-  let creditos = 120, ultimo = Date.now();
+  let creditos = 120, bytes = MAX_BYTES * 2, ultimo = Date.now();
   ws.on('pong', () => { ws.vivo = true; });
   ws.on('message', bruto => { try { receber(bruto); } catch {} });   // recado estragado não pode derrubar o servidor
   function receber(bruto) {
     const agora = Date.now();
-    creditos = Math.min(120, creditos + (agora - ultimo) * 0.08); ultimo = agora;
-    if (creditos < 1) return;
-    creditos--;
+    creditos = Math.min(120, creditos + (agora - ultimo) * 0.08); bytes = Math.min(MAX_BYTES * 2, bytes + (agora - ultimo) * MAX_BYTES / 1000); ultimo = agora;
+    if (creditos < 1 || bytes < bruto.length) return;
+    creditos--; bytes -= bruto.length;
     const m = JSON.parse(bruto);
     if (!m || typeof m !== 'object') return;
     if ('jogo' in m) {                                     // recado de jogo: só pra quem está na mesma sala
