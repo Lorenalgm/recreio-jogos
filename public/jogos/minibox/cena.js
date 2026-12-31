@@ -6,10 +6,21 @@ import { COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local } from './loj
 import { folha, formas, caixote, cestinha, sacola, rodo, Molde, curva } from './produtos.js'
 import * as Mv from './moveis.js'
 import { construirCidade } from './cidade.js'
-const ALT = 4.25, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
+const ALT = 4.75, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
 const tela = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m }
-const GORDA = '"Bagel Fat One",sans-serif', MAO = 'Grandstander,"Bagel Fat One",sans-serif'
+// tudo que é escrito na loja é letra de cartazista: pincel grosso, sombra seca
+const PINCEL = 'Knewave,"Bagel Fat One",sans-serif', TINTAS = [['#e2342c', '#fff6dc'], ['#fff6dc', '#17635f'], ['#fff6dc', '#c02d5a'], ['#e2342c', '#ffffff'], ['#fff6dc', '#6a3fb0'], ['#d9361f', '#ffffff']]
 const cabe = (g, t, corpo, fonte, max) => { do g.font = `${corpo}px ${fonte}`; while (g.measureText(t).width > max && (corpo -= 3) > 14); return corpo }
+function pintado(g, t, x, y, corpo, cor, sombra, max, gira = 0) { g.save(); g.translate(x, y); g.rotate(gira); g.textAlign = 'center'; g.textBaseline = 'middle'; corpo = cabe(g, t, corpo, PINCEL, max); if (sombra) { g.fillStyle = sombra; for (let i = 7; i > 0; i--) g.fillText(t, i * corpo / 90, i * corpo / 80) } g.fillStyle = cor; g.fillText(t, 0, 0); g.restore() }
+// cartaz de preço de mercado: papel amarelo, nome em azul e o preço enorme em vermelho, com os centavos pequenos em cima
+function cartaz(nome, preco) {
+  return tela(368, 264, (g, w, h) => {
+    g.fillStyle = '#ffe62e'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 5; i++) g.fillRect(0, i * 60, w, 26); g.strokeStyle = '#e2231a'; g.lineWidth = 9; g.strokeRect(11, 11, w - 22, h - 22)
+    pintado(g, nome, w / 2, 62, 68, '#1746a2', '', w * 0.82, -0.02); g.save(); g.translate(w / 2, 170); g.rotate(-0.03); const n = String(preco), c = (0).toLocaleString($local, { minimumFractionDigits: 2 }).slice(1); g.textBaseline = 'middle'; g.fillStyle = '#e2231a'; g.font = `168px ${PINCEL}`; const a = g.measureText(n).width; g.font = `70px ${PINCEL}`; const b = g.measureText(c).width, x = -(a + b + 52) / 2
+    g.fillStyle = '#d98b12'; g.beginPath(); g.arc(x + 20, 2, 25, 0, 7); g.fill(); g.fillStyle = '#ffb917'; g.beginPath(); g.arc(x + 20, 0, 21, 0, 7); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(x + 20, 0, 11, 0, 7); g.fill()
+    g.fillStyle = '#e2231a'; g.textAlign = 'left'; g.fillText(c, x + 54 + a, -34); g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 62 + a, 12); g.lineTo(x + 52 + a + b, 8); g.stroke(); g.font = `168px ${PINCEL}`; g.fillText(n, x + 52, 4); g.restore()
+  })
+}
 
 export function criarCena(tela3d) {
   const r = new T.WebGLRenderer({ canvas: tela3d, antialias: true, alpha: true, powerPreference: 'high-performance' }), toque = matchMedia('(pointer:coarse)').matches
@@ -55,19 +66,21 @@ export function criarCena(tela3d) {
     const c = new Molde(); c.caixa(L + 0.42, ALT + 0.2, 0.24, L / 2 - 0.05, ALT / 2, -0.125, '#fffaf0', 0.07); c.caixa(0.24, ALT + 0.2, D + 0.12, -0.125, ALT / 2, D / 2 - 0.06, '#fffaf0', 0.07); c.caixa(L + 0.24, 0.16, D + 0.24, L / 2, -0.075, D / 2, '#ffe9d2', 0.04)
     c.caixa(0.12, 0.74, 0.6, 0.07, 1.6, D - 1.2, '#b9c4cc', 0.05); c.cola('perigo', 0.34, 0.34, 0.135, 1.6, D - 1.2, 1.571); c.tubo(0.025, 0.025, 0.9, 0.05, 2.4, D - 1.2, '#b9c4cc', 6)
     const BU = [], corda = (a, b, n) => { const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 0.12, a[2] + (b[2] - a[2]) * u]; c.geo(curva(Array.from({ length: 9 }, (_, i) => pt(i / 8)), 0.014, 18, 4), '#8f7f9a'); for (let i = 1; i < n; i++) BU.push(pt(i / n)) }
-    corda([0.1, ALT - 0.1, 0.3], [0.1, ALT - 0.1, D - 0.1], Math.round(D * 0.8)); corda([0.1, ALT - 0.05, 0.3], [L - 0.1, ALT - 0.05, 0.3], Math.round(L * 0.8)); c.caixa(0.1, 0.98, 1.72, 0.05, 2.75, D * 0.46, '#b98260', 0.04); add(c.junta(), mat, casa)
-    const lousa = new T.Mesh(new T.PlaneGeometry(1.54, 0.8).rotateY(1.571).translate(0.108, 2.75, D * 0.46), new T.MeshStandardMaterial({ roughness: 1, map: tela(616, 320, (g, w, h) => { g.fillStyle = '#2f7a5c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.025)'; g.beginPath(); g.ellipse((i * 97) % w, (i * 53) % h, 70, 16, -0.3, 0, 7); g.fill() } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fdf6e6'; cabe(g, $t('Fiado'), 118, MAO, w * 0.8); g.fillText($t('Fiado'), w / 2, 112); g.fillStyle = '#ffd23f'; cabe(g, $t('só amanhã'), 92, MAO, w * 0.8); g.fillText($t('só amanhã'), w / 2, 220) }) })); casa.add(lousa)
+    corda([0.1, ALT - 0.1, 0.3], [0.1, ALT - 0.1, D - 0.1], Math.round(D * 0.8)); corda([0.1, ALT - 0.05, 0.3], [L - 0.1, ALT - 0.05, 0.3], Math.round(L * 0.8)); add(c.junta(), mat, casa)
     const luzes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), bulbo, BU.length); BU.forEach((p, i) => { tmp.position.set(p[0] + 0.02, p[1] - 0.1, p[2] + 0.02); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); luzes.setMatrixAt(i, tmp.matrix) }); casa.add(luzes)
     const pts = []; for (let x = 0; x <= L; x += 0.5) pts.push(x, 0.02, 0, x, 0.02, D); for (let z = 0; z <= D; z += 0.5) pts.push(0, 0.02, z, L, 0.02, z); grade = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), new T.LineBasicMaterial({ color: '#6b7fb8', transparent: true, opacity: 0.28 })); grade.visible = false; casa.add(grade)
     lampada.position.set(L / 2, 5, D / 2); sol.target.position.set(L / 2, 0, D / 2)
     gotas(); medir()
   }
   const troca = (m, t) => { m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true }
-  function pintar(par, pis) {
-    const [P, B] = PAREDES[par], [C1, C2] = PISOS[pis], M = 128, h = Math.round(ALT * M)
-    const fundo = (g, w) => { g.fillStyle = P; g.fillRect(0, 0, w, h); const y = h * 0.64; for (let x = 0, i = 0; x < w; x += 46, i++) for (let q = 0; q < y; q += 46) { g.fillStyle = 'rgba(255,255,255,.3)'; const a = x + ((q / 46) % 2) * 23, b = q + 20; g.beginPath(); g.arc(a, b, 4, 0, 7); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(a + Math.cos(k * 1.571) * 7, b + Math.sin(k * 1.571) * 7, 3.6, 0, 7); g.fill() } } g.fillStyle = B; g.fillRect(0, y, w, h); g.fillStyle = 'rgba(80,40,70,.1)'; for (let x = 0; x < w; x += 42) g.fillRect(x, y, 3, h); g.fillStyle = 'rgba(255,255,255,.16)'; for (let x = 4; x < w; x += 42) g.fillRect(x, y, 3, h); g.fillStyle = '#f6ead6'; g.fillRect(0, y - 7, w, 15); g.fillRect(0, h - 20, w, 20); g.fillStyle = 'rgba(80,40,70,.16)'; g.fillRect(0, y + 8, w, 5) }
-    const canto = (g, x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(90,40,70,.24)'); q.addColorStop(1, 'rgba(90,40,70,0)'); g.fillStyle = q; g.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), h) }
-    troca(paredeZ, tela(L * M, h, (g, w) => { fundo(g, w); canto(g, 0, 120) })); troca(paredeX, tela(D * M, h, (g, w) => { fundo(g, w); canto(g, w, w - 120) }))
+  function pintar(par, pis, dono) {
+    const [P, B] = PAREDES[par], [C1, C2] = PISOS[pis], [T1, T2] = TINTAS[par], M = 128, h = Math.round(ALT * M)
+    // parede de comércio: tinta lisa passada no rolo e a barra de outra cor embaixo, pra não sujar
+    const fundo = (g, w) => { g.fillStyle = P; g.fillRect(0, 0, w, h); for (let i = 0; i < 230; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(120,50,40,.032)'; g.fillRect((i * 331) % w, (i * 97) % h, 150, 14) } const y = h * 0.7; g.fillStyle = B; g.fillRect(0, y, w, h); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 40; i++) g.fillRect((i * 283) % w, y + (i * 41) % (h - y), 120, 9); g.fillStyle = T1; g.fillRect(0, y - 13, w, 13); g.fillStyle = '#fff6dc'; g.fillRect(0, y - 19, w, 6); const q = g.createLinearGradient(0, h * 0.86, 0, h); q.addColorStop(0, 'rgba(70,20,60,0)'); q.addColorStop(1, 'rgba(70,20,60,.26)'); g.fillStyle = q; g.fillRect(0, 0, w, h) }
+    const canto = (g, x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(70,20,60,.26)'); q.addColorStop(1, 'rgba(70,20,60,0)'); g.fillStyle = q; g.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), h) }
+    // o nome da loja é pintado na própria parede, com um risco embaixo
+    troca(paredeZ, tela(L * M, h, (g, w) => { fundo(g, w); canto(g, 0, 120); const x = w * 0.54; pintado(g, dono ? $t`Minibox ${dono}` : $t('Minibox'), x, 92, 172, T1, T2, w * 0.74, -0.012) }))
+    troca(paredeX, tela(D * M, h, (g, w) => { fundo(g, w); canto(g, w, w - 120); const x = w * 0.47, y = 172; g.save(); g.translate(x, y); g.rotate(-0.03); g.fillStyle = 'rgba(70,20,60,.22)'; g.fillRect(-168, -76, 352, 164); g.fillStyle = '#fffaf0'; g.fillRect(-176, -84, 352, 164); g.strokeStyle = '#e2342c'; g.lineWidth = 8; g.strokeRect(-164, -72, 328, 140); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(-26, -96, 52, 22); g.restore(); pintado(g, $t('Fiado,'), x, y - 38, 78, '#e2342c', '', 290, -0.03); pintado(g, $t('só amanhã'), x, y + 34, 74, '#1b4fa8', '', 296, -0.03) }))
     troca(piso, tela(L * 96, D * 96, (g, w, h) => { const q = 96; for (let x = 0; x < L; x++) for (let y = 0; y < D; y++) { g.fillStyle = (x + y) % 2 ? C2 : C1; g.fillRect(x * q, y * q, q, q); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x * q, y * q, q, 3); g.fillRect(x * q, y * q, 3, q) } for (const [a, b, c, d] of [[0, 0, 0, 80], [0, 0, 80, 0]]) { const s = g.createLinearGradient(a, b, c, d); s.addColorStop(0, 'rgba(90,40,70,.26)'); s.addColorStop(1, 'rgba(90,40,70,0)'); g.fillStyle = s; g.fillRect(0, 0, d ? w : 80, d ? 80 : h) } }))
   }
 
@@ -82,6 +95,10 @@ export function criarCena(tela3d) {
       if (f.disco) { const q = new Molde(); q.geo(new T.CylinderGeometry(0.26, 0.26, 0.04, 22), '#6b1f5e'); for (let i = 0; i < 3; i++) q.geo(new T.TorusGeometry(0.09 + i * 0.065, 0.014, 5, 18, 2.4).rotateX(1.571).rotateY(i * 2).translate(0, 0.025, 0), '#a24c93'); o.disco = add(q.junta(), brilho, d); o.disco.position.set(...f.disco) }
       if (f.brasa) { o.brasa = new T.Mesh(new T.PlaneGeometry(0.64, 0.36), new T.MeshBasicMaterial({ color: '#4a2a22' })); o.brasa.position.set(...f.brasa); d.add(o.brasa) }
     }
+    if (df.e !== undefined) { // o cartaz fica em pé atrás do produto, preso em duas varetas
+      const maq = !!PRODUTOS[df.e].maq, x = maq ? 0.5 : -0.05, y = maq ? 2.02 : df.alt + 0.5, q = new T.Group(), p = new T.Mesh(new T.PlaneGeometry(1.36, 0.98), new T.MeshStandardMaterial({ map: cartaz(PRODUTOS[df.e].nome, PRODUTOS[df.e].preco), roughness: 0.9, side: T.DoubleSide })), m = new Molde()
+      for (const s of [-0.4, 0.4]) m.caixa(0.05, maq ? 1.4 : 0.95, 0.04, s, maq ? -0.55 : -0.38, -0.03, '#b98260', 0.01); p.castShadow = true; q.add(p); add(m.junta(), mat, q); q.position.set(x, y, 0.16); q.rotation.set(-0.1, 0, ((df.e * 37) % 5 - 2) * 0.014); d.add(q); o.cartaz = q; o.balanco = 0; o.vb = 0
+    }
     if (k === 'gato') { const b = new T.Group(); add(G.corpo, mat, b).userData.fica = 1; const cab = add(G.cab, mat, b), rabo = add(G.rabo, mat, b); cab.userData.fica = rabo.userData.fica = 1; cab.position.set(0.24, 0.23, 0.14); rabo.position.set(-0.26, 0.08, 0); b.position.set(0, 0.12, 0.5); b.scale.setScalar(0.92); d.add(b); o.anim = (t, dt, q) => { b.children[0].scale.y = 1 + Math.sin(t * 1.9) * 0.022; cab.position.y = 0.23 + (q.carinho ? 0.07 : 0); cab.rotation.z = q.carinho ? Math.sin(t * 5) * 0.16 : 0; rabo.rotation.y = Math.sin(t * (q.carinho ? 5 : 0.9)) * 0.22 } }
     if (f.helice) { const h = add(f.helice, mat, d); h.position.set(0, 1.6, 0.6); o.anim = (t, dt, q) => { h.rotation.z += dt * (q.luz ? 2 : 17) } }
     if (k === 'radio') o.anim = (t) => { const b = Math.max(0, Math.sin(t * 12)); d.scale.set(1 + b * 0.02, 1 + b * 0.035, 1) }
@@ -91,23 +108,19 @@ export function criarCena(tela3d) {
     return o
   }
   function porInstancia(o, i, s) { const [x, y, z, rx = 0] = o.f.vagas[i % o.f.vagas.length]; tmp.position.set(x, y + (i >= o.f.vagas.length ? 0.2 : 0), z); tmp.rotation.set(rx, ((i * 37) % 7 - 3) * 0.05, 0); tmp.scale.setScalar(Math.max(0.0001, s * o.f.esc)); tmp.updateMatrix(); o.inst.setMatrixAt(i, tmp.matrix) }
-  const situar = (o, x, z, r) => { o.g.position.set(x, 0, z); o.g.rotation.y = r * Math.PI / 2; o.x = x; o.z = z; o.r = r; const c = o.f.ficha; if (c) { const [a, b] = local({ x, z, r }, c[0], c[2] - COISAS[o.k].d / 2); o.ficha = { x: a, y: c[1], z: b } } else o.ficha = { x, y: COISAS[o.k].alt + 0.35, z } }
+  const situar = (o, x, z, r) => { o.g.position.set(x, 0, z); o.g.rotation.y = r * Math.PI / 2; o.x = x; o.z = z; o.r = r; const c = o.f.ficha; if (c) { const [a, b] = local({ x, z, r }, c[0], c[2] - COISAS[o.k].d / 2); o.ficha = { x: a, y: c[1], z: b } } else { const pr = COISAS[o.k].e !== undefined, [a, b] = local({ x, z, r }, 0, pr ? 0.35 : 0); o.ficha = { x: a, y: pr ? COISAS[o.k].alt * 0.42 : COISAS[o.k].alt + 0.35, z: b } } }
   let assinatura = '', movSig = '', bandG = null, letreiroG = null, letSig = '', pronta = false
-  // o nome da loja em letras grossas, pregadas na parede do fundo. Com a melhoria, ganha lâmpadas em volta
-  function letreiro(dono, aceso) {
-    const g = new T.Group(), nome = dono ? $t`Minibox ${dono}` : $t('Minibox'), P = 200, H = 1.2, max = L * 0.8 * P, c0 = document.createElement('canvas').getContext('2d'), corpo = cabe(c0, nome, 214, GORDA, max - 60), W = (c0.measureText(nome).width + 60) / P
-    const folhaDe = (dentro, borda) => tela(Math.round(W * P), Math.round(H * P), (c, a, b) => { c.font = `${corpo}px ${GORDA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (borda) { c.lineWidth = 26; c.strokeStyle = borda; c.strokeText(nome, a / 2, b * 0.54) } c.fillStyle = dentro; c.fillText(nome, a / 2, b * 0.54) })
-    const lado = new T.MeshStandardMaterial({ map: folhaDe('#c8323f', '#c8323f'), alphaTest: 0.6, roughness: 0.6 }), frente = new T.MeshStandardMaterial({ map: folhaDe('#ffffff', '#f0525a'), transparent: true, depthWrite: false, roughness: 0.5 }), pl = new T.PlaneGeometry(W, H)
-    for (let i = 0; i < 9; i++) { const o = new T.Mesh(pl, i === 8 ? frente : lado); o.position.z = 0.02 + i * 0.022; o.castShadow = i === 8; o.receiveShadow = i === 8; g.add(o) }
-    if (aceso) { const l = [], n = Math.round(W / 0.36), A = H / 2 - 0.02; for (let i = 0; i <= n; i++) for (const q of [-1, 1]) l.push([-W / 2 + W * i / n, q * A]); const b = new T.InstancedMesh(new T.SphereGeometry(0.06, 9, 7), bulbo, l.length); l.forEach(([x, y], i) => { tmp.position.set(x, y, 0.1); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); b.setMatrixAt(i, tmp.matrix) }); g.add(b) }
-    g.position.set(L * 0.58, 3.55, 0.01); return g
+  // com a melhoria, o nome pintado ganha uma moldura de lâmpadas
+  function letreiro(dono) {
+    const c = document.createElement('canvas').getContext('2d'), nome = dono ? $t`Minibox ${dono}` : $t('Minibox'); cabe(c, nome, 172, PINCEL, L * 128 * 0.74); const W = c.measureText(nome).width / 128 + 0.6, H = 1.12, l = [], n = Math.round(W / 0.34); for (let i = 0; i <= n; i++) for (const q of [-1, 1]) l.push([-W / 2 + W * i / n, q * H / 2]); for (const q of [-1, 1]) for (let i = 1; i < 4; i++) l.push([q * W / 2, -H / 2 + H * i / 4])
+    const g = new T.Group(), b = new T.InstancedMesh(new T.SphereGeometry(0.062, 9, 7), bulbo, l.length); l.forEach(([x, y], i) => { tmp.position.set(x, y, 0.06); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); b.setMatrixAt(i, tmp.matrix) }); g.add(b); g.position.set(L * 0.54, ALT - 92 / 128, 0); return g
   }
   function montar(e, dono) {
     const t = e.tem.espaco || 0, novoTam = t !== tam; if (novoTam) { tam = t;[L, D] = TAMANHOS[t]; construir(); assinatura = '' }
-    const a = [e.par, e.pis].join('|'); if (a !== assinatura) { assinatura = a; pintar(e.par, e.pis) }
+    const a = [e.par, e.pis, dono].join('|'); if (a !== assinatura) { assinatura = a; pintar(e.par, e.pis, dono) }
     const s = JSON.stringify(e.mov); if (s !== movSig) { movSig = s; const vivos = new Set(); for (const [id, k, x, z, r] of e.mov) { vivos.add(id); let o = itens.get(id); if (!o) { o = montarCoisa(k); cena.add(o.g); itens.set(id, o); if (pronta) o.pulo = 1; if (o.e !== undefined) porE.set(o.e, o) } else if (o.x !== x || o.z !== z || o.r !== r) o.pulo = 1; if (mao?.id !== id) situar(o, x, z, r) } for (const [id, o] of itens) if (!vivos.has(id)) { joga(o.g); itens.delete(id); if (porE.get(o.e) === o) porE.delete(o.e) } }
     if (e.tem.band && (!bandG || novoTam)) { if (bandG) joga(bandG); const m = new Molde(), h = ALT - 0.15; bandeiras(m, [0.2, h, D - 0.4], [L * 0.42, h, 0.2], Math.round(L * 1.2), 0.34, 0.75); bandG = add(m.junta(), dois) }
-    const ls = [dono, e.tem.placa || 0, t].join('|'); if (ls !== letSig) { letSig = ls; if (letreiroG) joga(letreiroG); letreiroG = letreiro(dono, e.tem.placa); cena.add(letreiroG) }
+    const ls = [dono, e.tem.placa || 0, t].join('|'); if (ls !== letSig) { letSig = ls; if (letreiroG) joga(letreiroG); letreiroG = null; if (e.tem.placa) cena.add(letreiroG = letreiro(dono)) }
     pronta = true
   }
   // arrumando: o que está na mão aparece com o chão verde ou vermelho embaixo
@@ -127,6 +140,11 @@ export function criarCena(tela3d) {
   let ip = 0, im = 0
   const solta = (x, y, z, n, cores, f = 3, tam = 0.09, g = 9, vida = 0.7) => { for (let i = 0; i < n; i++) { const p = ps[ip = (ip + 1) % N], a = Math.random() * 6.283, v = f * (0.35 + Math.random() * 0.65); Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: f * (0.4 + Math.random() * 0.8), v: vida * (0.6 + Math.random() * 0.5), g, r: tam * (0.6 + Math.random() * 0.8) }); p.v0 = p.v; bolinha.setColorAt(ip, cor0.set(cores[i % cores.length])) } bolinha.instanceColor.needsUpdate = true }
   const moedas = (x, y, z, n) => { for (let i = 0; i < n; i++) { const p = ms[im = (im + 1) % ME], a = Math.random() * 6.283, v = 0.6 + Math.random() * 1.9; Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 4.2 + Math.random() * 3, v: 1.05 + Math.random() * 0.3, w: 9 + Math.random() * 9 }) } }
+  // produto jogado de um lugar pro outro, em arco, girando
+  const voos = Array.from({ length: 22 }, () => { const m = new T.Mesh(F[0], brilho); m.visible = false; m.castShadow = true; m.frustumCulled = false; cena.add(m); return { m, u: 1 } }); let iv = 0
+  const jogar = (e, de, ate, { t = 0.36, alto = 0.7, espera = 0, s = 0.8, fim } = {}) => { const v = voos[iv = (iv + 1) % voos.length]; v.m.geometry = F[e]; v.m.visible = false; Object.assign(v, { de, ate, t, alto, s, fim, u: -espera / t - 0.0001, g: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 3) }) }
+  // repor: as caixas abrem e cada produto pula pra sua vaga
+  function encher(e, de) { const o = porE.get(e); if (!o) return; const vazias = []; for (let i = 0; i < Math.min(o.s.length, o.f.vagas.length); i++) if (o.s[i] < 0.5) vazias.push(i); o.freio = 0.3; vazias.slice(0, 6).forEach((i, n) => { const [x, y, z] = o.f.vagas[i], [a, b] = local(o, x, z - COISAS[o.k].d / 2); jogar(e, de, [a, y + 0.1, b], { espera: n * 0.045, t: 0.34, alto: 0.55 }) }) }
   // poças: água da chuva na porta e leite derramado
   const POCAS = ['#8fd8f5', '#ffffff'].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.05, transparent: true, opacity: c === '#ffffff' ? 0.95 : 0.8 })), pocas = new Map(), pocaG = (() => { const s = new T.Shape(); for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.283, q = 0.52 + Math.sin(a * 3) * 0.07 + Math.sin(a * 5 + 1) * 0.05; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 0.86) } return new T.ShapeGeometry(s).rotateX(-1.571) })()
   // a chuva cai só do lado de fora. Perto da câmera ela é baixinha, senão na tela parece que chove dentro da loja
@@ -169,7 +187,7 @@ export function criarCena(tela3d) {
   const raio = new T.Raycaster(), rato = new T.Vector2(), cxA = new T.Box3(), cxB = new T.Vector3(), plano = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const mirar = (px, py) => { rato.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); raio.setFromCamera(rato, cam) }
   return {
-    cena, cam, mat, brilho, icones, iconeRodo, retratos, solta, moedas, montar, segurar, conferir, acenar() { let i = 0; for (const o of itens.values()) o.pulo = 0.5 + (i++ % 7) * 0.07 }, levar(id, x, z, alto) { const o = itens.get(id); if (o) o.g.position.set(x, alto, z) }, moveis: porE, itens, formas: F, caixa: caixote(), cesta: cestinha(), sacola: sacola(), rodo: rodo(),
+    cena, cam, mat, brilho, icones, iconeRodo, retratos, solta, moedas, jogar, encher, montar, segurar, conferir, acenar() { let i = 0; for (const o of itens.values()) o.pulo = 0.5 + (i++ % 7) * 0.07 }, levar(id, x, z, alto) { const o = itens.get(id); if (o) o.g.position.set(x, alto, z) }, moveis: porE, itens, formas: F, caixa: caixote(), cesta: cestinha(), sacola: sacola(), rodo: rodo(),
     pulsar(e) { const o = porE.get(e); if (o) o.pulo = 1 }, pulsarId(id) { const o = itens.get(id); if (o) o.pulo = 1 },
     tremer(v) { treme = Math.max(treme, v) }, socar(v) { soco = Math.max(soco, v) },
     marcar(x, z) { anel.position.x = x; anel.position.z = z; anelT = 0 }, vao(...v) { borda = v }, get rotas() { return cidade?.rotas || [] },
@@ -187,14 +205,16 @@ export function criarCena(tela3d) {
       hora(d.u, dt, d.luz, d.chuva); grade.visible = !!d.arruma; abajur.color.set('#fff0b8').multiplyScalar(d.luz ? 0.4 : 1)
       for (const o of itens.values()) {
         if (o.pulo > 0) { o.pulo = Math.max(0, o.pulo - dt * 2.4); const k = Math.sin(o.pulo * 15) * o.pulo * 0.13; o.g.scale.set(1 + k, 1 - k * 1.2, 1 + k) } o.anim?.(t, dt, d); if (o.e === undefined) continue
+        if (o.pulo > 0.9) o.vb += 0.9; if (o.balanco || o.vb) { const h = Math.min(dt, 0.03); o.vb += (-o.balanco * 160 - o.vb * 5) * h; o.balanco += o.vb * h; if (Math.abs(o.balanco) + Math.abs(o.vb) < 0.002) o.balanco = o.vb = 0; o.cartaz.rotation.x = -0.1 + o.balanco } if (o.freio > 0) { o.freio -= dt; continue }
         const q = d.est[o.e] || { n: 6, m: 0, t: 0 }, n = Math.min(q.n, o.s.length); let mexeu = false
         for (let i = 0; i < o.s.length; i++) { const a = i < n ? 1 : 0; if (Math.abs(o.s[i] - a) > 0.004) { if (a && o.s[i] === 0 && i > 0 && o.s[i - 1] < 0.35) continue; const h = Math.min(dt, 0.03); o.v[i] += ((a - o.s[i]) * 420 - o.v[i] * 24) * h; o.s[i] = Math.max(0, o.s[i] + o.v[i] * h); if (!a && o.s[i] < 0.06) { o.s[i] = 0; o.v[i] = 0 } } else if (o.s[i] !== a) { o.s[i] = a; o.v[i] = 0 } else continue; porInstancia(o, i, o.s[i]); mexeu = true }
         if (mexeu) o.inst.instanceMatrix.needsUpdate = true
         const roda = q.m === 1 && !d.luz; if (o.disco) { o.disco.rotation.y += dt * (roda ? 15 : 0); o.d.position.x = roda ? Math.sin(t * 70) * 0.012 : 0 } if (o.brasa) o.brasa.material.color.set(roda ? '#ff9a2e' : q.m === 2 ? '#ffcf5a' : '#4a2a22').multiplyScalar(roda ? 0.88 + Math.sin(t * 9) * 0.12 : 1)
         if (q.m === 3 && Math.random() < dt * 7) solta(o.ficha.x + 0.1, o.ficha.y - 0.8, o.ficha.z, 1, ['#8d85a0', '#b3abbc'], 0.7, 0.2, -1.6, 1.2)
       }
+      for (const v of voos) { if (!v.m.visible && v.u < 0) { v.u += dt / v.t; if (v.u >= 0) v.m.visible = true; continue } if (!v.m.visible) continue; v.u += dt / v.t; if (v.u >= 1) { v.m.visible = false; v.u = 1; v.fim?.(); continue } const [a, b] = [v.de, v.ate], u = v.u; v.m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * v.alto * u * (1 - u), a[2] + (b[2] - a[2]) * u); v.m.rotation.set(u * v.g, u * v.g * 0.7, 0); v.m.scale.setScalar(v.s) }
       cidade?.atualizar(dt, t, noite, d.chuva, solta)
-      for (const [id, m] of pocas) if (!d.poc.some((q) => q[0] === id)) { cena.remove(m); pocas.delete(id) } for (const [id, x, z, leite] of d.poc) { let m = pocas.get(id); if (!m) { m = new T.Mesh(pocaG, POCAS[leite ? 1 : 0]); m.position.set(x, 0.024, z); m.rotation.y = id; m.scale.setScalar(0.01); m.receiveShadow = true; cena.add(m); pocas.set(id, m) } m.scale.x = m.scale.z += (1.15 - m.scale.z) * Math.min(1, dt * 6); m.scale.y = 1 }
+      for (const [id, m] of pocas) if (!d.poc.some((q) => q[0] === id)) { cena.remove(m); pocas.delete(id) } for (const [id, x, z, leite] of d.poc) { let m = pocas.get(id); if (!m) { m = new T.Mesh(pocaG, POCAS[leite ? 1 : 0]); m.position.set(x, 0.024, z); m.rotation.y = id; m.scale.setScalar(0.01); m.receiveShadow = true; cena.add(m); pocas.set(id, m) } m.scale.x = m.scale.z += ((d.limpando === id ? 0.15 : 1.15) - m.scale.z) * Math.min(1, dt * (d.limpando === id ? 3 : 6)); m.scale.y = 1 }
       let vivas = 0; ps.forEach((p, i) => { if (p.v <= 0) return; vivas++; p.v -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.03, p.y + p.vy * dt); p.z += p.vz * dt; p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2; tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(Math.max(0, p.v / p.v0) * p.r); tmp.updateMatrix(); bolinha.setMatrixAt(i, tmp.matrix) }); bolinha.visible = vivas > 0; if (vivas) bolinha.instanceMatrix.needsUpdate = true
       vivas = 0; ms.forEach((p, i) => { if (p.v <= 0) return; vivas++; p.v -= dt; p.vy -= 15 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < 0.17 && p.vy < 0) { p.y = 0.17; p.vy *= -0.45 } tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(0, t * p.w, 0); tmp.scale.setScalar(lim(p.v * 5, 0, 1)); tmp.updateMatrix(); moeda.setMatrixAt(i, tmp.matrix) }); moeda.visible = vivas > 0; if (vivas) moeda.instanceMatrix.needsUpdate = true
       chuva.visible = molha > 0.05; if (chuva.visible) { gt.forEach((p, i) => { p[1] -= dt * 15; if (p[1] < 0) p[1] += p[3]; tmp.position.set(p[0], p[1], p[2]); tmp.rotation.set(0, 0, 0.05); tmp.scale.set(1, molha, 1); tmp.updateMatrix(); chuva.setMatrixAt(i, tmp.matrix) }); chuva.instanceMatrix.needsUpdate = true }
