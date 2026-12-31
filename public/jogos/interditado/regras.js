@@ -27,7 +27,7 @@ const sala = (p) => { const s = salaEm(p.x, p.y); return s ? SALAS.indexOf(s) : 
 
 export class Partida {
   constructor() {
-    Object.assign(this, { fase: 'espera', ate: 0, gente: [], probs: [], feitos: 0, meta: 40, multas: 0, limite: 4, escuro: false, apronta: 0, descSino: 0, brota: 0, chama: 0, tp: 1, seq: 0, n: 1, reun: null, fim: null, agora: 0, lugares: [], fogoes: [], ultimos: [], trancas: [], agenda: [], ev: null, truque: '', antes: [], vindo: [] })
+    Object.assign(this, { fase: 'espera', ate: 0, gente: [], probs: [], feitos: 0, meta: 40, multas: 0, limite: 4, escuro: false, apronta: 0, descSino: 0, brota: 0, chama: 0, tp: 1, seq: 0, n: 1, reun: null, fim: null, agora: 0, lugares: [], fogoes: [], ultimos: [], trancas: [], agenda: [], ev: null, truque: '', antes: [], vindo: [], descanso: DESCANSO })
   }
   achar(id) { return this.gente.find((p) => p.id === id) }
   get vivos() { return this.gente.filter((p) => p.vivo) }
@@ -74,7 +74,7 @@ export class Partida {
     for (const p of this.gente) Object.assign(p, { vivo: true, fiscal: false, sino: 1, desc: 14000, ia: null, sus: {}, viu: null, vistos: {}, foto: null, t: 0, fez: 0, arma: 0 })
     const n = this.gente.length >= 8 ? 2 : 1, saco = [...this.gente]
     for (let i = 0; i < n; i++) saco.splice((Math.random() * saco.length) | 0, 1)[0].fiscal = true
-    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: Math.round((this.gente.length - n) * (this.gente.length > 8 ? 14 : this.gente.length > 4 ? 13.5 : 13.3)), multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 40000 + Math.random() * 20000, fim: null, reun: null })
+    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: Math.round((this.gente.length - n) * (this.gente.length > 8 ? 14 : this.gente.length > 4 ? 13.5 : 13.3)), multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, descanso: DESCANSO - 1000 * Math.max(0, this.gente.length - 10), chama: 40000 + Math.random() * 20000, fim: null, reun: null })
     this.sortear()
     this.roda()
     for (let i = 0; i < this.gente.length; i++) this.brotar()
@@ -185,7 +185,7 @@ export class Partida {
       p.w = 0
       const q = alvo(m.foto)
       if (p.fiscal && this.podeFoto(p) && q && !q.m && !q.vai && !q.por && q.tipo !== 'fogo') {
-        p.desc = DESCANSO
+        p.desc = this.descanso
         if (p.arma) { p.arma = 0; q.vai = 1; this.vindo.push({ n: q.n, tipo: q.tipo, x: q.x, y: q.y, id, ms: ATRASO, s: sala(p) }) } else this.multar(q, id, sala(p))
         for (const b of this.vivos) if (b.bot && b !== p && !b.fiscal && this.ve(b, p)) { b.sus[id] = (b.sus[id] || 0) + 6; b.foto = id }
         this.conferir()
