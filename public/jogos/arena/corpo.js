@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODELO, MEDIDA } from './modelo.js';
 
-const { COXA, CANELA, PE, QUADRIL, OMBRO, BRACO, MAO, PESCOCO } = MEDIDA, LONGE = 26;
+const { COXA, CANELA, PE, QUADRIL, OMBRO, BRACO, MAO, PESCOCO } = MEDIDA, LONGE = matchMedia('(pointer:coarse)').matches ? 20 : 26;
 const PI = Math.PI, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const macio = (a, b, v) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const angulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
