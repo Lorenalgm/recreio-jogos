@@ -41,7 +41,7 @@
 
   /* ---- menu */
   .screen { position: fixed; inset: 0; overflow-y: auto; }
-  #intro { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 18px; padding: calc(24px + var(--t)) calc(24px + var(--d)) calc(36px + var(--b)) calc(clamp(24px, 6vw, 84px) + var(--e)); background: linear-gradient(0deg, rgba(21,35,63,.72), rgba(21,35,63,.12) 62%, transparent); }
+  #intro { display: flex; flex-direction: column; justify-content: safe flex-end; align-items: flex-start; gap: 18px; padding: calc(24px + var(--t)) calc(24px + var(--d)) calc(36px + var(--b)) calc(clamp(24px, 6vw, 84px) + var(--e)); background: linear-gradient(0deg, rgba(21,35,63,.72), rgba(21,35,63,.12) 62%, transparent); }
   #intro h1 { font-size: clamp(50px, 9vw, 116px); line-height: .92; max-width: 6em; text-shadow: 0 4px 0 rgba(21,35,63,.35); }
   #intro p { margin: 0; font-size: 18px; max-width: 40rem; text-shadow: 0 1px 6px rgba(21,35,63,.7); } #intro p b { font-weight: 700; } #espera:empty { display: none; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -164,6 +164,7 @@
   }
   @media (pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 700px) { .prompt { left: calc(50% - 33px); max-width: 250px; } }
   @media (pointer: coarse) and (min-aspect-ratio: 1/1) and (max-height: 300px) { .result { padding: 12px 16px; gap: 7px; } .result .fans { display: none; } .result .row button { font-size: 14px; padding: 0 13px; } #endText { font-size: 14px; } }
+  @media (pointer: coarse) and (min-aspect-ratio: 1/1) and (max-height: 350px) { #intro { gap: 7px; padding-top: 10px; padding-bottom: 10px; } #intro h1 { font-size: 34px; } #intro p { font-size: 14px; max-width: none; } #estados { gap: 6px; } #estados li { padding: 3px 10px 3px 8px; font-size: 13px; } #intro .cta button { min-height: 44px; } #intro .pe { display: none; } }
   @media (max-width: 560px) { .folha { padding: 18px 16px; } .folha h2 { font-size: 30px; } .folha header button { padding: 0 14px; } .folha header:has(#somBtn:not([hidden])) h2 { flex: 1 0 100%; } .folha header:has(#somBtn:not([hidden])) button { flex: 1; } .metas { grid-template-columns: 1fr; gap: 9px; margin: 14px 0 16px; } .metas li { display: flex; align-items: center; gap: 12px; font-size: 15px; } .metas svg { width: 36px; height: 36px; margin: 0; flex: none; } .result { padding: 22px 18px; } .cta { width: 100%; } .cta button { flex: 1 1 auto; } }
   @media (prefers-reduced-motion: reduce) { .ganho, .slot.novo, #missao.nova { animation: none; } .tip { transition: none; } }
 </style>
@@ -1872,7 +1873,7 @@ const WEAPONS = {
 const WORDER = ['punhos', 'faca', 'machado', 'lanca', 'arco'];
 const RANK = { punhos: 0, faca: 1, arco: 2, lanca: 3, machado: 4 };
 const VILLAGES = [
-  ['Federal', '#d9a520'], ['São Paulo', '#c8452d'], ['Rio de Janeiro', '#4b5567'], ['Minas Gerais', '#2f9d8f'],
+  ['Distrito Federal', '#d9a520'], ['São Paulo', '#c8452d'], ['Rio de Janeiro', '#4b5567'], ['Minas Gerais', '#2f9d8f'],
   ['Bahia', '#e0c21c'], ['Pernambuco', '#d8d5cc'], ['Ceará', '#3f7fd1'], ['Pará', '#b5653a'],
   ['Amazonas', '#8a62c9'], ['Goiás', '#d4588c'], ['Amapá', '#2f7a46'], ['Acre', '#e07a1f'],
 ];
