@@ -22,16 +22,19 @@ const caixa = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, 
 const junta = (...p) => mergeGeometries(p);
 
 // visão em 1ª pessoa: a mão fecha em volta de um cabo no eixo y; o antebraço é outra peça, que sai do pulso e desce pro -y
+// luva escura e manga comprida: uma forma cheia e macia, sem dedo solto
 export function maoDePerto(lado, pele, roupa, sunFog) {
-  const P = (g, l) => tinta(g, pele, l), M = (g, l) => tinta(g, roupa, l), mat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, envMapIntensity: .6 }));
-  const partes = [P(bola(.05, lado * .038, -.002, .022, .62, 1.02, .9, 12, 9)), P(bola(.034, lado * .034, -.03, .05, 1, 1, 1, 10, 8))];
-  for (let i = 0; i < 4; i++) {
-    const y = .037 - i * .0245, r = .034 - (i === 3 ? .003 : 0);
-    partes.push(P(new THREE.TorusGeometry(r, .0135, 7, 14, PI * 1.35).rotateX(PI / 2).rotateY(lado > 0 ? -.35 : .35 + PI * .65).translate(0, y, 0), 1 - i * .02), P(bola(.0152, lado * .03, y, -.016, 1, .9, 1, 7, 6), 1.05));
-  }
-  partes.push(P(new THREE.CapsuleGeometry(.0145, .042, 4, 8).rotateZ(lado * 1.1).rotateY(lado * .5).translate(lado * .004, .055, .03), 1.04));
-  if (lado > 0) partes.push(tinta(new THREE.CapsuleGeometry(.0125, .034, 4, 8).rotateX(PI / 2).scale(.45, 1, 1).rotateX(.5).translate(.071, .008, .022), '#f2bd8f'), tinta(caixa(.012, .02, .022, 0, 0, 0).rotateX(.5).translate(.0715, .008, .022), '#ffe9d2'));   // o curativo dos Gudes
-  const braco = [P(tubo(.032, .039, .2, -.08, 12)), M(tubo(.05, .053, .035, -.17, 14), .62), M(tubo(.05, .078, .5, -.43, 14)), tinta(tubo(.0585, .061, .028, -.27, 14), '#f2ead8')];
+  const COURO = '#4a5a78', mat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .55 }));
+  // caixa de cantos bem redondos
+  const macia = (x, y, z, rx, ry, rz, n = .62, a = 16, b = 12) => {
+    const g = new THREE.SphereGeometry(1, a, b), p = g.attributes.position, q = (v) => Math.sign(v) * Math.abs(v) ** n;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, q(p.getX(i)) * rx, q(p.getY(i)) * ry, q(p.getZ(i)) * rz);
+    g.computeVertexNormals(); return g.translate(x, y, z);
+  };
+  const C = (g, l = 1) => tinta(g, COURO, l), partes = [C(macia(lado * .012, -.001, .014, .05, .056, .05), .94)];
+  for (let i = 0; i < 4; i++) partes.push(C(macia(lado * .002, .0405 - i * .027, -.036, .05 - (i === 3 ? .005 : 0), .0148, .03 - (i === 3 ? .003 : 0), .7, 12, 8), 1.1 - i * .035));
+  partes.push(C(macia(lado * -.006, .06, -.012, .019, .016, .042, .7, 12, 8).rotateY(lado * -.35), 1.14), tinta(macia(lado * .0535, .004, .016, .007, .03, .028, .6, 10, 8), roupa, 1.05));   // polegar e o emblema nas costas da luva
+  const braco = [C(tubo(.04, .047, .09, -.055, 14), .86), tinta(tubo(.056, .058, .03, -.105, 16), '#f4ead6'), tinta(tubo(.054, .092, .5, -.37, 16), roupa), tinta(tubo(.0665, .0715, .034, -.24, 16), '#f4ead6')];
   return { mao: new THREE.Mesh(mergeGeometries(partes), mat), braco: new THREE.Mesh(mergeGeometries(braco), mat) };
 }
 

@@ -2166,9 +2166,10 @@ function vestirMaos() {   // a manga é da cor do seu estado
   for (const [k, lado] of [['r', 1], ['l', -1]]) { const g = maos[k], u = g.userData; for (const m of [u.mao, u.braco]) if (m) { m.removeFromParent(); m.geometry.dispose(); } Object.assign(u, maoDePerto(lado, PELE, VILLAGES[PL.village][1], sunFog)); g.add(u.mao); view.add(u.braco); }
 }
 vestirMaos();
+const vento = new THREE.Mesh(new THREE.RingGeometry(.085, .105, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })); vento.visible = false; view.add(vento);
 // onde cada mão descansa: [x, y, z, giro x, giro y, giro z]
 const POSE = {
-  punhos: { r: [.2, -.25, -.52, -.35, .25, .15], l: [-.2, -.27, -.56, -.35, -.25, -.15] },
+  punhos: { r: [.34, -.5, -.42, -.5, .2, .3], l: [-.34, -.5, -.42, -.5, -.2, -.3] },   // sem arma as mãos ficam fora da tela, e só entram na hora do soco
   faca: { r: [.27, -.25, -.52, -.75, .1, -.12], l: [-.3, -.4, -.5, -.8, -.3, -.2] },
   machado: { r: [.3, -.32, -.58, -.5, .15, -.2], l: [-.34, -.44, -.5, -.8, -.3, -.2] },
   lanca: { r: [.27, -.27, -.4, -1.42, 0, .16], l: [.205, -.225, -.79, -1.42, 0, .16] },
@@ -2195,11 +2196,11 @@ function updateView(dt) {
     const s = k === 'r' ? 1 : -1, q = alvo[k].slice(), usa = (w === 'arco') === (k === 'l') || w === 'punhos' || w === 'lanca';
     // correndo, os braços bombeiam
     const bomba = Math.sin(b) * s * V.cor; q[1] += bomba * .07 - V.cor * .03; q[2] += bomba * .12; q[0] -= s * V.cor * .03; q[3] += V.cor * (usa && w !== 'punhos' ? .3 : .15) + bomba * .25;
-    if (w === 'punhos' && s === V.lado) { q[0] -= s * vai * .2; q[1] += vai * .13; q[2] -= vai * .36; q[3] -= vai * .35; q[5] += s * vai * .5; }
+    if (w === 'punhos' && s === V.lado) { q[0] -= s * vai * .27; q[1] += vai * .39; q[2] -= vai * .3; q[3] += vai * .35; q[5] += s * vai * .75; }
     if (w === 'faca' && s > 0) { q[0] -= vai * .42 - sobe * .1; q[1] += vai * .1; q[2] -= vai * .16; q[3] -= vai * .55; q[4] += vai * .7; q[5] += vai * .9; }
     if (w === 'machado' && s > 0) { q[0] -= vai * .24; q[1] += sobe * .2 + vai * .05; q[2] -= vai * .2; q[3] += sobe * .7 - vai * 1.25; q[4] += vai * .3; q[5] += vai * .25; }
     if (w === 'lanca') { q[0] -= vai * .1; q[1] += vai * .06; q[2] -= vai * .42; }
-    if (V.mira > 0 && w !== 'arco' && s > 0) { q[0] += V.mira * .04; q[1] += V.mira * .24; q[2] += V.mira * .16; q[3] += V.mira * (w === 'lanca' ? .05 : .8); }   // arma erguida pra lançar
+    if (V.mira > 0 && w !== 'arco' && s > 0) { q[0] += V.mira * .03; q[1] += V.mira * .23; q[2] -= V.mira * .06; q[3] += V.mira * (w === 'lanca' ? .05 : .8); }   // arma erguida pra lançar
     if (w === 'arco') {   // a mão direita segura a corda e puxa com a mira
       if (s < 0) { q[0] += V.mira * .03; q[1] += V.mira * .05; q[5] -= V.mira * .2; }
       else if (PL.arrows > 0 && !em) { q[0] = lerp(q[0], -.13, V.mira); q[1] = lerp(q[1], -.2, V.mira); q[2] = lerp(q[2], -.4, V.mira); q[5] = lerp(q[5], -.35, V.mira); }
@@ -2211,8 +2212,11 @@ function updateView(dt) {
     const g = maos[k], b = g.userData.braco; b.position.set(s * .034, -.03, .05).applyEuler(g.rotation).add(g.position);
     b.quaternion.setFromUnitVectors(UP, vA.set(s * .4, -.62, .02).sub(b.position).normalize().negate());
   }
-  maos.l.visible = w === 'punhos' || w === 'lanca' || w === 'arco' || V.cor > .05;
-  maos.r.visible = w !== 'arco' || V.mira > .15;
+  maos.l.visible = w === 'punhos' ? em && V.lado < 0 : w === 'lanca' || w === 'arco';
+  maos.r.visible = w === 'punhos' ? em && V.lado > 0 : w !== 'arco' || V.mira > .15;
+  // o vento do soco: um anel que abre na frente da luva
+  const sopro = w === 'punhos' && em ? (t - .3) / .5 : -1, luva = maos[V.lado < 0 ? 'l' : 'r']; vento.visible = sopro > 0 && sopro < 1;
+  if (vento.visible) { vento.position.set(luva.position.x, luva.position.y, luva.position.z - .06); vento.scale.setScalar(.6 + sopro * 1.5); vento.material.opacity = .5 * (1 - sopro); }
   for (const g of [maos.l, maos.r]) g.userData.braco.visible = g.visible;
   naCorda.visible = w === 'arco' && PL.arrows > 0 && !em; naCorda.position.set(maos.l.position.x + .02, maos.l.position.y + .045, maos.l.position.z - .25 + V.mira * .14);
 }
