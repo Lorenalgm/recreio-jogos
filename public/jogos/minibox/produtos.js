@@ -5,26 +5,28 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const LADO = 1024, BRANCO = [8, 8, 8, 8]
 // onde cada adesivo fica na folha: x, y, largura, altura
-export const ADESIVO = { farinha: [64, 0, 300, 220], refri: [380, 0, 360, 150], sabao: [760, 0, 250, 200], acai: [64, 240, 300, 180], chopp: [380, 170, 420, 170], pao: [380, 360, 420, 150], camarao: [64, 440, 300, 170], frio: [64, 630, 460, 130], jornal: [820, 220, 200, 200], perigo: [560, 540, 120, 120], sul: [700, 540, 300, 110], caixa: [820, 440, 200, 90], saco: [560, 680, 260, 200] }
+export const ADESIVO = { acucar: [64, 0, 300, 220], refri: [380, 0, 360, 150], sabao: [760, 0, 250, 200], acai: [64, 240, 300, 180], picole: [380, 170, 420, 170], pao: [380, 360, 420, 150], leite: [64, 440, 220, 170], frio: [64, 630, 460, 130], cafe: [820, 220, 200, 200], perigo: [560, 540, 120, 120], caixa: [820, 440, 200, 90], ovos: [560, 680, 340, 130], frutas: [64, 780, 340, 130], limpo: [560, 830, 340, 130], bemvindo: [700, 550, 320, 110] }
 const PINCEL = 'Knewave,"Bagel Fat One",sans-serif'
 export function folha() {
   const c = document.createElement('canvas'); c.width = c.height = LADO; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, LADO, LADO)
   g.textAlign = 'center'; g.textBaseline = 'middle'
   const cola = (k, fundo, f) => { const [x, y, w, h] = ADESIVO[k]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); g.fillStyle = fundo; g.fillRect(0, 0, w, h); f(w, h); g.restore() }
   const letra = (t, x, y, corpo, cor, max, borda, bc) => { g.font = `${corpo}px ${PINCEL}`; while (g.measureText(t).width > max && corpo > 12) g.font = `${corpo -= 2}px ${PINCEL}`; if (borda) { g.lineJoin = 'round'; g.lineWidth = borda; g.strokeStyle = bc; g.strokeText(t, x, y) } g.fillStyle = cor; g.fillText(t, x, y) }
-  cola('farinha', '#f7e2a4', (w, h) => { g.fillStyle = '#e2453b'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.43, h * 0.36, 0, 0, 7); g.fill(); letra($t('Farinha'), w / 2, h * 0.44, 70, '#fff3c4', w * 0.74); letra($t('do Pacuí'), w / 2, h * 0.68, 32, '#ffd23f', w * 0.6) })
-  cola('refri', '#e2312f', (w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, h * 0.8, w, h * 0.2); g.fillStyle = '#1f8a4c'; g.fillRect(0, 0, w, h * 0.12); letra($t('Guaraná'), w / 2, h * 0.47, 78, '#fff', w * 0.8) })
+  cola('acucar', '#ffffff', (w, h) => { g.fillStyle = '#3f8fe0'; g.fillRect(0, h * 0.2, w, h * 0.6); g.fillStyle = '#bfe0ff'; g.fillRect(0, h * 0.2, w, 10); g.fillRect(0, h * 0.8 - 10, w, 10); letra($t('Açúcar'), w / 2, h * 0.5, 82, '#fff', w * 0.88) })
+  cola('refri', '#e8503f', (w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, h * 0.74); g.quadraticCurveTo(w * 0.3, h * 0.5, w * 0.55, h * 0.78); g.quadraticCurveTo(w * 0.8, h, w, h * 0.7); g.lineTo(w, h); g.lineTo(0, h); g.fill(); letra($t('Soda'), w / 2, h * 0.38, 78, '#fff', w * 0.7) })
   cola('sabao', '#2aa7c9', (w, h) => { g.fillStyle = '#fff'; for (const [x, y, r] of [[30, 34, 16], [66, 22, 9], [214, 168, 18], [184, 182, 9], [222, 34, 10]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() } letra($t('Sabão'), w / 2, h / 2, 74, '#fff', w * 0.84, 12, '#165f8a') })
   cola('acai', '#4a1746', (w, h) => { letra($t('Açaí'), w / 2, h * 0.42, 96, '#ffffff', w * 0.84); letra($t('batido agora'), w / 2, h * 0.79, 38, '#ffd23f', w * 0.84) })
-  cola('chopp', '#fff', (w, h) => { g.fillStyle = '#e9487f'; g.fillRect(0, h - 22, w, 22); letra($t('Chopp'), w * 0.36, h * 0.44, 92, '#2467bb', w * 0.6); letra($t('de cupuaçu'), w * 0.76, h * 0.46, 40, '#e2453b', w * 0.36) })
-  cola('pao', '#ffd23f', (w, h) => { letra($t('Pão quentinho'), w / 2, h / 2, 74, '#c02d2a', w * 0.9) })
-  cola('camarao', '#ffffff', (w, h) => { letra($t('Camarão'), w / 2, h * 0.4, 74, '#e2453b', w * 0.86); letra($t('do Bailique'), w / 2, h * 0.76, 38, '#2467bb', w * 0.7) })
-  cola('frio', '#e2312f', (w, h) => { letra($t('Bem gelado'), w / 2, h / 2, 78, '#fff', w * 0.86) })
-  cola('jornal', '#ece7da', (w, h) => { g.fillStyle = '#8d8a84'; for (let y = 10; y < h; y += 14) for (let x = 8; x < w; x += 66) g.fillRect(x, y, 40 + (y * 7 % 18), 5); g.fillStyle = '#5b5852'; g.fillRect(8, 60, 90, 44) })
+  cola('picole', '#fff', (w, h) => { g.fillStyle = '#ff8fb8'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#8fdcf5'; g.fillRect(0, 0, w, 16); letra($t('Picolé'), w / 2, h * 0.47, 100, '#e2457f', w * 0.8) })
+  cola('pao', '#ffd970', (w, h) => { letra($t('Pão quentinho'), w / 2, h / 2, 74, '#b5442a', w * 0.9) })
+  cola('leite', '#ffffff', (w, h) => { g.fillStyle = '#2b3a55'; for (const [x, y, a, b] of [[22, 26, 34, 22], [196, 40, 30, 26], [180, 152, 44, 24], [40, 150, 26, 18]]) { g.beginPath(); g.ellipse(x, y, a, b, 0.4, 0, 7); g.fill() } letra($t('Leite'), w / 2, h * 0.52, 74, '#2f7fd8', w * 0.8, 12, '#fff') })
+  cola('frio', '#7cc9ee', (w, h) => { letra($t('Geladinho'), w / 2, h / 2, 78, '#fff', w * 0.86, 10, '#3f8fc9') })
+  cola('cafe', '#7a4a35', (w, h) => { g.fillStyle = '#f2d3a0'; g.beginPath(); g.ellipse(w / 2, h * 0.32, 44, 34, 0.5, 0, 7); g.fill(); g.strokeStyle = '#7a4a35'; g.lineWidth = 7; g.beginPath(); g.moveTo(w / 2 - 30, h * 0.32 + 16); g.quadraticCurveTo(w / 2, h * 0.32, w / 2 + 30, h * 0.32 - 16); g.stroke(); letra($t('Café'), w / 2, h * 0.73, 78, '#fff', w * 0.84) })
   cola('perigo', '#ffd23f', (w, h) => { g.fillStyle = '#15233f'; g.beginPath(); g.moveTo(66, 12); g.lineTo(34, 66); g.lineTo(58, 66); g.lineTo(48, 108); g.lineTo(88, 50); g.lineTo(62, 50); g.closePath(); g.fill() })
-  cola('sul', '#ffffff', (w, h) => { g.fillStyle = '#ffce2e'; g.fillRect(w / 2 - 5, 0, 10, h); letra('N', w * 0.24, h / 2, 74, '#2467bb', 90); letra('S', w * 0.76, h / 2, 74, '#e2453b', 90) })
-  cola('caixa', '#c99a63', (w, h) => { g.strokeStyle = '#8a6034'; g.lineWidth = 6; for (const x of [50, 100, 150]) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 26); g.moveTo(x - 14, 40); g.lineTo(x, 24); g.lineTo(x + 14, 40); g.stroke() } })
-  cola('saco', '#efe2c4', (w, h) => { g.strokeStyle = '#d6c49b'; g.lineWidth = 3; for (let i = 0; i < 30; i++) { g.beginPath(); g.moveTo(i * 10, 0); g.lineTo(i * 10, h); g.moveTo(0, i * 10); g.lineTo(w, i * 10); g.stroke() } letra('60 kg', w / 2, h / 2, 70, '#2f7d4f', w * 0.7) })
+  cola('caixa', '#d9ab74', (w, h) => { g.strokeStyle = '#a57843'; g.lineWidth = 6; for (const x of [50, 100, 150]) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 26); g.moveTo(x - 14, 40); g.lineTo(x, 24); g.lineTo(x + 14, 40); g.stroke() } })
+  cola('ovos', '#fff6df', (w, h) => { letra($t('Ovos fresquinhos'), w / 2, h / 2, 64, '#d9713c', w * 0.9) })
+  cola('frutas', '#dff5d2', (w, h) => { letra($t('Frutas do dia'), w / 2, h / 2, 64, '#3c9a57', w * 0.9) })
+  cola('limpo', '#ffffff', (w, h) => { letra($t('Limpeza'), w / 2, h / 2, 74, '#2aa7c9', w * 0.86) })
+  cola('bemvindo', '#ef7f6d', (w, h) => { g.strokeStyle = '#fff3dc'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); letra($t('Pode entrar'), w / 2, h / 2, 54, '#fff3dc', w * 0.8) })
   const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m
 }
 export function tinge(g, cor, adesivo) {
@@ -47,37 +49,42 @@ const curva = (pts, r, n = 14, m = 7) => new T.TubeGeometry(new T.CatmullRomCurv
 
 // cada um tem o pé em y = 0 e a frente em +z
 const FORMAS = [
-  () => { // farinha: saco plástico amarrado
-    const m = new Molde(); m.geo(new RoundedBoxGeometry(0.42, 0.44, 0.26, 4, 0.12).translate(0, 0.23, 0), '#f3d480'); m.torno([[0.13, 0.4], [0.05, 0.48], [0.045, 0.5], [0.1, 0.6], [0.001, 0.57]], '#f9e7b4'); m.tubo(0.058, 0.058, 0.035, 0, 0.49, 0, '#e2453b', 10); return m.cola('farinha', 0.34, 0.25, 0, 0.22, 0.134).junta()
+  () => { // pacote de açúcar
+    const m = new Molde(); m.geo(new RoundedBoxGeometry(0.4, 0.46, 0.24, 3, 0.07).translate(0, 0.23, 0), '#ffffff'); m.caixa(0.34, 0.07, 0.12, 0, 0.47, 0, '#eaf3ff', 0.03); m.caixa(0.36, 0.03, 0.14, 0, 0.5, 0, '#3f8fe0', 0.012); return m.cola('acucar', 0.37, 0.3, 0, 0.22, 0.124).junta()
   },
-  () => { // guaraná de vidro
-    const m = new Molde(); m.torno([[0.001, 0], [0.12, 0], [0.13, 0.03], [0.13, 0.32], [0.1, 0.42], [0.05, 0.5], [0.045, 0.6], [0.001, 0.6]], '#2f7d3a'); m.tubo(0.056, 0.056, 0.05, 0, 0.62, 0, '#ffd23f', 12)
-    return m.geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, -1.25, 2.5).translate(0, 0.2, 0), '#ffffff', 'refri').geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, 1.25, 3.78).translate(0, 0.2, 0), '#e2312f').junta()
+  () => { // caixinha de leite
+    const m = new Molde(); m.caixa(0.3, 0.42, 0.28, 0, 0.21, 0, '#ffffff', 0.02); const t = new T.CylinderGeometry(0.001, 0.205, 0.16, 4).rotateY(0.785).scale(1.02, 1, 0.96).translate(0, 0.49, 0); m.geo(t, '#5aa9ee'); m.caixa(0.3, 0.07, 0.03, 0, 0.57, 0, '#2f7fd8', 0.01); m.tubo(0.045, 0.045, 0.04, 0, 0.5, 0.09, '#e8503f', 10); m.p.at(-1).rotateX(0); return m.cola('leite', 0.28, 0.27, 0, 0.2, 0.143).junta()
   },
-  () => { // cacho de pupunha
-    const m = new Molde(), cor = ['#ff7a1f', '#f4511e', '#ff9b2e', '#e23d1e']; let k = 0
-    for (const [n, r, y] of [[6, 0.17, 0.13], [5, 0.13, 0.28], [3, 0.07, 0.4]]) for (let i = 0; i < n; i++, k++) { const a = i / n * 6.283 + y * 5, x = Math.cos(a) * r, z = Math.sin(a) * r; m.bola(0.1, x, y, z, cor[k % 4], 1, 1.12, 1, 10); m.geo(new T.ConeGeometry(0.045, 0.05, 5).translate(x * 1.08, y + 0.11, z * 1.08), '#4d7c2a') }
-    return m.geo(curva([[0, 0.3, 0], [0.01, 0.52, 0], [0.07, 0.64, 0]], 0.028, 6, 6), '#7d8a3a').junta()
+  () => { // bandeja de ovos
+    const m = new Molde(); m.caixa(0.44, 0.1, 0.32, 0, 0.06, 0, '#9dbfd8', 0.04); for (let i = 0; i < 6; i++) { const x = -0.14 + (i % 3) * 0.14, z = i < 3 ? -0.075 : 0.075; m.tubo(0.068, 0.05, 0.05, x, 0.12, z, '#88adc9', 10); m.bola(0.066, x, 0.19, z, i % 2 ? '#fff1de' : '#f3c9a0', 1, 1.28, 1, 12) } return m.junta()
   },
-  () => { // açaí no saquinho
-    const m = new Molde(); m.torno([[0.001, 0], [0.13, 0.01], [0.19, 0.08], [0.2, 0.18], [0.16, 0.3], [0.05, 0.39], [0.035, 0.42], [0.1, 0.52], [0.001, 0.49]], '#57194f', 0, 0, 0, 14); m.tubo(0.05, 0.05, 0.03, 0, 0.41, 0, '#ffffff', 10)
-    return m.geo(new T.CylinderGeometry(0.199, 0.196, 0.13, 14, 1, true, -0.8, 1.6).translate(0, 0.17, 0), '#ffffff', 'acai').junta()
+  () => { // açaí no copo
+    const m = new Molde(); m.tubo(0.17, 0.12, 0.34, 0, 0.17, 0, '#5a1c54', 18); m.bola(0.165, 0, 0.35, 0, '#6d2a66', 1, 0.55, 1, 14); for (let i = 0; i < 3; i++) m.tubo(0.05, 0.05, 0.02, Math.cos(i * 2.1) * 0.07, 0.44, Math.sin(i * 2.1) * 0.07, '#ffe9a3', 10); m.geo(new T.CapsuleGeometry(0.018, 0.3, 4, 8).rotateZ(-0.4).translate(0.12, 0.5, 0), '#ff8fb8'); return m.geo(new T.CylinderGeometry(0.168, 0.137, 0.2, 18, 1, true, -0.9, 1.8).translate(0, 0.18, 0), '#ffffff', 'acai').junta()
   },
-  () => { // chopp: suco congelado no saquinho comprido
-    const m = new Molde(), s = (x, ry, c) => { const g = new Molde(); g.geo(new T.CapsuleGeometry(0.065, 0.34, 5, 12).translate(0, 0.24, 0), c); g.geo(new T.ConeGeometry(0.06, 0.1, 8).rotateX(Math.PI).translate(0, 0.52, 0), '#ffffff'); g.tubo(0.022, 0.022, 0.03, 0, 0.475, 0, '#ffffff', 8); for (const q of g.p) m.p.push(q.rotateZ(ry).translate(x, 0, 0)) }
-    s(-0.09, 0.16, '#fff0c9'); s(0.09, -0.16, '#ff8fb8'); return m.junta()
+  () => { // picolé
+    const m = new Molde(); m.geo(new T.CapsuleGeometry(0.13, 0.2, 6, 16).scale(1, 1, 0.52).translate(0, 0.38, 0), '#ff8fb8'); m.geo(new T.SphereGeometry(0.133, 16, 8, 0, 6.3, 0, 1.5).scale(1, 1, 0.54).translate(0, 0.48, 0), '#8a4a35'); for (const [x, y] of [[-0.05, 0.55], [0.05, 0.53], [0, 0.585]]) m.bola(0.013, x, y, 0.05, '#fff6d6', 1, 1, 1, 6); m.caixa(0.055, 0.2, 0.03, 0, 0.1, 0, '#edc48e', 0.012); return m.junta()
   },
-  () => { // três pães carecas
+  () => { // três pãezinhos
     const m = new Molde(); for (const [x, y, z, r] of [[-0.13, 0.1, 0.02, 0.3], [0.13, 0.1, 0.03, -0.2], [0, 0.26, 0, 0.1]]) { const g = new Molde(); g.bola(0.15, 0, 0, 0, '#e59a45', 1.15, 0.72, 0.9, 14); g.bola(0.135, 0, 0.028, 0, '#f3bf6e', 1.1, 0.7, 0.85, 12); for (const q of g.p) m.p.push(q.rotateY(r).translate(x, y, z)) } return m.junta()
   },
-  () => { // camarão no jornal
-    const m = new Molde(); m.geo(new T.CylinderGeometry(0.21, 0.05, 0.4, 14, 1, true).translate(0, 0.2, 0), '#ffffff', 'jornal'); m.geo(new T.CircleGeometry(0.205, 14).rotateX(-1.571).translate(0, 0.37, 0), '#d8d2c2')
-    for (let i = 0; i < 6; i++) { const a = i * 1.047, g = new T.TorusGeometry(0.085, 0.036, 7, 12, 4.2).rotateZ(0.6).rotateY(a).translate(Math.cos(a) * 0.1, 0.44 + (i % 2) * 0.05, Math.sin(a) * 0.1); m.geo(g, i % 2 ? '#ff7d5c' : '#ff9a76') } return m.junta()
+  () => { // penca de banana
+    const m = new Molde(); for (let i = 0; i < 5; i++) { const g = curva([[0, 0.5, 0], [0.05, 0.4, 0.09], [0.06, 0.24, 0.15], [0, 0.08, 0.13]], 0.055, 12, 9).rotateY((i - 2) * 0.42); m.geo(g, i % 2 ? '#ffd83d' : '#ffe566'); const p = new T.Vector3(0, 0.07, 0.125).applyAxisAngle(new T.Vector3(0, 1, 0), (i - 2) * 0.42); m.bola(0.03, p.x, p.y, p.z, '#7a5a2a', 1, 1, 1, 8) } m.tubo(0.05, 0.07, 0.1, 0, 0.52, 0, '#a08a3a', 8); return m.junta()
   },
   () => { // caixa de sabão
     const m = new Molde(); m.caixa(0.34, 0.46, 0.18, 0, 0.23, 0, '#2aa7c9', 0.03); m.caixa(0.345, 0.06, 0.185, 0, 0.44, 0, '#ffd23f', 0.02); return m.cola('sabao', 0.31, 0.27, 0, 0.21, 0.092).junta()
+  },
+  () => { // pacote de café a vácuo
+    const m = new Molde(); m.caixa(0.32, 0.42, 0.22, 0, 0.21, 0, '#7a4a35', 0.05); m.caixa(0.3, 0.05, 0.1, 0, 0.44, 0, '#5c3424', 0.02); m.caixa(0.325, 0.05, 0.225, 0, 0.07, 0, '#ef7f3d', 0.02); return m.cola('cafe', 0.27, 0.27, 0, 0.25, 0.113).junta()
+  },
+  () => { // refrigerante
+    const m = new Molde(); m.torno([[0.001, 0], [0.12, 0], [0.13, 0.03], [0.13, 0.32], [0.1, 0.42], [0.05, 0.5], [0.045, 0.58], [0.001, 0.58]], '#ff9a4a'); m.tubo(0.056, 0.056, 0.05, 0, 0.6, 0, '#ffffff', 12)
+    return m.geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, -1.25, 2.5).translate(0, 0.2, 0), '#ffffff', 'refri').geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, 1.25, 3.78).translate(0, 0.2, 0), '#e8503f').junta()
   },
 ]
 let feitos; export const formas = () => (feitos ||= FORMAS.map((f) => f()))
 export const caixote = () => { const m = new Molde(); m.caixa(0.66, 0.4, 0.5, 0, 0.2, 0, '#c99a63', 0.03); m.caixa(0.58, 0.05, 0.42, 0, 0.39, 0, '#7a5230', 0.02); for (const s of [-1, 1]) m.geo(new RoundedBoxGeometry(0.64, 0.025, 0.2, 1, 0.01).rotateX(s * 0.9).translate(0, 0.45, s * 0.3), '#dcb07a'); return m.cola('caixa', 0.4, 0.18, 0, 0.2, 0.253).junta() }
 export { curva }
+// o que se leva na mão: cestinha de compras, sacola de quem já pagou e rodo
+export const cestinha = () => { const m = new Molde(); m.geo(new T.CylinderGeometry(0.3, 0.23, 0.26, 4, 1, true).rotateY(0.785).scale(1.12, 1, 0.82).translate(0, 0.13, 0), '#ef6a5a'); m.geo(new T.CylinderGeometry(0.225, 0.295, 0.25, 4, 1, true).rotateY(0.785).scale(1.1, 1, 0.8).translate(0, 0.135, 0).scale(-1, 1, 1), '#c94a40'); m.caixa(0.36, 0.03, 0.26, 0, 0.02, 0, '#c94a40', 0.01); for (const z of [-0.175, 0.175]) m.caixa(0.5, 0.045, 0.035, 0, 0.26, z, '#ff8f7f', 0.012); for (const x of [-0.24, 0.24]) m.caixa(0.035, 0.045, 0.37, x, 0.26, 0, '#ff8f7f', 0.012); return m.geo(curva([[-0.24, 0.26, 0], [-0.2, 0.5, 0], [0, 0.58, 0], [0.2, 0.5, 0], [0.24, 0.26, 0]], 0.022, 14, 7), '#fff4df').junta() }
+export const sacola = () => { const m = new Molde(); m.caixa(0.42, 0.44, 0.26, 0, 0.22, 0, '#e8bd84', 0.03); m.caixa(0.36, 0.02, 0.2, 0, 0.435, 0, '#a57843', 0.005); m.bola(0.07, 0, 0.23, 0.13, '#ef6a5a', 1, 1, 0.1, 14); for (const z of [-0.1, 0.1]) m.geo(curva([[-0.1, 0.43, z], [-0.08, 0.58, z], [0.08, 0.58, z], [0.1, 0.43, z]], 0.015, 10, 6), '#c08a4e'); m.p.push(tinge(new T.ConeGeometry(0.07, 0.24, 7).rotateZ(-0.3).translate(-0.1, 0.52, 0), '#5fbf6a')); return m.junta() }
+export const rodo = () => { const m = new Molde(); m.tubo(0.025, 0.025, 1.3, 0, 0.7, 0, '#ffce2e', 8); m.caixa(0.62, 0.07, 0.09, 0, 0.09, 0, '#ef6a5a', 0.02); m.caixa(0.62, 0.06, 0.03, 0, 0.03, 0, '#2b3a55', 0.01); return m.junta() }

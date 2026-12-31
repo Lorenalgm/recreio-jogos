@@ -178,35 +178,41 @@ ${tabela([['Kitchen', 'Fills the green bar or fires every inspector'], ['Inspect
 <ul><li>Pay attention to who was leaving the room when the paper showed up.</li><li>Walking in pairs protects both of you, and helps if a fire starts.</li><li>With 4 or 5 people games are quick. With 8 or more the arguing gets better.</li></ul>` } },
 
   minibox: { fundo: '#ffe341', foto: 'minibox', pt: {
-    titulo: 'Minibox: jogo de mercadinho online pra tocar com os amigos', resumo: 'Como jogar o Minibox do Recreio Games: repor prateleira, bater açaí no ponto, atender no caixa e fazer a loja crescer.',
-    chamada: 'Um mercadinho de Macapá pra turma tocar junta. Reponha, bata o açaí e não deixe a fila cansar.', alt: 'Mercadinho visto de cima, com prateleiras, batedeira de açaí e fila no caixa',
+    titulo: 'Minibox: jogo de mercadinho online pra tocar com os amigos', resumo: 'Como jogar o Minibox do Recreio Games: repor prateleira, assar pão, atender no caixa, decorar e fazer a loja crescer.',
+    chamada: 'Um mercadinho de bairro pra turma tocar junta. Reponha, atenda no caixa e arrume a loja do seu jeito.', alt: 'Mercadinho visto de cima, com prateleiras, enfeites e fregueses de cestinha na mão',
     ficha: [['Pessoas', 'De 1 a 8'], ['Um dia', 'Uns 3 minutos'], ['Todo mundo', 'No mesmo time'], ['Onde', 'Computador e celular']],
     corpo: `<h2>Como funciona</h2>
-<p>Minibox é como se chama mercadinho de bairro no Amapá. O freguês entra, pega o que quer e vai pra fila. A loja precisa ter o produto na prateleira e alguém no caixa. Quem espera demais vai embora, e a série de atendimentos volta pro zero.</p>
-<p>No fim do dia, o dinheiro vai pro cofre e a turma escolhe o que comprar. A loja fica guardada no aparelho de quem abriu a sala.</p>
-<h2>Controles</h2>${tabela([['Toque ou clique', 'A pessoa anda até lá e faz o que precisa. Toque em mais coisas pra formar uma fila de tarefas'], ['Teclado', 'Setas ou WASD pra andar, Espaço pra usar o que está perto']])}
+<p>O freguês entra de cestinha, pega o que quer e vai pra fila. A loja precisa ter o produto e alguém no caixa. Quem espera demais vai embora, e a série de atendimentos volta pro zero.</p>
+<p>No fim do dia as moedas vão pro cofre, e a turma decide o que comprar. A loja fica guardada no aparelho de quem abriu a sala.</p>
+<h2>Controles</h2>${tabela([['Toque ou clique', 'A pessoa anda até lá e faz o que precisa. Toque em mais coisas pra formar uma fila de tarefas'], ['Teclado', 'Setas ou WASD pra andar, Espaço pra usar o que está perto'], ['Arrumando', 'Arraste os móveis. Eles encaixam no quadriculado do chão']])}
 <h2>O que tem pra fazer</h2>
-<ul><li><b>Repor:</b> toque numa prateleira vazia. A caixa vem do depósito.</li><li><b>Caixa:</b> toque quando o produto passar na luz vermelha. Na mosca vale mais.</li><li><b>Açaí e pão:</b> ligue a máquina e tire quando o círculo ficar verde. No ponto rende 3 a mais. Se esquecer, estraga.</li><li><b>Chão molhado:</b> seque antes que alguém escorregue.</li><li><b>Fiado:</b> às vezes o freguês esquece a carteira. Quem anota pode receber com juros amanhã, ou nunca mais ver o dinheiro.</li></ul>
-${foto('minibox-noite', 'A mesma loja à noite, com lâmpadas acesas e letreiro', 'Fim de tarde, com a loja já crescida.')}
+<ul><li><b>Repor:</b> toque numa prateleira vazia. A caixa vem do estoque.</li><li><b>Caixa:</b> toque quando o produto passar na luz vermelha. Na mosca vale mais.</li><li><b>Pão e açaí:</b> ligue a máquina e tire quando o círculo ficar verde. No ponto rende 3 a mais. Se esquecer, estraga.</li><li><b>Limpar:</b> toque no rodo que aparece em cima da poça, antes que alguém escorregue.</li><li><b>Fiado:</b> às vezes o freguês esquece a carteira. Quem anota pode receber com juros amanhã, ou nunca mais ver o dinheiro.</li></ul>
+<h2>Arrumar a loja</h2>
+<p>Com a loja fechada, dá pra comprar móveis e enfeites e escolher o lugar de cada um. O espaço é pouco: junte bem as coisas pra caber mais, sem tampar a passagem. Quando não couber mais nada, aumente a loja.</p>
+<p>Enfeite dá charme. Quanto mais charme, mais gente entra e mais calma fica a fila. Dá pra trocar também a cor da parede e do piso.</p>
+${foto('minibox-noite', 'A mesma loja maior e à noite, com lâmpadas acesas e letreiro', 'Uma loja já crescida, no fim do dia.')}
 <h2>Imprevistos</h2>
-<p>A partir do segundo dia pode cair um toró, faltar luz ou a escola soltar todo mundo de uma vez. O aviso sai na noite anterior.</p>
+<p>A partir do segundo dia pode chover, faltar luz ou a escola soltar todo mundo de uma vez. Quando chove, quem entra molhado deixa poça na porta. O aviso sai na noite anterior.</p>
 <h2>Dicas</h2>
-<ul><li>Com mais gente, deixe uma pessoa fixa no caixa.</li><li>Faça carinho no gato: a fila fica mais calma.</li><li>Quando o fiscal aparecer, olhe o chão.</li></ul>` },
+<ul><li>Deixe perto do estoque o que vende mais.</li><li>Com mais gente, deixe uma pessoa fixa no caixa.</li><li>Faça carinho no gato: a fila fica mais calma.</li><li>Quando o fiscal aparecer, olhe o chão.</li></ul>` },
   en: {
-    titulo: 'Corner Shop: an online shop game to run with friends', resumo: 'How to play Corner Shop on Recreio Games: restock shelves, blend açaí, work the register and grow your shop.',
-    chamada: 'A little shop in the Amazon to run together. Restock, blend the açaí and keep the line happy.', alt: 'Small shop seen from above, with shelves, an açaí blender and a line at the register',
+    titulo: 'Corner Shop: an online shop game to run with friends', resumo: 'How to play Corner Shop on Recreio Games: restock shelves, bake bread, work the register, decorate and grow your shop.',
+    chamada: 'A little neighborhood shop to run together. Restock, work the register and arrange it your way.', alt: 'Small shop seen from above, with shelves, decorations and customers carrying baskets',
     ficha: [['Players', '1 to 8'], ['One day', 'About 3 minutes'], ['Everyone', 'On the same team'], ['Plays on', 'Computer and phone']],
     corpo: `<h2>How it works</h2>
-<p>In Brazil's Amapá state, a neighborhood shop is called a minibox. Customers walk in, grab what they want and line up. You need stock on the shelves and someone at the register. Anyone who waits too long leaves, and your streak goes back to zero.</p>
-<p>At the end of the day the money goes into the safe and you choose what to buy. The shop is saved on the device of whoever opened the room.</p>
-<h2>Controls</h2>${tabela([['Tap or click', 'Your character walks there and does the job. Tap more things to line up tasks'], ['Keyboard', 'Arrow keys or WASD to walk, Space to use what is nearby']])}
+<p>Customers walk in with a basket, grab what they want and line up. You need stock and someone at the register. Anyone who waits too long leaves, and your streak goes back to zero.</p>
+<p>At the end of the day the coins go into the safe and you decide what to buy. The shop is saved on the device of whoever opened the room.</p>
+<h2>Controls</h2>${tabela([['Tap or click', 'Your character walks there and does the job. Tap more things to line up tasks'], ['Keyboard', 'Arrow keys or WASD to walk, Space to use what is nearby'], ['Arranging', 'Drag the furniture. It snaps to the grid on the floor']])}
 <h2>Things to do</h2>
-<ul><li><b>Restock:</b> tap an empty shelf. The box comes from the back room.</li><li><b>Register:</b> tap when the product crosses the red light. Dead center is worth more.</li><li><b>Açaí and bread:</b> start the machine and take it out when the circle turns green. Right on time gives you 3 extra. Forget it and it spoils.</li><li><b>Wet floor:</b> mop it before someone slips.</li><li><b>Credit:</b> sometimes a customer forgets their wallet. Write it down and you may get paid with interest tomorrow, or never.</li></ul>
-${foto('minibox-noite', 'The same shop at night, with the lights and sign on', 'Late in the day, with a bigger shop.')}
+<ul><li><b>Restock:</b> tap an empty shelf. The box comes from the stock pile.</li><li><b>Register:</b> tap when the product crosses the red light. Dead center is worth more.</li><li><b>Bread and açaí:</b> start the machine and take it out when the circle turns green. Right on time gives you 3 extra. Forget it and it spoils.</li><li><b>Mop:</b> tap the mop that shows up over a puddle before someone slips.</li><li><b>Credit:</b> sometimes a customer forgets their wallet. Write it down and you may get paid with interest tomorrow, or never.</li></ul>
+<h2>Arranging the shop</h2>
+<p>While the shop is closed you can buy furniture and decorations and choose where each one goes. Space is tight: pack things well to fit more without blocking the way. When nothing else fits, make the shop bigger.</p>
+<p>Decorations add charm. More charm brings more people in and keeps the line calmer. You can change the walls and the floor too.</p>
+${foto('minibox-noite', 'The same shop, bigger and at night, with the lights and sign on', 'A grown-up shop at the end of the day.')}
 <h2>Surprises</h2>
-<p>From day two on there may be a downpour, a power cut or a whole school getting out at once. You get a hint the night before.</p>
+<p>From day two on there may be rain, a power cut or a whole school getting out at once. When it rains, wet customers leave puddles by the door. You get a hint the night before.</p>
 <h2>Tips</h2>
-<ul><li>With more people, keep one at the register.</li><li>Pet the cat: the line calms down.</li><li>When the inspector shows up, check the floor.</li></ul>` } },
+<ul><li>Keep your best sellers close to the stock pile.</li><li>With more people, keep one at the register.</li><li>Pet the cat: the line calms down.</li><li>When the inspector shows up, check the floor.</li></ul>` } },
 };
 
 const TEXTOS = {

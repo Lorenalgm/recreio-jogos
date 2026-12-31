@@ -169,13 +169,13 @@ ZONAS.forEach((z, k) => {
       g.restore();
     } });
   } else if (z.jogo.desenho === 'minibox') {
-    // a fachada com toldo, e a banca de pupunha do lado
+    // a fachada com toldo, e a banca de frutas do lado
     COISAS.push({ y: z.y - 14, d: g => {
       g.save(); g.translate(z.x, z.y - 14); g.fillStyle = 'rgba(21,35,63,.25)'; g.fillRect(-112, -8, 232, 18);
       g.fillStyle = '#ffd651'; g.fillRect(-108, -150, 216, 150); g.fillStyle = '#f58bb0'; g.fillRect(-108, -34, 216, 34); g.fillStyle = TINTA; g.fillRect(-34, -92, 96, 92);
       g.fillStyle = '#1f8a6a'; g.fillRect(-28, -86, 84, 60); ['#f3d480', '#e2312f', '#2aa7c9'].forEach((c, i) => { g.fillStyle = c; for (let k = 0; k < 5; k++) g.fillRect(-24 + k * 16, -80 + i * 19, 11, 13); });
       g.fillStyle = '#fff4df'; g.fillRect(-34, -26, 96, 10);
-      g.fillStyle = '#ffee5e'; g.save(); g.translate(-72, -66); g.rotate(-.07); g.fillRect(-25, -19, 50, 38); g.fillStyle = '#d9261c'; g.font = `25px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('5,00', 0, 1); g.restore();
+      g.fillStyle = '#ffee5e'; g.save(); g.translate(-72, -66); g.rotate(-.07); g.fillRect(-25, -19, 50, 38); g.fillStyle = '#d9261c'; g.font = `25px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('oba!', 0, 1); g.restore();
       for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? GIZ : '#d9261c'; g.fillRect(-120 + i * 30, -122, 30, 24); g.beginPath(); g.arc(-105 + i * 30, -98, 15, 0, Math.PI); g.fill(); }
       g.fillStyle = '#d9261c'; g.beginPath(); g.roundRect(-98, -192, 196, 58, 8); g.fill(); g.fillStyle = GIZ; g.font = `40px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText($t('Minibox'), 0, -161, 180); g.restore();
     } });

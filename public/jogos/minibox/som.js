@@ -37,6 +37,7 @@ export function efeito(k, n = 0) {
   if (k === 'lento') nota(520, t, 0.07, 0.1, 'square'); if (k === 'erra') { nota(150, t, 0.18, 0.22, 'sawtooth', geral, 90) }
   if (k === 'dinheiro') { chiado(t, 0.05, 0.4, 5200); [1319, 1760, 2637].forEach((f, i) => nota(f * tom(Math.min(7, n * 0.5)), t + 0.04 + i * 0.055, 0.34 - i * 0.04, 0.13, 'triangle')); chiado(t + 0.05, 0.16, 0.16, 8200) }
   if (k === 'pega') { nota(300, t, 0.07, 0.14, 'triangle', geral, 520); chiado(t, 0.06, 0.2, 1200) }
+  if (k === 'grade') nota(900, t, 0.025, 0.05, 'triangle'); if (k === 'larga') { nota(150, t, 0.1, 0.26, 'sine', geral, 70); chiado(t, 0.05, 0.2, 700) }
   if (k === 'repor') for (let i = 0; i < 6; i++) { nota(330 * tom(ESC[i]), t + i * 0.055, 0.07, 0.14, 'triangle'); chiado(t + i * 0.055, 0.03, 0.2, 2400) }
   if (k === 'toque') nota(620, t, 0.045, 0.09, 'triangle', geral, 760); if (k === 'cheio') nota(240, t, 0.1, 0.14, 'triangle', geral, 200)
   if (k === 'liga') { nota(70, t, 0.6, 0.3, 'sawtooth', geral, 170); chiado(t, 0.5, 0.2, 700) } if (k === 'pronto') L([1047, 1319, 1047, 1319], 0.12, 0.16, 'triangle', 0.1)

@@ -56,13 +56,14 @@ Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, gira
 
 ## O Minibox
 
-- `loja.js`: produtos, móveis, melhorias, fregueses e preços. Os números que mudam a dificuldade estão aqui e no começo do `regras.js`.
+- `loja.js`: produtos, móveis, enfeites, melhorias, fregueses, preços e a planta (o que cabe onde e por onde dá pra andar). Os números que mudam a dificuldade estão aqui e no começo do `regras.js`.
 - `regras.js`: o dia da loja. Roda só no aparelho de quem conduz a sala e não desenha nada, então dá pra simular no Node.
 - `produtos.js` e `moveis.js`: os modelos 3D, feitos no código. `cena.js` monta a loja, a luz do dia e a chuva.
+- `arruma.js`: o modo de comprar, arrastar, girar e pintar.
 - `jogo.js`: toque, fila de tarefas, balões e telas. `caixa.js` é o leitor, `som.js` a guitarrada.
 - Os bonecos vêm de `jogos/gincana/boneco.js`. A loja fica no `localStorage` de quem abriu a sala.
 
-Produto novo: uma linha em `PRODUTOS`, um lugar em `MOVEIS`, uma melhoria que libera e as duas formas em `produtos.js` e `moveis.js`.
+Produto novo: uma linha em `PRODUTOS`, o móvel dele em `COISAS` (com `e`) e as duas formas em `produtos.js` e `moveis.js`. Enfeite novo: uma linha em `COISAS` com `charme` e a forma em `moveis.js`.
 
 ## Ligar o anúncio do Google
 
