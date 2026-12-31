@@ -10,7 +10,7 @@ import * as Som from './som.js'
 const $ = (id) => document.getElementById(id), agora = () => performance.now(), lim = (v, a, b) => Math.max(a, Math.min(b, v)), reais = (v) => '¤' + Math.round(v).toLocaleString($local)
 // o ¤ vira o desenho da moeda
 const escreve = (e, s) => { if (e.dataset.t === String(s)) return; e.dataset.t = s; e.textContent = ''; String(s).split('¤').forEach((p, i) => { if (i) { const m = document.createElement('i'); m.className = 'moeda'; e.append(m) } e.append(p) }) }
-try { await Promise.all([document.fonts.load('90px Knewave', 'Farinha é só ç'), document.fonts.load('90px "Bagel Fat One"', 'R$ 0')]) } catch {}
+try { await Promise.all([document.fonts.load('700 90px Grandstander', 'Fiado só amanhã'), document.fonts.load('90px "Bagel Fat One"', 'R$ 0')]) } catch {}
 const cen = criarCena($('c')), ICO = cen.icones.map((c) => c.toDataURL()), RODO = cen.iconeRodo.toDataURL()
 
 /* ---------- gente ---------- */
@@ -42,6 +42,13 @@ const FOTOS = (() => {
   const r = new T.WebGLRenderer({ alpha: true, antialias: true }), c = new T.Scene(), k = new T.PerspectiveCamera(24, 1, 0.1, 30), l = []; r.toneMapping = T.NoToneMapping; r.setSize(208, 208); c.add(new T.HemisphereLight('#ffffff', '#ffd9b0', 2.4)); const d = new T.DirectionalLight('#fff', 2.4); d.position.set(3, 5, 6); c.add(d); k.position.set(1.4, 1.7, 5.6); k.lookAt(0, 0.98, 0)
   try { for (const f of FREGUESES) { const b = criarBoneco(c, { nome: '', cor: CORES[f.cor], chapeu: f.ch }), p = { ...corpo(0, 0), ang: Math.PI }; b.tag.remove(); for (let i = 0; i < 24; i++) b.mover(p, 0.05, 0.5 + i * 0.05); r.render(c, k); l.push(r.domElement.toDataURL()); b.tirar() } } catch {} r.dispose(); r.forceContextLoss(); return l
 })()
+
+// moradores: passeiam pela cidade e não entram na conta de nada
+const moradores = Array.from({ length: matchMedia('(pointer:coarse)').matches ? 3 : 6 }, (_, i) => { const p = { ...corpo(0, 0), i, vel: 1.1 + (i % 3) * 0.3, para: 0 }; vestir(p, '', CORES[(i * 3 + 1) % 8], [8, 10, 2, 7, 15, 13][i]); p.b.tag.remove(); if (i % 2) p.pilha.por('sacola'); return p }); let rotasDe = null
+function passear(dt, t) {
+  const R = cen.rotas; if (!R.length) return; if (rotasDe !== R) { rotasDe = R; for (const p of moradores) { p.rota = R[p.i % R.length]; p.alvo = 1; const [a, b] = [p.rota[0], p.rota[1]], u = 0.2 + p.i * 0.13; p.x = a[0] + (b[0] - a[0]) * u; p.z = a[1] + (b[1] - a[1]) * u; p.cam = [[...b]] } }
+  for (const p of moradores) { const x0 = p.x, z0 = p.z; if ((p.para -= dt) < 0 && andar(p, p.vel * dt)) { p.alvo += p.sentido ||= 1; if (p.alvo >= p.rota.length || p.alvo < 0) { p.sentido *= -1; p.alvo += p.sentido * 2 } p.cam = [[...p.rota[p.alvo]]]; p.para = Math.random() < 0.5 ? 0.8 + Math.random() * 2.4 : 0 } p.ang = p.a; mexer(p, x0, z0, dt); p.b.mover(p, dt, t); p.pilha.mover(p, t, dt) }
+}
 
 /* ---------- o estado que chega de quem conduz ---------- */
 let E = null, chegou = 0, mapa = criarPlanta(INICIO), mapaSig = '', ultimoFx = -1, faseAntes = '', mostraDin = 0
@@ -254,8 +261,8 @@ function quadro() {
   for (const [i, p] of fregueses) if (!vivos.has(i)) { fregueses.delete(i); devolver(p) }
   for (const p of ps) { p.b.mover(p, dt, t); const k = p.mini ? 0.74 : 1; p.pilha.mover(p, t, dt, k); if (p.k) { p.b.g.position.y *= k } else { const [x, y] = cen.projetar(p.x, -0.12, p.z); p.b.tag.style.transform = `translate(-50%,0) translate(${x}px,${y}px)` } }
   if (eu.vx ** 2 + eu.vs ** 2 > 12 && (passada -= dt) < 0) { passada = 0.16; cen.solta(eu.x, 0.08, eu.z, 1, PO, 0.7, 0.1, 0.5, 0.45) }
-  const dia = E.fase === 'dia', luz = E.ev?.k === 'luz'; cen.atualizar(dt, t, { u: dia ? lim(hora() / DUR, 0, 1) : E.fase === 'fim' ? 1 : 0.1, est: E.est, poc: E.poc, luz, arruma: arruma.ed.on, parada: arruma.arrastando, chuva: E.ev?.k === 'chuva', carinho: E.carinho > 0, eu, baixo: eu.caixa >= 0 ? 1.6 : 0 })
-  Object.assign(Som.ritmo, { guitarra: radio, aperto: dia && hora() > DUR * 0.78, abafa: luz, bpm: dia ? 112 : 96 }); if (dia) { placar(dt); painel(dt) } desenharBaloes(); cen.desenhar()
+  passear(dt, t); const dia = E.fase === 'dia', luz = E.ev?.k === 'luz'; cen.atualizar(dt, t, { u: dia ? lim(hora() / DUR, 0, 1) : E.fase === 'fim' ? 1 : 0.1, est: E.est, poc: E.poc, luz, arruma: arruma.ed.on, parada: arruma.arrastando, chuva: E.ev?.k === 'chuva', carinho: E.carinho > 0, eu, baixo: eu.caixa >= 0 ? 1.6 : 0 })
+  Object.assign(Som.ritmo, { guitarra: radio, aperto: dia && hora() > DUR * 0.78, abafa: luz, bpm: dia ? 112 : 96 }); if (dia) { placar(dt); painel(dt) } desenharBaloes(); if (arruma.ed.on) { for (const p of ps) { p.b.g.position.y = -60; p.b.tag.style.transform = 'translate(-999px,0)' } arruma.quadro() } cen.desenhar()
 }
 sala.aoMudar(); requestAnimationFrame(quadro)
 if (!COM_GENTE) window.__minibox = { eu, cen, arruma, arrumar, get mapa() { return mapa }, get E() { return E }, pedir: (id) => pedir(lugar(id)), cx, get fila() { return fila }, info: cen.info }

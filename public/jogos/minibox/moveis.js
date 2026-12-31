@@ -23,25 +23,25 @@ function banca(cor, ad, pano) {
   return { g: m.junta(), vagas: grade(4, [0.52, 0.24, 0.82], 1.8, (x, z) => [x, 0.76 - (z - 0.5) * 0.31, z, 0.3]), esc: 0.86 }
 }
 const FAZ = {
-  e0: () => prateleira('#7fcf9b', '#ffffff'), e7: () => prateleira('#f291b2', '#ffffff', 'limpo'), e8: () => prateleira('#b98260', '#ffe2b0'),
-  e1: () => geladeira('#7cc9ee', '#bfe9f7'), e9: () => geladeira('#ff9a7a', '#ffe1c9'),
-  e2: () => banca('#ffe9b8', 'ovos', '#f7b76a'), e6: () => banca('#c9edb6', 'frutas', '#7cc97a'),
+  e0: () => prateleira('#8fb58c', '#ffffff'), e7: () => prateleira('#d99aa6', '#ffffff', 'limpo'), e8: () => prateleira('#a67856', '#f0d6a8'),
+  e1: () => geladeira('#8fbccb', '#cfe3e6'), e9: () => geladeira('#d98e72', '#f3dcc8'),
+  e2: () => banca('#f0dcb4', 'ovos', '#d9a566'), e6: () => banca('#d3dfbc', 'frutas', '#93b07c'),
   e4: () => { // freezer deitado
-    const m = new Molde(); m.caixa(1.96, 0.85, 0.94, 0, 0.46, 0.48, '#ffffff', 0.09); m.caixa(1.8, 0.05, 0.8, 0, 0.88, 0.48, '#c4effa', 0.02); for (const [w, d, x, z] of [[1.98, 0.1, 0, 0.05], [1.98, 0.1, 0, 0.92], [0.1, 0.96, -0.94, 0.48], [0.1, 0.96, 0.94, 0.48]]) m.caixa(w, 0.13, d, x, 0.93, z, '#ff9ac0', 0.04); m.cola('picole', 1.45, 0.58, 0, 0.48, 0.953)
+    const m = new Molde(); m.caixa(1.96, 0.85, 0.94, 0, 0.46, 0.48, '#ffffff', 0.09); m.caixa(1.8, 0.05, 0.8, 0, 0.88, 0.48, '#c4effa', 0.02); for (const [w, d, x, z] of [[1.98, 0.1, 0, 0.05], [1.98, 0.1, 0, 0.92], [0.1, 0.96, -0.94, 0.48], [0.1, 0.96, 0.94, 0.48]]) m.caixa(w, 0.13, d, x, 0.93, z, '#d99aa6', 0.04); m.cola('picole', 1.45, 0.58, 0, 0.48, 0.953)
     return { g: m.junta(), vagas: grade(6, [0.7, 0.28], 1.66, (x, z) => [x, 0.82, z, -0.35]), esc: 0.95 }
   },
   e3: () => { // balcão do açaí, com a batedeira
-    const m = new Molde(); m.caixa(2.4, 0.92, 0.9, 0, 0.46, 0.48, '#8a4a9a', 0.08); m.caixa(2.5, 0.1, 1, 0, 0.96, 0.5, CREME, 0.04); m.cola('acai', 1.1, 0.62, 0.35, 0.47, 0.934)
+    const m = new Molde(); m.caixa(2.4, 0.92, 0.9, 0, 0.46, 0.48, '#86608f', 0.08); m.caixa(2.5, 0.1, 1, 0, 0.96, 0.5, CREME, 0.04); m.cola('acai', 1.1, 0.62, 0.35, 0.47, 0.934)
     m.caixa(0.74, 0.12, 0.74, -0.78, 1.07, 0.5, '#a9b8c4', 0.03); m.torno([[0.001, 0], [0.28, 0], [0.31, 0.06], [0.31, 0.62], [0.34, 0.66], [0.28, 0.67], [0.27, 0.5], [0.001, 0.48]], '#e6eef3', -0.78, 1.13, 0.5, 22); m.caixa(0.22, 1.02, 0.18, -0.78, 1.6, 0.12, '#a9b8c4', 0.04); m.caixa(0.34, 0.26, 0.56, -0.78, 2.14, 0.34, '#ff8fb8', 0.08)
     return { g: m.junta(), vagas: grade(5, [0.28, 0.74, 0.5], 1.5, (x, z) => [x + 0.46, z === 0.5 ? 1.24 : 1.01, z]), esc: 0.8, disco: [-0.78, 1.62, 0.5], ficha: [-0.78, 2.75, 0.5] }
   },
   e5: () => { // forno e balcão de pão
-    const m = new Molde(); m.caixa(2.4, 0.92, 0.9, 0, 0.46, 0.48, '#f2a65a', 0.08); m.caixa(2.5, 0.1, 1, 0, 0.96, 0.5, CREME, 0.04); m.cola('pao', 1.3, 0.46, 0.4, 0.47, 0.934)
+    const m = new Molde(); m.caixa(2.4, 0.92, 0.9, 0, 0.46, 0.48, '#d9a066', 0.08); m.caixa(2.5, 0.1, 1, 0, 0.96, 0.5, CREME, 0.04); m.cola('pao', 1.3, 0.46, 0.4, 0.47, 0.934)
     m.caixa(0.96, 0.9, 0.8, -0.74, 1.46, 0.46, '#b9cbd8', 0.08); m.caixa(0.74, 0.46, 0.04, -0.74, 1.5, 0.86, '#3a2b2a', 0.03); m.tubo(0.03, 0.03, 0.66, 0, 0, 0, '#f5fafc', 8); m.p.at(-1).rotateZ(1.571).translate(-0.74, 1.2, 0.9); for (const x of [-0.26, 0, 0.26]) m.tubo(0.05, 0.05, 0.05, x - 0.74, 1.82, 0.86, '#ef6a5a', 10)
     m.caixa(1.4, 0.06, 0.9, 0.46, 1.04, 0.5, MAD, 0.02); m.caixa(1.4, 0.1, 0.05, 0.46, 1.09, 0.94, MAD, 0.02)
     return { g: m.junta(), vagas: grade(5, [0.3, 0.76, 0.52], 1.36, (x, z) => [x + 0.46, z === 0.52 ? 1.22 : 1.06, z]), esc: 0.6, brasa: [-0.74, 1.5, 0.885], ficha: [-0.74, 2.5, 0.5] }
   },
-  cx0: () => ({ g: balcao('#ff9a86').translate(0, 0, 0.5) }), cx1: () => ({ g: balcao('#8fdcc3').translate(0, 0, 0.5) }),
+  cx0: () => ({ g: balcao('#d98672').translate(0, 0, 0.5) }), cx1: () => ({ g: balcao('#8fb5a2').translate(0, 0, 0.5) }),
   dep: () => ({ g: deposito() }),
   gato: () => { const m = new Molde(); m.torno([[0.001, 0], [0.44, 0], [0.5, 0.08], [0.48, 0.22], [0.38, 0.22], [0.34, 0.1], [0.001, 0.08]], '#ff9ac0', 0, 0, 0.5, 24); m.bola(0.34, 0, 0.09, 0.5, '#fff1f6', 1, 0.16, 1, 16); return { g: m.junta() } },
   vento: () => { const v = ventilador(); return { g: v.corpo.translate(0, 0, 0.5), helice: v.helice } },
@@ -63,8 +63,8 @@ export function flor(m, x, y, z, cor, r = 0.07) { for (let i = 0; i < 5; i++) m.
 // o caixa: quem atende fica em -z, o freguês em +z
 export function balcao(cor) {
   const m = new Molde(); m.caixa(2.36, 0.9, 0.84, 0, 0.45, 0, cor, 0.07); m.caixa(2.46, 0.1, 0.96, 0, 0.94, 0, CREME, 0.04); m.caixa(1.3, 0.03, 0.6, -0.42, 1, 0.02, '#2b3a55', 0.01); for (let i = 0; i < 5; i++) m.caixa(0.03, 0.01, 0.56, -0.9 + i * 0.24, 1.02, 0.02, '#46587a', 0.004)
-  for (let i = 0; i < 4; i++) m.caixa(0.5, 0.62, 0.03, -0.9 + i * 0.6, 0.46, 0.43, i % 2 ? '#ffffff' : '#ffce2e', 0.02)
-  m.caixa(0.56, 0.2, 0.5, 0.78, 1.09, 0, '#e2312f', 0.05); m.geo(new T.BoxGeometry(0.5, 0.34, 0.07).rotateX(0.35).translate(0.78, 1.36, 0.06), '#2b3a55'); m.geo(new T.PlaneGeometry(0.4, 0.22).rotateX(0.35).rotateY(Math.PI).translate(0.78, 1.36, 0.02), '#a8f0c8'); for (let i = 0; i < 6; i++) m.caixa(0.08, 0.03, 0.07, 0.62 + (i % 3) * 0.15, 1.2, -0.12 - (i > 2 ? 0.1 : 0), '#ffffff', 0.01)
+  for (let i = 0; i < 4; i++) m.caixa(0.5, 0.62, 0.03, -0.9 + i * 0.6, 0.46, 0.43, i % 2 ? '#f6ead6' : '#e9bd62', 0.02)
+  m.caixa(0.56, 0.2, 0.5, 0.78, 1.09, 0, '#c9675a', 0.05); m.geo(new T.BoxGeometry(0.5, 0.34, 0.07).rotateX(0.35).translate(0.78, 1.36, 0.06), '#2b3a55'); m.geo(new T.PlaneGeometry(0.4, 0.22).rotateX(0.35).rotateY(Math.PI).translate(0.78, 1.36, 0.02), '#a8f0c8'); for (let i = 0; i < 6; i++) m.caixa(0.08, 0.03, 0.07, 0.62 + (i % 3) * 0.15, 1.2, -0.12 - (i > 2 ? 0.1 : 0), '#ffffff', 0.01)
   m.torno([[0.001, 0], [0.11, 0], [0.13, 0.2], [0.001, 0.2]], '#ff8fb8', 0.3, 1, 0.2, 12); for (let i = 0; i < 5; i++) m.bola(0.05, 0.3 + Math.cos(i * 1.257) * 0.06, 1.24, 0.2 + Math.sin(i * 1.257) * 0.06, ['#ffce2e', '#e2453b', '#7fe0c3', '#b59cff', '#ffffff'][i], 1, 1, 1, 8)
   return m.junta()
 }
@@ -87,21 +87,3 @@ export function ventilador() {
 }
 export function radinho() { const m = new Molde(); m.caixa(0.8, 0.46, 0.26, 0, 0.23, 0, '#e2453b', 0.07); for (const s of [-1, 1]) { m.geo(new T.CylinderGeometry(0.15, 0.15, 0.03, 18).rotateX(1.571).translate(s * 0.23, 0.2, 0.135), '#28344c'); m.geo(new T.CylinderGeometry(0.06, 0.06, 0.05, 12).rotateX(1.571).translate(s * 0.23, 0.2, 0.14), '#ffce2e') } m.caixa(0.6, 0.06, 0.02, 0, 0.4, 0.13, '#fff4df', 0.01); m.geo(new T.CylinderGeometry(0.01, 0.01, 0.6, 5).rotateZ(-0.5).translate(0.42, 0.7, -0.08), '#c5d3dd'); m.geo(curva([[-0.34, 0.44, 0], [-0.28, 0.6, 0], [0.28, 0.6, 0], [0.34, 0.44, 0]], 0.025, 12, 6), '#28344c'); return m.junta() }
 export function vaso(k = 0) { const m = new Molde(); m.torno([[0.001, 0], [0.2, 0], [0.27, 0.36], [0.31, 0.36], [0.31, 0.44], [0.24, 0.44], [0.22, 0.38], [0.001, 0.38]], ['#e2453b', '#2467bb', '#ffce2e'][k % 3], 0, 0, 0, 18); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.3 + (i % 3) * 0.1; m.geo(new T.SphereGeometry(0.2, 8, 6).scale(0.42, 0.07, 1.25).translate(0, 0, 0.2).rotateX(-0.5 - (i % 3) * 0.32).rotateY(a).translate(0, 0.44, 0), i % 2 ? '#2f9e5b' : '#56bd6a'); void r } return m.junta() }
-
-/* ---------- a rua ---------- */
-export function arvore(c = 0, h = 1) { const m = new Molde(), V = [['#6cc27a', '#86d48c', '#58b06c'], ['#ffb3cf', '#ffd0e0', '#f99abb'], ['#9ad67a', '#b6e59a', '#83c468']][c]; m.geo(curva([[0, 0, 0], [0.06, 0.7 * h, 0], [0, 1.5 * h, 0]], 0.17, 6, 9), '#b98260'); for (const [i, [x, y, z, r]] of [[0, 2.25, 0, 0.98], [-0.72, 1.86, 0.12, 0.66], [0.74, 1.92, 0.08, 0.68], [0.22, 2.9, 0, 0.7], [-0.1, 1.85, 0.62, 0.58]].entries()) m.geo(new T.IcosahedronGeometry(r, 2).scale(1, 0.92, 1).translate(x, y * h, z), V[i % 3]); if (c === 0) for (const [x, y, z] of [[-0.5, 2.1, 0.75], [0.35, 1.95, 0.98], [0.86, 2.25, 0.62], [0.1, 2.7, 0.78]]) m.bola(0.12, x, y * h, z, '#ff6f5e', 1, 1, 1, 9); if (c === 1) for (let i = 0; i < 9; i++) flor(m, Math.sin(i * 2.4) * 0.9, (1.8 + (i % 4) * 0.32) * h, 0.72 + Math.cos(i * 1.7) * 0.18, '#ffffff', 0.08); return m.junta() }
-export function casinha(parede, telha, porta, chamine = 1) {
-  const m = new Molde(); m.caixa(3.2, 2.1, 2.4, 0, 1.05, 0, parede, 0.08); m.caixa(3.3, 0.28, 2.5, 0, 0.14, 0, '#ffffff', 0.06)
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) m.geo(new T.BoxGeometry(3.7, 0.13, 0.46).rotateX(s * 0.72).translate(0, 2.98 - i * 0.262, s * (0.17 + i * 0.3)), i % 2 ? telha : clarear(telha)); m.geo(new T.CylinderGeometry(0.1, 0.1, 3.75, 10).rotateZ(1.571).translate(0, 3.12, 0), clarear(telha))
-  for (const s of [-1, 1]) m.geo(new T.CylinderGeometry(0.001, 1.3, 1.02, 3, 1).scale(1, 1, 0.05).rotateY(1.571).translate(s * 1.56, 2.5, 0), parede)
-  m.caixa(0.66, 1.2, 0.1, 0.72, 0.72, 1.2, porta, 0.06); m.caixa(0.84, 0.1, 0.34, 0.72, 0.08, 1.4, '#ffffff', 0.04); m.bola(0.045, 0.92, 0.72, 1.28, '#ffce2e', 1, 1, 1, 8)
-  m.caixa(1.02, 0.86, 0.08, -0.66, 1.16, 1.2, '#ffffff', 0.05); m.caixa(0.84, 0.68, 0.06, -0.66, 1.16, 1.24, '#ffe9a8', 0.03); m.caixa(0.05, 0.68, 0.04, -0.66, 1.16, 1.28, '#ffffff', 0.01); m.caixa(0.84, 0.05, 0.04, -0.66, 1.16, 1.28, '#ffffff', 0.01); m.caixa(1.08, 0.18, 0.24, -0.66, 0.66, 1.34, '#b98260', 0.04); for (let i = 0; i < 5; i++) flor(m, -1.06 + i * 0.2, 0.8, 1.36, ['#ff7fa6', '#ffd23f', '#ffffff'][i % 3], 0.08)
-  if (chamine) { m.caixa(0.4, 0.9, 0.4, -0.95, 3, -0.35, '#e8a08a', 0.04); m.caixa(0.5, 0.12, 0.5, -0.95, 3.46, -0.35, '#ffffff', 0.03) } return m.junta()
-}
-const clarear = (c) => '#' + new T.Color(c).lerp(new T.Color('#ffffff'), 0.18).getHexString()
-export function cerca(n) { const m = new Molde(); for (let i = 0; i < n; i++) { m.caixa(0.15, 0.62, 0.06, i * 0.3, 0.33, 0, '#ffffff', 0.02); m.geo(new T.ConeGeometry(0.105, 0.13, 4).rotateY(0.785).scale(1, 1, 0.42).translate(i * 0.3, 0.7, 0), '#ffffff') } for (const y of [0.2, 0.46]) m.caixa(n * 0.3, 0.07, 0.04, (n - 1) * 0.15, y, -0.03, '#f3ecdf', 0.01); return m.junta() }
-export function bicicleta() { const m = new Molde(), V = '#7fcfe0'; for (const x of [-0.52, 0.52]) { m.geo(new T.TorusGeometry(0.33, 0.04, 8, 26).translate(x, 0.37, 0), '#4a5878'); m.geo(new T.TorusGeometry(0.29, 0.012, 5, 22).translate(x, 0.37, 0), '#ffffff'); for (let i = 0; i < 4; i++) m.geo(new T.CylinderGeometry(0.008, 0.008, 0.6, 4).rotateZ(i * 0.785).translate(x, 0.37, 0), '#e8eef5') } const t = (a, b, c = V, r = 0.032) => m.geo(curva([a, b], r, 2, 8), c); t([-0.52, 0.37, 0], [-0.2, 0.82, 0]); t([-0.52, 0.37, 0], [-0.06, 0.34, 0]); t([-0.06, 0.34, 0], [-0.22, 0.9, 0]); t([-0.06, 0.34, 0], [0.38, 0.82, 0]); t([-0.2, 0.8, 0], [0.38, 0.82, 0]); t([0.52, 0.37, 0], [0.36, 1.02, 0]); m.geo(curva([[0.24, 1.06, -0.26], [0.37, 1.04, 0], [0.24, 1.06, 0.26]], 0.024, 10, 7), '#4a5878'); m.bola(0.13, -0.24, 0.95, 0, '#b98260', 1.4, 0.45, 0.8); m.caixa(0.32, 0.24, 0.36, 0.64, 0.92, 0, '#e8bd84', 0.05); for (const [x, z, c] of [[0.58, -0.08, '#ff7fa6'], [0.68, 0.06, '#ffd23f'], [0.6, 0.12, '#ffffff']]) flor(m, x, 1.08, z, c, 0.09); return m.junta() }
-export function poste() { const m = new Molde(); m.tubo(0.12, 0.17, 0.2, 0, 0.1, 0, '#6c86b0', 14); m.tubo(0.05, 0.06, 2.5, 0, 1.3, 0, '#6c86b0', 10); m.tubo(0.2, 0.12, 0.1, 0, 2.56, 0, '#6c86b0', 12); m.tubo(0.03, 0.24, 0.16, 0, 3.02, 0, '#6c86b0', 12); return m.junta() }
-export function correio() { const m = new Molde(); m.caixa(0.1, 0.8, 0.1, 0, 0.4, 0, '#ffffff', 0.02); m.geo(new T.CapsuleGeometry(0.19, 0.24, 6, 14).rotateX(1.571).translate(0, 0.96, 0), '#ff8f7f'); m.caixa(0.38, 0.19, 0.42, 0, 0.86, 0, '#ff8f7f', 0.03); m.caixa(0.03, 0.26, 0.08, 0.22, 1.08, 0.05, '#ffce2e', 0.01); return m.junta() }
-export function pato() { const m = new Molde(), A = '#ffffff'; m.bola(0.22, 0, 0.1, 0, A, 0.86, 0.68, 1.25, 14); m.geo(new T.ConeGeometry(0.1, 0.2, 8).rotateX(-1).translate(0, 0.2, -0.26), A); m.bola(0.13, 0, 0.36, 0.17, A, 1, 1, 1, 12); m.geo(new T.ConeGeometry(0.055, 0.13, 8).rotateX(1.571).scale(1.3, 0.6, 1).translate(0, 0.34, 0.33), '#ff9a3d'); for (const s of [-1, 1]) { m.bola(0.018, s * 0.075, 0.4, 0.27, '#2b3a55', 1, 1.2, 1, 6); m.bola(0.12, s * 0.17, 0.13, -0.03, '#eef4fa', 0.4, 0.7, 1.3, 8) } return m.junta() }
-export function nuvem(s = 1) { const m = new Molde(); for (const [x, y, z, r] of [[0, 0, 0, 0.9], [-0.95, -0.15, 0.1, 0.62], [0.95, -0.12, 0, 0.7], [0.35, 0.42, -0.1, 0.62], [-0.45, 0.32, 0.1, 0.56], [1.55, -0.28, 0.05, 0.4]]) m.geo(new T.IcosahedronGeometry(r * s, 2).translate(x * s, y * s, z * s), '#ffffff'); return m.junta() }

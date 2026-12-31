@@ -35,7 +35,7 @@ Rede.ouvir((eu, gente) => {
   sala.eu = eu; sala.gente = gente; if (!conduz()) partida = null; sala.aoMudar()
 }, (de, d) => {
   if (d.r && de === sala.gente[0] && !conduz()) { if (typeof d.r === 'object' && Array.isArray(d.r.cl) && d.r.est && d.r.tem) { copia = d.r; sala.aoRetrato(d.r) } }
-  else if (d.g && conduz() && partida && typeof d.g === 'object') { partida.agir(de, d.g); if (partida.fase !== 'dia') guardar() }
+  else if (d.g && conduz() && partida && typeof d.g === 'object') { partida.agir(de, d.g); passo = 3; if (partida.fase !== 'dia') guardar() } // responde já no próximo tique
   else sala.aoRecado(de, d)
 })
 if (!Rede.COM_GENTE) window.__partida = () => partida
