@@ -1,5 +1,5 @@
 // Tudo que aparece dentro do círculo. A unidade é uma casa do mapa.
-import { SALAS, MOVEIS, FOGOES, W, H, cel } from './mapa.js'
+import { SALAS, MOVEIS, W, H, cel } from './mapa.js'
 const T = '#142b27', L = '#fbf7ec', TOMATE = '#e5432d', MULTA = '#ffd23f', VERDE = '#3f9b57', SOMBRA = 'rgba(20,43,39,.22)'
 export function bola(g, x, y, r, c, ry = r) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill() }
 export function caixa(g, x, y, w, h, r, c, traco) { g.beginPath(); g.roundRect(x, y, w, h, r); if (traco) { g.strokeStyle = T; g.lineWidth = traco; g.stroke() } g.fillStyle = c; g.fill() }
@@ -67,6 +67,25 @@ export function planta(px) {
   return c
 }
 
+// porta trancada: tábuas pregadas e um cadeado, por cima da planta
+export function trancada(g, [x, y, w, h]) {
+  g.fillStyle = '#1f3d37'; g.fillRect(x, y, w, h)
+  if (w > h) {
+    caixa(g, x + .04, y + .22, w - .08, .78, .06, T); for (let i = 0; i < 2; i++) { caixa(g, x + .1 + i * .92, y + .28, .87, .68, .04, '#a8623c'); g.fillStyle = 'rgba(20,43,39,.2)'; g.fillRect(x + .5 + i * .92, y + .28, .05, .68) }
+    risco(g, '#e6e0cf', .15, [x + .25, y + .38], [x + w - .25, y + .86]); risco(g, '#e6e0cf', .15, [x + .25, y + .86], [x + w - .25, y + .38])
+  } else {
+    caixa(g, x + .2, y + .04, .6, h - .08, .06, T); caixa(g, x + .27, y + .1, .46, h - .2, .04, '#a8623c')
+    for (const k of [.45, 1.55]) risco(g, '#e6e0cf', .15, [x + .22, y + k - .12], [x + .78, y + k + .12])
+  }
+  g.save(); g.translate(x + w / 2, y + h / 2 + (w > h ? .1 : 0)); g.strokeStyle = T; g.lineWidth = .2; g.beginPath(); g.arc(0, -.12, .15, Math.PI, 0); g.stroke(); g.strokeStyle = '#c9d2ce'; g.lineWidth = .09; g.stroke(); caixa(g, -.24, -.12, .48, .4, .08, MULTA, .08); bola(g, 0, .05, .06, T); g.restore()
+}
+// o desenho de cada imprevisto no aviso. Os outros usam o desenho do próprio problema
+export const susto = {
+  cafe(g) { risco(g, 'rgba(20,43,39,.45)', .06, [-.14, -.3], [-.08, -.42], [-.14, -.54]); risco(g, 'rgba(20,43,39,.45)', .06, [.1, -.3], [.16, -.42], [.1, -.54]); g.strokeStyle = T; g.lineWidth = .1; g.beginPath(); g.arc(.32, .08, .15, 0, 7); g.stroke(); caixa(g, -.34, -.18, .64, .56, .12, '#fff', .1); bola(g, -.02, -.12, .27, '#7a4327', .07) },
+  patroa(g) { caixa(g, -.42, -.24, .62, .48, .08, '#5f6d69', .1); g.fillStyle = T; g.beginPath(); g.moveTo(.2, -.1); g.lineTo(.46, -.24); g.lineTo(.46, .24); g.lineTo(.2, .1); g.fill(); bola(g, -.1, 0, .16, T); bola(g, -.1, 0, .1, '#8ed0ff'); bola(g, -.32, -.14, .05, TOMATE) },
+  fumaca(g) { for (const [x, y, r] of [[-.2, .14, .26], [.2, .1, .28], [0, -.14, .3]]) bola(g, x, y, r + .06, T); for (const [x, y, r] of [[-.2, .14, .26], [.2, .1, .28], [0, -.14, .3]]) bola(g, x, y, r, '#c9cdc8') },
+  critico(g) { const p = (r, k) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q + .04) } g.closePath(); g.lineJoin = 'round'; g.fillStyle = k; g.strokeStyle = T; g.lineWidth = .12 }; p(.46, TOMATE); g.stroke(); g.fill() },
+}
 const mosca = (g, x, y, t, s = 1) => { const a = x + Math.sin(t * 5 * s) * .1, b = y + Math.cos(t * 7 * s) * .07; bola(g, a - .035, b - .03, .035, 'rgba(255,255,255,.8)'); bola(g, a + .035, b - .03, .035, 'rgba(255,255,255,.8)'); bola(g, a, b, .035, T) }
 export const problema = {
   rato(g, t = 0, o = {}) {
@@ -128,4 +147,3 @@ export function pose(c, w, h, px, fn) {
   const d = Math.min(2, devicePixelRatio || 1); if (c.width !== w * d) { c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px' }
   const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(px, px); fn(g); return c
 }
-export { FOGOES }
