@@ -213,6 +213,7 @@ export async function rendererForGame() {
   sun.shadow.mapSize.setScalar(TOQUE ? 1024 : 2048)
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.05
+  sun.shadow.intensity = 0.5 // sombra clara: marca o chão sem virar mancha escura na pista
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 0.1, far: 220 })
   sun.shadow.camera.updateProjectionMatrix()
   scene.fog = new T.Fog(0xffffff, 100, 400)
