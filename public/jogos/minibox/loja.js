@@ -51,8 +51,8 @@ export const COISAS = {
 export const ENFEITES = Object.keys(COISAS).filter((k) => COISAS[k].charme && !COISAS[k].uma)
 // a loja do primeiro dia: [tipo, x, z, quartos de volta]. x e z são o meio da coisa
 export const INICIO = [['gato', 0.5, 0.5, 0], ['e0', 2.75, 0.5, 0], ['e1', 5.5, 0.5, 0], ['dep', 8.5, 0.75, 0], ['e2', 0.5, 4, 1], ['cx0', 7.25, 5, 0], ['vaso', 9.5, 7.5, 0]].map(([k, x, z, r], i) => [i + 1, k, x, z, r])
-export const PAREDES = [['#f0d9a8', '#cf9a86'], ['#b9cdb6', '#f0e2c4'], ['#e8bdb4', '#9fb59a'], ['#b5cbd6', '#f3e8d6'], ['#cdbfdb', '#e9cf9a'], ['#f3e6d0', '#a9826a']]
-export const PISOS = [['#f4e8d2', '#b9d0d4'], ['#f4e8d2', '#e0b896'], ['#f7ece0', '#e3b9ba'], ['#d9b88c', '#c79f70'], ['#f3ecf3', '#c3b3d6'], ['#eff0dc', '#a9c295']]
+export const PAREDES = [['#ffd97a', '#f7a3bd'], ['#8fdccb', '#ffd97a'], ['#ffb3c4', '#7cc9b4'], ['#a9d8f7', '#ffffff'], ['#d9c2f5', '#ffd97a'], ['#fff1d6', '#e98a6a']]
+export const PISOS = [['#fff3dc', '#a9d8ee'], ['#fff3dc', '#ffc9a3'], ['#fff6ec', '#f7b9cc'], ['#f3dcb8', '#e2bd8c'], ['#fdf6ff', '#c9b6f0'], ['#f4fbe8', '#a9d99a']]
 export const TINTA_PRECO = 60, PISO_PRECO = 90
 
 // melhorias que não ocupam lugar. preco por nível

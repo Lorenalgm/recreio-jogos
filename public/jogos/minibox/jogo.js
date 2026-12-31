@@ -44,7 +44,7 @@ const FOTOS = (() => {
 })()
 
 // moradores: passeiam pela cidade e não entram na conta de nada
-const moradores = Array.from({ length: matchMedia('(pointer:coarse)').matches ? 3 : 6 }, (_, i) => { const p = { ...corpo(0, 0), i, vel: 1.1 + (i % 3) * 0.3, para: 0 }; vestir(p, '', CORES[(i * 3 + 1) % 8], [8, 10, 2, 7, 15, 13][i]); p.b.tag.remove(); if (i % 2) p.pilha.por('sacola'); return p }); let rotasDe = null
+const moradores = Array.from({ length: matchMedia('(pointer:coarse)').matches ? 1 : 2 }, (_, i) => { const p = { ...corpo(0, 0), i, vel: 1.1 + (i % 3) * 0.3, para: 0 }; vestir(p, '', CORES[(i * 3 + 1) % 8], [8, 10, 2, 7, 15, 13][i]); p.b.tag.remove(); if (i % 2) p.pilha.por('sacola'); return p }); let rotasDe = null
 function passear(dt, t) {
   const R = cen.rotas; if (!R.length) return; if (rotasDe !== R) { rotasDe = R; for (const p of moradores) { p.rota = R[p.i % R.length]; p.alvo = 1; const [a, b] = [p.rota[0], p.rota[1]], u = 0.2 + p.i * 0.13; p.x = a[0] + (b[0] - a[0]) * u; p.z = a[1] + (b[1] - a[1]) * u; p.cam = [[...b]] } }
   for (const p of moradores) { const x0 = p.x, z0 = p.z; if ((p.para -= dt) < 0 && andar(p, p.vel * dt)) { p.alvo += p.sentido ||= 1; if (p.alvo >= p.rota.length || p.alvo < 0) { p.sentido *= -1; p.alvo += p.sentido * 2 } p.cam = [[...p.rota[p.alvo]]]; p.para = Math.random() < 0.5 ? 0.8 + Math.random() * 2.4 : 0 } p.ang = p.a; mexer(p, x0, z0, dt); p.b.mover(p, dt, t); p.pilha.mover(p, t, dt) }

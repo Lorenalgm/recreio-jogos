@@ -349,6 +349,7 @@ window.INGLES = {
   'Fiado': 'Credit?',
   'só amanhã': 'Tomorrow',
   'Minibox': 'Corner Shop',
+  'Minibox {0}': '{0}\'s Corner Shop',
   'Abre a porta que o freguês já vem.': 'Open up, customers are coming.',
   'Toque nas coisas pra andar e trabalhar. Reponha, atenda no caixa e não deixe a fila cansar.': 'Tap things to walk over and work. Restock, run the register and keep the line happy.',
   'Meta batida!': 'Goal reached!',

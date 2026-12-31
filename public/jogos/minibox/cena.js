@@ -5,8 +5,8 @@ import { prepararVinil } from '../gincana/boneco.js'
 import { COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local } from './loja.js'
 import { folha, formas, caixote, cestinha, sacola, rodo, Molde, curva } from './produtos.js'
 import * as Mv from './moveis.js'
-import { construirCidade, fosco } from './cidade.js'
-const ALT = 2.95, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
+import { construirCidade } from './cidade.js'
+const ALT = 4.25, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
 const tela = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m }
 const GORDA = '"Bagel Fat One",sans-serif', MAO = 'Grandstander,"Bagel Fat One",sans-serif'
 const cabe = (g, t, corpo, fonte, max) => { do g.font = `${corpo}px ${fonte}`; while (g.measureText(t).width > max && (corpo -= 3) > 14); return corpo }
@@ -15,7 +15,7 @@ export function criarCena(tela3d) {
   const r = new T.WebGLRenderer({ canvas: tela3d, antialias: true, alpha: true, powerPreference: 'high-performance' }), toque = matchMedia('(pointer:coarse)').matches
   r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; prepararVinil(r)
   const cena = new T.Scene(); cena.fog = new T.Fog('#ffffff', 60, 110); const cam = new T.PerspectiveCamera(22, 1, 10, 160), mapa = folha(), tmp = new T.Object3D(), cor0 = new T.Color()
-  const mat = fosco(mapa, {}, false), brilho = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, roughness: 0.82 }), dois = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, side: T.DoubleSide, roughness: 0.8 }), dourado = new T.MeshPhysicalMaterial({ vertexColors: true, map: mapa, roughness: 0.2, metalness: 0.35, clearcoat: 1, emissive: '#a86400', emissiveIntensity: 0.22 })
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, roughness: 0.62 }), brilho = new T.MeshPhysicalMaterial({ vertexColors: true, map: mapa, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 }), dois = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, side: T.DoubleSide, roughness: 0.8 }), dourado = new T.MeshPhysicalMaterial({ vertexColors: true, map: mapa, roughness: 0.2, metalness: 0.35, clearcoat: 1, emissive: '#a86400', emissiveIntensity: 0.22 })
   const add = (g, m = mat, pai = cena, sombra = true) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = sombra; pai.add(o); return o }
   const juntar = (p) => { const m = new Molde(); m.p = p; return m.junta() }
   const joga = (g) => { g.removeFromParent(); g.traverse((o) => { if (o.isMesh && !o.userData.fica) o.geometry.dispose() }) }
@@ -54,12 +54,12 @@ export function criarCena(tela3d) {
     paredeZ = pl(new T.PlaneGeometry(L, ALT).translate(L / 2, ALT / 2, 0.002), 0.85); paredeX = pl(new T.PlaneGeometry(D, ALT).rotateY(1.571).translate(0.002, ALT / 2, D / 2), 0.85); piso = pl(new T.PlaneGeometry(L, D).rotateX(-1.571).translate(L / 2, 0.012, D / 2), 0.5)
     const c = new Molde(); c.caixa(L + 0.42, ALT + 0.2, 0.24, L / 2 - 0.05, ALT / 2, -0.125, '#fffaf0', 0.07); c.caixa(0.24, ALT + 0.2, D + 0.12, -0.125, ALT / 2, D / 2 - 0.06, '#fffaf0', 0.07); c.caixa(L + 0.24, 0.16, D + 0.24, L / 2, -0.075, D / 2, '#ffe9d2', 0.04)
     c.caixa(0.12, 0.74, 0.6, 0.07, 1.6, D - 1.2, '#b9c4cc', 0.05); c.cola('perigo', 0.34, 0.34, 0.135, 1.6, D - 1.2, 1.571); c.tubo(0.025, 0.025, 0.9, 0.05, 2.4, D - 1.2, '#b9c4cc', 6)
-    const BU = [], corda = (a, b, n) => { const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 0.22, a[2] + (b[2] - a[2]) * u]; c.geo(curva(Array.from({ length: 9 }, (_, i) => pt(i / 8)), 0.014, 18, 4), '#8f7f9a'); for (let i = 1; i < n; i++) BU.push(pt(i / n)) }
-    corda([0.1, ALT - 0.1, 0.3], [0.1, ALT - 0.1, D - 0.1], Math.round(D * 0.8)); corda([0.1, ALT - 0.05, 0.3], [L - 0.1, ALT - 0.05, 0.3], Math.round(L * 0.8)); c.caixa(0.1, 0.98, 1.72, 0.05, 1.98, D * 0.46, '#a67856', 0.04); add(c.junta(), mat, casa)
-    const lousa = new T.Mesh(new T.PlaneGeometry(1.54, 0.8).rotateY(1.571).translate(0.108, 1.98, D * 0.46), new T.MeshStandardMaterial({ roughness: 1, map: tela(616, 320, (g, w, h) => { g.fillStyle = '#3f5a4e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.025)'; g.beginPath(); g.ellipse((i * 97) % w, (i * 53) % h, 70, 16, -0.3, 0, 7); g.fill() } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fdf6e6'; cabe(g, $t('Fiado'), 118, MAO, w * 0.8); g.fillText($t('Fiado'), w / 2, 112); g.fillStyle = '#f0c465'; cabe(g, $t('só amanhã'), 92, MAO, w * 0.8); g.fillText($t('só amanhã'), w / 2, 220) }) })); casa.add(lousa)
+    const BU = [], corda = (a, b, n) => { const pt = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 0.12, a[2] + (b[2] - a[2]) * u]; c.geo(curva(Array.from({ length: 9 }, (_, i) => pt(i / 8)), 0.014, 18, 4), '#8f7f9a'); for (let i = 1; i < n; i++) BU.push(pt(i / n)) }
+    corda([0.1, ALT - 0.1, 0.3], [0.1, ALT - 0.1, D - 0.1], Math.round(D * 0.8)); corda([0.1, ALT - 0.05, 0.3], [L - 0.1, ALT - 0.05, 0.3], Math.round(L * 0.8)); c.caixa(0.1, 0.98, 1.72, 0.05, 2.75, D * 0.46, '#b98260', 0.04); add(c.junta(), mat, casa)
+    const lousa = new T.Mesh(new T.PlaneGeometry(1.54, 0.8).rotateY(1.571).translate(0.108, 2.75, D * 0.46), new T.MeshStandardMaterial({ roughness: 1, map: tela(616, 320, (g, w, h) => { g.fillStyle = '#2f7a5c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.025)'; g.beginPath(); g.ellipse((i * 97) % w, (i * 53) % h, 70, 16, -0.3, 0, 7); g.fill() } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fdf6e6'; cabe(g, $t('Fiado'), 118, MAO, w * 0.8); g.fillText($t('Fiado'), w / 2, 112); g.fillStyle = '#ffd23f'; cabe(g, $t('só amanhã'), 92, MAO, w * 0.8); g.fillText($t('só amanhã'), w / 2, 220) }) })); casa.add(lousa)
     const luzes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), bulbo, BU.length); BU.forEach((p, i) => { tmp.position.set(p[0] + 0.02, p[1] - 0.1, p[2] + 0.02); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); luzes.setMatrixAt(i, tmp.matrix) }); casa.add(luzes)
     const pts = []; for (let x = 0; x <= L; x += 0.5) pts.push(x, 0.02, 0, x, 0.02, D); for (let z = 0; z <= D; z += 0.5) pts.push(0, 0.02, z, L, 0.02, z); grade = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), new T.LineBasicMaterial({ color: '#6b7fb8', transparent: true, opacity: 0.28 })); grade.visible = false; casa.add(grade)
-    lampada.position.set(L / 2, 4.8, D / 2); sol.target.position.set(L / 2, 0, D / 2)
+    lampada.position.set(L / 2, 5, D / 2); sol.target.position.set(L / 2, 0, D / 2)
     gotas(); medir()
   }
   const troca = (m, t) => { m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true }
@@ -93,14 +93,14 @@ export function criarCena(tela3d) {
   function porInstancia(o, i, s) { const [x, y, z, rx = 0] = o.f.vagas[i % o.f.vagas.length]; tmp.position.set(x, y + (i >= o.f.vagas.length ? 0.2 : 0), z); tmp.rotation.set(rx, ((i * 37) % 7 - 3) * 0.05, 0); tmp.scale.setScalar(Math.max(0.0001, s * o.f.esc)); tmp.updateMatrix(); o.inst.setMatrixAt(i, tmp.matrix) }
   const situar = (o, x, z, r) => { o.g.position.set(x, 0, z); o.g.rotation.y = r * Math.PI / 2; o.x = x; o.z = z; o.r = r; const c = o.f.ficha; if (c) { const [a, b] = local({ x, z, r }, c[0], c[2] - COISAS[o.k].d / 2); o.ficha = { x: a, y: c[1], z: b } } else o.ficha = { x, y: COISAS[o.k].alt + 0.35, z } }
   let assinatura = '', movSig = '', bandG = null, letreiroG = null, letSig = '', pronta = false
-  // o letreiro fica em pé em cima da parede; o nome de quem abriu vai numa tábua pendurada. Com a melhoria, ganha lâmpadas
+  // o nome da loja em letras grossas, pregadas na parede do fundo. Com a melhoria, ganha lâmpadas em volta
   function letreiro(dono, aceso) {
-    const g = new T.Group(), m = new Molde(), nome = $t('Minibox'), W = 5.1, H = 1.25, placa = (w, h, bg, cor, t, fonte, k) => { const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ roughness: 1, map: tela(Math.round(w * 190), Math.round(h * 190), (c, a, b) => { c.fillStyle = bg; c.fillRect(0, 0, a, b); c.fillStyle = 'rgba(80,30,50,.07)'; for (let i = 1; i < 4; i++) c.fillRect(0, b * i / 4, a, 3); c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; cabe(c, t, b * k, fonte, a * 0.84); c.fillText(t, a / 2, b * 0.54) }) })); return p }
-    m.caixa(W + 0.26, H + 0.26, 0.2, 0, 0, 0, '#f6ead6', 0.12); m.caixa(W, H, 0.06, 0, 0, 0.1, '#cf6f58', 0.05); for (const s of [-1, 1]) { m.caixa(0.16, 0.9, 0.14, s * W * 0.36, -H / 2 - 0.3, -0.02, '#a67856', 0.03); m.geo(curva([[s * W * 0.3, H / 2 + 0.08, 0], [s * W * 0.3, H / 2 + 0.42, 0.2], [s * W * 0.3, H / 2 + 0.36, 0.5]], 0.028, 8, 6), '#56607c'); m.geo(new T.ConeGeometry(0.17, 0.2, 12).translate(s * W * 0.3, H / 2 + 0.32, 0.52), '#56607c') }
-    const p = placa(W - 0.1, H - 0.1, '#cf6f58', '#fff6e4', nome, GORDA, 0.86); p.position.z = 0.135; g.add(p)
-    if (dono) { const w = Math.min(3.2, 0.9 + dono.length * 0.2); m.caixa(w, 0.5, 0.12, 0, -H / 2 - 0.3, 0.16, '#e9bd62', 0.06); const q = placa(w - 0.1, 0.4, '#e9bd62', '#5a3f4e', dono, MAO, 0.8); q.position.set(0, -H / 2 - 0.3, 0.225); g.add(q) }
-    add(m.junta(), mat, g); if (aceso) { const l = [], n = 13; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) l.push([-W / 2 + W * i / n, s * (H / 2 + 0.04)]); for (const s of [-1, 1]) for (let i = 1; i < 4; i++) l.push([s * (W / 2 + 0.04), -H / 2 + H * i / 4]); const b = new T.InstancedMesh(new T.SphereGeometry(0.065, 9, 7), bulbo, l.length); l.forEach(([x, y], i) => { tmp.position.set(x, y, 0.14); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); b.setMatrixAt(i, tmp.matrix) }); g.add(b) }
-    g.position.set(L * 0.55, ALT + 0.98, -0.05); return g
+    const g = new T.Group(), nome = dono ? $t`Minibox ${dono}` : $t('Minibox'), P = 200, H = 1.2, max = L * 0.8 * P, c0 = document.createElement('canvas').getContext('2d'), corpo = cabe(c0, nome, 214, GORDA, max - 60), W = (c0.measureText(nome).width + 60) / P
+    const folhaDe = (dentro, borda) => tela(Math.round(W * P), Math.round(H * P), (c, a, b) => { c.font = `${corpo}px ${GORDA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (borda) { c.lineWidth = 26; c.strokeStyle = borda; c.strokeText(nome, a / 2, b * 0.54) } c.fillStyle = dentro; c.fillText(nome, a / 2, b * 0.54) })
+    const lado = new T.MeshStandardMaterial({ map: folhaDe('#c8323f', '#c8323f'), alphaTest: 0.6, roughness: 0.6 }), frente = new T.MeshStandardMaterial({ map: folhaDe('#ffffff', '#f0525a'), transparent: true, depthWrite: false, roughness: 0.5 }), pl = new T.PlaneGeometry(W, H)
+    for (let i = 0; i < 9; i++) { const o = new T.Mesh(pl, i === 8 ? frente : lado); o.position.z = 0.02 + i * 0.022; o.castShadow = i === 8; o.receiveShadow = i === 8; g.add(o) }
+    if (aceso) { const l = [], n = Math.round(W / 0.36), A = H / 2 - 0.02; for (let i = 0; i <= n; i++) for (const q of [-1, 1]) l.push([-W / 2 + W * i / n, q * A]); const b = new T.InstancedMesh(new T.SphereGeometry(0.06, 9, 7), bulbo, l.length); l.forEach(([x, y], i) => { tmp.position.set(x, y, 0.1); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); b.setMatrixAt(i, tmp.matrix) }); g.add(b) }
+    g.position.set(L * 0.58, 3.55, 0.01); return g
   }
   function montar(e, dono) {
     const t = e.tem.espaco || 0, novoTam = t !== tam; if (novoTam) { tam = t;[L, D] = TAMANHOS[t]; construir(); assinatura = '' }
@@ -144,9 +144,9 @@ export function criarCena(tela3d) {
   }
   function medir() {
     const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); r.setSize(w, h, false); if (!L) return
-    MEIO.set(L / 2, 0.8, D / 2 + 0.5); CANTOS = [[-0.3, 0, 0], [-0.3, ALT, 0], [L, ALT, 0], [L + 0.4, 0, 0], [-0.4, 0, D + 1.8], [L + 0.4, 0, D + 1.8], [0, ALT, D], [L / 2, ALT + 2.1, 0]]
-    let a = 14, b = 130; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; cam.position.copy(MEIO).addScaledVector(DIR, d); cam.lookAt(MEIO); cam.updateMatrixWorld(); const todos = CANTOS.every((p) => { v3.set(...p).project(cam); return Math.abs(v3.x) < 0.985 && v3.y < 0.94 && v3.y > -0.97 }); todos ? (b = d) : (a = d) }
-    const px = Math.min(w, h) > 520 ? 27 : w > h ? 25 : 33, dp = h / (2 * Math.tan(cam.fov * Math.PI / 360) * px); perto = dp < b; inteira = b * 1.05; dist = Math.min(inteira, dp); if (!dAgora) { dAgora = dist; alvo.copy(MEIO) }
+    MEIO.set(L / 2, 1.1, D / 2); CANTOS = [[-0.3, 0, 0], [-0.3, ALT, 0], [L, ALT, 0], [L + 0.4, 0, 0], [-0.3, 0, D + 0.5], [L + 0.4, 0, D + 0.5], [0, ALT, D]]
+    let a = 14, b = 130; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; cam.position.copy(MEIO).addScaledVector(DIR, d); cam.lookAt(MEIO); cam.updateMatrixWorld(); const todos = CANTOS.every((p) => { v3.set(...p).project(cam); return Math.abs(v3.x) < 0.985 && v3.y < 0.95 && v3.y > -0.93 }); todos ? (b = d) : (a = d) }
+    const px = Math.min(w, h) > 520 ? 30 : w > h ? 25 : 33, dp = h / (2 * Math.tan(cam.fov * Math.PI / 360) * px); perto = dp < b; inteira = b; dist = Math.min(inteira, dp); if (!dAgora) { dAgora = dist; alvo.copy(MEIO) }
   }
   addEventListener('resize', medir)
   const ajustar = criarQualidade({ max: Math.min(devicePixelRatio || 1, 2), min: toque ? 1 : 0.8, mudar: (q) => { r.setPixelRatio(q); r.setSize(innerWidth, innerHeight, false) }, semSaida: () => { meio = true } }); let meio = false, par = 0
@@ -154,7 +154,7 @@ export function criarCena(tela3d) {
 
   /* ---------- luz do dia ---------- */
   //            hora, céu, chão, força, sol, força, posição do sol, fundo alto, fundo baixo, lâmpada
-  const HORAS = [[0, '#fff6ec', '#e3cbb8', 1.9, '#ffe9cc', 2.1, [-8, 14, 16], '#a9cbd8', '#f3dcc4', 0], [0.3, '#fdfbf6', '#e2d3c4', 2.05, '#fff5e4', 2.15, [6, 20, 13], '#9cc4d8', '#dfe6dc', 0], [0.62, '#ffeeda', '#e5b797', 1.8, '#ffcb93', 2.7, [17, 13, 11], '#a9bfd0', '#f2d2b0', 0.12], [0.82, '#ffd9c9', '#c98f9f', 1.4, '#ffa56e', 2.5, [21, 8, 9], '#a08fb8', '#eeb196', 0.75], [1, '#b9b8ea', '#7d6a9c', 1.15, '#9ea3ec', 0.9, [14, 14, 10], '#4a4a7c', '#7f739f', 1]]
+  const HORAS = [[0, '#fff6ea', '#ffd9b8', 1.85, '#ffe8c4', 2.3, [-6, 13, 17], '#7cc8f7', '#ffe6cf', 0], [0.3, '#ffffff', '#ffe6d2', 2.05, '#fff8ea', 2.3, [5, 19, 15], '#6bbdf5', '#cdeaff', 0], [0.62, '#fff0de', '#ffc9a4', 1.75, '#ffd29a', 2.6, [17, 12, 12], '#7fb6ee', '#ffe0ba', 0.1], [0.82, '#ffdacc', '#e8a0b4', 1.45, '#ffae78', 2.4, [21, 8, 10], '#9a86dc', '#ffbd9c', 0.7], [1, '#c0c4ff', '#9a7ac4', 1.3, '#a6aeff', 0.9, [14, 14, 10], '#3f468f', '#8f7ac8', 1]]
   const cA = new T.Color(), cB = new T.Color(); let escuro = 0, molha = 0, corFundo = ''
   function hora(u, dt, luzCaiu, toro) {
     escuro += ((luzCaiu ? 1 : 0) - escuro) * Math.min(1, dt * 9); molha += ((toro ? 1 : 0) - molha) * Math.min(1, dt * 1.6)
