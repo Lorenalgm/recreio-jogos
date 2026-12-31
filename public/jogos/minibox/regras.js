@@ -41,7 +41,8 @@ export class Partida {
     for (const e of this.abertos) { const m = PRODUTOS[e].maq; this.est[e] = { n: m ? 0 : this.cap(), m: 0, t: 0 } }
     this.est[0].n = this.dia === 1 ? 1 : this.cap()       // no primeiro dia a farinha já começa acabando: é a primeira coisa a aprender
     const media = this.abertos.reduce((s, e) => s + PRODUTOS[e].preco, 0) / this.abertos.length
-    this.meta = Math.round((DUR / this.intervalo()) * this.tamanho() * media * (1.02 + Math.min(0.26, this.dia * 0.04)) / 5) * 5
+    let vem = DUR / this.intervalo(); if (vem > 46) vem = 46 + (vem - 46) * 0.12       // turma grande: a loja não atende mais que isso
+    this.meta = Math.round(vem * this.tamanho() * media * (1.02 + Math.min(0.26, this.dia * 0.04)) / 5) * 5
     this.evt = this.dia > 1 ? entre(38, 80) : 0
     this.fixo = this.prev; this.prev = null
     this.nobre = entre(18, 70); this.nobre2 = this.dia > 2 ? entre(80, 120) : 0
