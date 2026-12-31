@@ -63,6 +63,13 @@ function colorir(g, m) {
   const c = m.material.color, p = g.attributes.position, a = new Float32Array(p.count * 3); g.computeBoundingBox(); const y0 = g.boundingBox.min.y, h = Math.max(0.01, g.boundingBox.max.y - y0)
   for (let i = 0; i < p.count; i++) { const k = 0.74 + 0.26 * Math.min(1, ((p.getY(i) - y0) / h) * 1.5); a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k * (0.97 + 0.03 * k); a[i * 3 + 2] = c.b * Math.min(1, k * 1.06) } g.setAttribute('color', new T.BufferAttribute(a, 3))
 }
+// Peça com um material por face custa um desenho por face. As faces do mesmo material ficam seguidas e viram um só
+function juntarFaces(g, mats) {
+  const unicos = [...new Set(mats)], idx = g.index ? [...g.index.array] : null, partes = unicos.map((m) => g.groups.filter((q) => mats[q.materialIndex] === m)), novo = []
+  for (const l of partes) for (const q of l) for (let i = q.start; i < q.start + q.count; i++) novo.push(idx ? idx[i] : i)
+  g.setIndex(novo); g.clearGroups(); let de = 0; partes.forEach((l, i) => { const n = l.reduce((a, q) => a + q.count, 0); g.addGroup(de, n, i); de += n })
+  return unicos
+}
 function fundir(grupo) {
   const lotes = new Map(); grupo.updateMatrixWorld(true)
   for (const m of [...grupo.children]) {
@@ -72,7 +79,7 @@ function fundir(grupo) {
   for (const l of lotes.values()) {
     const liso = l[0].material.userData.liso; if (l.length < 2 && !liso) continue
     const g = mergeGeometries(l.map((m) => { let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); q.clearGroups(); for (const n in q.attributes) if (!['position', 'normal', 'uv'].includes(n)) q.deleteAttribute(n); if (liso) colorir(q, m); return q }))
-    const m = new T.Mesh(g, liso ? plasticoDe(l[0].material.roughness) : l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = true; for (const x of l) { grupo.remove(x); x.geometry.dispose() } m.userData.vivo = 1; grupo.add(m)
+    const m = new T.Mesh(g, liso ? plasticoDe(l[0].material.roughness) : l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = true; for (const x of l) { grupo.remove(x); x.geometry.dispose() } m.userData.vivo = 1; m.matrixAutoUpdate = false; grupo.add(m)
   }
   for (const f of grupo.children) if (f.isGroup) fundir(f)   // o que se mexe também junta, dentro do próprio grupo
 }
@@ -90,7 +97,7 @@ export function criarCenario(tela3d) {
   const liso = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) { const m = new T.MeshStandardMaterial({ color, roughness: 0.42, ...o }); m.userData.liso = 1; mats.set(k, m) } return mats.get(k) }
   const rosto = (pai, tipo, x, y, z, q, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(q, q), cara(tipo)); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 2; pai.add(m); return m }
   const vivo = (m) => { m.userData.vivo = 1; return m }
-  const add = (geo, mat, x, y, s, pai = cena) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, -s); m.castShadow = m.receiveShadow = true; pai.add(m); return m }
+  const add = (geo, mat, x, y, s, pai = cena) => { if (Array.isArray(mat)) mat = juntarFaces(geo, mat); const m = new T.Mesh(geo, mat); m.position.set(x, y, -s); m.castShadow = m.receiveShadow = true; pai.add(m); return m }
   const grupo = (x, y, s) => { const g = new T.Group(); g.position.set(x, y, -s); cena.add(g); return g }
 
   // céu e piscina
@@ -234,11 +241,11 @@ export function criarCenario(tela3d) {
   const mapaBola = tela(256, 128, (g) => { [PERIGO, '#fff', PERIGO, '#fff', PERIGO, '#fff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 43, 0, 43, 128) }) }), matBola = new T.MeshStandardMaterial({ map: mapaBola, roughness: 0.35 }), rosca = F.tema === 'doceria', pedraBola = new T.MeshStandardMaterial({ map: tela(256, 128, (g) => { g.fillStyle = '#6a4258'; g.fillRect(0, 0, 256, 128); g.strokeStyle = PERIGO; g.lineWidth = 9; g.lineJoin = 'round'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 44, 0); g.lineTo(i * 44 + 18, 40); g.lineTo(i * 44 + 4, 80); g.lineTo(i * 44 + 22, 128); g.stroke() } }), roughness: 0.8 }); bol = Array.from({ length: F.bolas.length > 1 ? 14 : 8 }, () => vivo(add(new T.SphereGeometry(1, 24, 16), rosca ? liso('#fff3f7', { roughness: 0.35 }) : F.tema === 'vulcao' ? pedraBola : matBola, 0, -50, 0))); if (rosca) for (const m of bol) for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1 - (i + 0.5) / 4.5, q = Math.sqrt(1 - y * y); add(new T.CapsuleGeometry(0.06, 0.2, 3, 6).rotateZ(i), liso(LISTA[i % 6]), Math.cos(a) * q, y, Math.sin(a) * q, m).castShadow = false }
 
   // paredes de portas
-  portasM = []; const larg = LARGURA / PORTAS, rostoPorta = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 16, 24, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 5, 131, 6.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,110,145,.7)'; g.beginPath(); g.ellipse(x + (x < 128 ? -30 : 30), 172, 17, 11, 0, 0, 7); g.fill(); g.fillStyle = '#15233f' } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
+  portasM = []; const matPorta = new Map(), larg = LARGURA / PORTAS, rostoPorta = (cor) => tela(256, 320, (g) => { g.fillStyle = cor; g.fillRect(0, 0, 256, 320); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(22, 22, 212, 276); g.fillStyle = '#15233f'; for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 140, 16, 24, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 5, 131, 6.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,110,145,.7)'; g.beginPath(); g.ellipse(x + (x < 128 ? -30 : 30), 172, 17, 11, 0, 0, 7); g.fill(); g.fillStyle = '#15233f' } g.strokeStyle = '#15233f'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(128, 172, 30, 0.35, Math.PI - 0.35); g.stroke() })
   F.paredes.forEach((s, i) => {
     add(new RoundedBoxGeometry(LARGURA + 0.8, 0.9, 1.1, 3, 0.3), liso('#ffffff'), 0, 4.5, s)
     for (let j = 0; j <= PORTAS; j++) add(new T.CylinderGeometry(0.28, 0.28, 4.4, 12), liso('#ffffff'), j * larg - LARGURA / 2, 2.2, s)
-    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? new T.MeshStandardMaterial({ map: rostoPorta(cor) }) : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); vivo(m); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
+    for (let j = 0; j < PORTAS; j++) { const cor = LISTA[(i * 2 + j) % 6], frente = matPorta.get(cor) || new T.MeshStandardMaterial({ map: rostoPorta(cor) }); matPorta.set(cor, frente); const m = add(new RoundedBoxGeometry(larg - 0.6, 4, 0.4, 2, 0.12), [0, 1, 2, 3, 4, 5].map((f) => f > 3 ? frente : liso(cor)), (j + 0.5) * larg - LARGURA / 2, 2.05, s); vivo(m); portasM.push({ m, casa: m.position.clone(), voa: 0 }) }
   })
 
   // baleias que cospem água atravessado

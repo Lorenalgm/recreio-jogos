@@ -14,12 +14,14 @@ mat.onBeforeCompile = (sh) => {
     // na curva a cor fica mais funda e quente, como luz que entra um pouco no plástico
     .replace('#include <lights_fragment_begin>', 'float curva = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 1.8); material.diffuseColor = mix(material.diffuseColor, material.diffuseColor * material.diffuseColor * vec3(1.05, 1.02, .95), curva * .5 * clamp(vBrilho, 0., 1.));\n #include <lights_fragment_begin>')
 }
+// quem está longe é uma peça só, sem o verniz: ali o Gude tem uns 15 pixels
+const LONGE = 22, matLonge = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.62 })
 // estúdio só dos Gudes: uma janela grande e macia de um lado, um rebatedor do outro
 export function prepararVinil(r) {
   const c = new T.Scene(), luz = (cor, k, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(cor).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); c.add(m) }
   c.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.MeshBasicMaterial({ color: '#b9a3ad', side: T.BackSide })))
   luz('#fff6e6', 9, 9, 9, -7, 8, 6); luz('#ffffff', 5, 7, 5, 8, 7, -5); luz('#ffd9e6', 2.2, 14, 5, 9, 1, 7); luz('#8d6f7c', 1, 22, 22, 0, -9, 0)
-  const pm = new T.PMREMGenerator(r); mat.envMap = pm.fromScene(c, 0.05).texture; mat.needsUpdate = true; pm.dispose()
+  const pm = new T.PMREMGenerator(r); mat.envMap = pm.fromScene(c, 0.05).texture; mat.needsUpdate = true; matLonge.envMap = mat.envMap; matLonge.needsUpdate = true; pm.dispose()
 }
 // sombra macia de contato: escurece debaixo do chapéu, perto do chão e na axila
 function contato(g, topo, base) {
@@ -118,6 +120,16 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
   const HY = altura(F.chapeu[0]), cara = new T.Mesh(caraDe('normal'), mat), chap = doChapeu.length ? new T.Mesh(mergeGeometries(doChapeu), mat) : null
   corpo.add(cara); if (chap) { chap.castShadow = true; chap.position.y = HY; corpo.add(chap) }
   corpo.castShadow = true; g.add(corpo); cena.add(g)
+  let inteiro = null
+  const deLonge = (sim) => {
+    if (sim && !inteiro) {
+      const l = [corpo.geometry, caraDe('normal')]; if (chap) l.push(chap.geometry.clone().translate(0, HY, 0))
+      for (const s of [-1, 1]) l.push(guarda('pe' + s + cor, () => pe(s, cor)).clone().translate(s * 0.2, 0.13, 0), bracoGeo.clone().rotateZ(s * 0.4).translate(s * (F.braco[0] * 0.0195 + 0.005), altura(F.braco[1]) + 0.06, 0))
+      inteiro = new T.Mesh(mergeGeometries(l), matLonge); inteiro.castShadow = true; g.add(inteiro)
+    }
+    if (inteiro) inteiro.visible = sim; corpo.visible = !sim; for (const m of [...pes, ...maos]) m.visible = !sim
+  }
+  let longe = false
   // estrelinhas em volta da cabeça de quem apanhou
   const roda = new T.Group(); for (let i = 0; i < 4; i++) { const m = new T.Mesh(guarda('zonzo' + i % 2, () => pintar(estrela(0.13), i % 2 ? '#ffffff' : '#ffd23f')), mat); m.position.set(Math.cos(i * 1.571) * 0.62, 0, Math.sin(i * 1.571) * 0.62); roda.add(m) } roda.visible = false; cena.add(roda)
   const tag = document.createElement('b'); tag.textContent = nome; tag.className = eu ? 'tag eu' : 'tag'; document.getElementById('tags').append(tag)
@@ -130,7 +142,8 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
     // mola: v < 1 amassa, v > 1 estica; ela mesma balança até parar
     pulso(v) { sq = v; vsq = 0 },
     tomar() { hv = 6.5; hg = 9 * (Math.random() < 0.5 ? -1 : 1); tFace = 0.5 },
-    mover(p, dt, t) {
+    mover(p, dt, t, dist = 0) {
+      const l = !eu && dist > (longe ? LONGE - 2 : LONGE); if (l !== longe) deLonge(longe = l)
       g.visible = !(p.morto > 0); if (!g.visible) { roda.visible = false; mole = giraV = 0; estavaTonto = false; hy = 0; return }
       const v = Math.hypot(p.vx, p.vs), h = Math.min(dt, 1 / 30), k = (r) => 1 - Math.exp(-r * dt), tonto = p.tonto > 0, peixe = p.peixe > 0, q = p.v || p
       fase += v * dt * (1.75 + 0.5 / (1 + v)); tT = tonto ? tT + dt : 0; tFace -= dt; tAr = p.chao ? 0 : tAr + dt; tChao = p.chao ? tChao + dt : 0
@@ -155,7 +168,7 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
       meio.set(0, 0.82, 0).applyQuaternion(g.quaternion); g.position.set(q.x - meio.x * peso, q.y + (alto - meio.y) * peso, -q.s - meio.z * peso)
       const e = Math.max(0.5, Math.min(1.55, sq)), a = p.chao ? Math.min(1, v / 6) : 0, so = 1 / Math.sqrt(e); corpo.scale.set(so, e, so)
       const sobe = p.chao && !tonto && !peixe ? Math.abs(Math.sin(fase)) * 0.11 * a : 0, respira = p.chao && v < 0.4 ? Math.sin(t * 2.6 + prox) * 0.012 : 0
-      corpo.position.y = sobe + 0.28 * (1 - e) * 0.4; corpo.scale.y += respira; corpo.rotation.y = Math.sin(fase) * 0.16 * a; corpo.rotation.x = 0
+      corpo.position.y = sobe + 0.28 * (1 - e) * 0.4; corpo.scale.y += respira; corpo.rotation.y = Math.sin(fase) * 0.16 * a; corpo.rotation.x = 0; if (longe) { inteiro.scale.copy(corpo.scale); inteiro.position.y = corpo.position.y }
       // ---- pés: correm, balançam no ar, batem perna no mergulho
       const pavor = !festa && !p.chao && !tonto && !peixe && (tAr > 1 || q.y < -1)
       pes.forEach((m, i) => {
@@ -175,6 +188,6 @@ export function criarBoneco(cena, { nome, cor, chapeu: ch = 0, eu }) {
       faz(tonto || deita > 0.35 ? 'tonto' : tFace > 0 || pavor ? 'susto' : peixe ? 'esforco' : festa ? 'feliz' : !p.chao && tAr < 0.45 && (p.vy || 0) > 2 ? 'feliz' : !F.feliz && (t + prox0) % 3.7 < 0.11 ? 'pisca' : 'normal')
       roda.visible = tonto && tT > 0.15; if (roda.visible) { meio.set(0, 1.75, 0).applyQuaternion(g.quaternion); roda.position.set(g.position.x + meio.x, g.position.y + Math.max(0.75, meio.y + 0.1), g.position.z + meio.z); roda.rotation.y = t * 6; roda.scale.setScalar(Math.min(1, (tT - 0.15) * 6)); roda.children.forEach((m, i) => { m.rotation.y = -t * 9; m.position.y = Math.sin(t * 7 + i * 1.6) * 0.09 }) }
     },
-    tirar() { cena.remove(g, roda); tag.remove(); corpo.geometry.dispose(); chap?.geometry.dispose() },
+    tirar() { cena.remove(g, roda); tag.remove(); corpo.geometry.dispose(); chap?.geometry.dispose(); inteiro?.geometry.dispose() },
   }
 }

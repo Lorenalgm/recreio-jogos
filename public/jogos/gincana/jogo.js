@@ -237,7 +237,7 @@ function quadro() {
   Som.ritmo.bpm = prova.fase === 'jogo' && tempo() > 0 ? (eu.s > mundo.f.chegada * 0.8 ? 168 : 150) : 118; Som.ritmo.tom = [0, 3, -4, -2][prova.fi]
   if (gritoAte && n > gritoAte) { $('grito').textContent = ''; gritoAte = 0 }
   // quem vem pela rede não traz o evento da pancada: o próprio boneco avisa
-  for (const p of corpos()) { p.b3.mover(p, dt, t); if (p.b3.apanhou() && p.a && Math.abs(p.s - eu.s) < 30) imp.estalo(p.x, p.y + 1, p.s, 1.1) }
+  for (const p of corpos()) { p.b3.mover(p, dt, t, Math.abs(p.s - eu.s)); if (p.b3.apanhou() && p.a && Math.abs(p.s - eu.s) < 30) imp.estalo(p.x, p.y + 1, p.s, 1.1) }
   // poeirinha de quem está correndo de verdade
   if (eu.chao && !eu.f && Math.hypot(eu.vx, eu.vs) > 6.5 && (passada -= dt) < 0) { passada = 0.17; const w = eu.v || eu; imp.poeira(w.x - eu.vx * 0.05, w.y, w.s - eu.vs * 0.05, 1, 0.5, 0.12) }
   if (eu.chao && eu.peixe > 0 && (passada -= dt) < 0) { passada = 0.05; const w = eu.v || eu; imp.poeira(w.x, w.y, w.s, 2, 1.4, 0.13) }

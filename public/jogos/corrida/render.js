@@ -2,11 +2,37 @@ const ms = (value) => (value == null ? '—' : Math.round(value) + ' ms')
 import * as T from 'three'
 import { point, L, M, paints, usarPercurso, CARGA } from './course.js'
 import { align, construir } from './mundo.js'
+import { criarEfeitos } from './efeitos.js'
+import { COR } from './cor.js'
 const box = new T.BoxGeometry(),
   rod = new T.CylinderGeometry(1, 1, 1, 12),
   ball = new T.SphereGeometry(1, 12, 8),
   cone = new T.ConeGeometry(1, 1, 8),
   pi = Math.PI
+const TOQUE = matchMedia('(pointer:coarse)').matches
+let reflexo = null // céu do mapa em uso, refletido no verniz
+// ---------- sombra do carro ----------
+// Mancha macia no formato do carro: escura só debaixo dele, some logo depois da lataria.
+const SOMBRA = [3.9, 5.7] // largura e comprimento
+const manchaSombra = (() => {
+  const w = 96,
+    h = 140,
+    c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const g = c.getContext('2d'),
+    a = g.createImageData(w, h)
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      // distância até um retângulo arredondado do tamanho do carro
+      const x = Math.max(0, Math.abs(((i + 0.5) / w - 0.5) * SOMBRA[0]) - 0.55),
+        y = Math.max(0, Math.abs(((j + 0.5) / h - 0.5) * SOMBRA[1]) - 1.45),
+        u = Math.max(0, 1 - Math.hypot(x, y) / 1.38)
+      a.data.set([255, 255, 255, 255 * u * u * (3 - 2 * u)], (j * w + i) * 4)
+    }
+  g.putImageData(a, 0, 0)
+  return new T.CanvasTexture(c)
+})()
 const cache = new Map()
 function mesh(g, geo, c, x, y, z, w, h, d) {
   if (!cache.has(c)) cache.set(c, new T.MeshStandardMaterial({ color: c }))
@@ -17,7 +43,7 @@ function mesh(g, geo, c, x, y, z, w, h, d) {
   return o
 }
 // Bake colored bodywork into one draw call, keeping the wheels independent.
-function bake(g) {
+function bake(g, verniz) {
   const pos = [],
     norm = [],
     colors = [],
@@ -43,11 +69,14 @@ function bake(g) {
   ])
     geo.setAttribute(name, new T.Float32BufferAttribute(data, 3))
   geo.setIndex(indices)
+  // verniz leve; no celular é só um brilho mais vivo, que sai de graça
   const out = new T.Mesh(
     geo,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.08 }),
+    verniz && !TOQUE
+      ? new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.05, clearcoat: 0.55, clearcoatRoughness: 0.18, envMap: reflexo, envMapIntensity: 0.3 })
+      : new T.MeshStandardMaterial({ vertexColors: true, roughness: verniz ? 0.42 : 0.54, metalness: 0.08 }),
   )
-  out.castShadow = false
+  out.castShadow = false // a sombra do carro é a mancha macia
   out.receiveShadow = true
   g.add(out)
   return out
@@ -64,7 +93,6 @@ function kart(scene, id, style, paint) {
     rally = style === 1,
     rs = style === 2
   const wheels = []
-  part(ball, 0x303651, 0, 0.065, 0, 1.35, 0.035, 2.03)
   part(box, dark, 0, 0.39, 0, 2.16, 0.25, 3.62)
   part(box, c, 0, 0.69, 0, 2.18, 0.52, 3.6)
   part(ball, c, 0, 0.87, 0.14, 1.14, 0.48, 1.86)
@@ -126,7 +154,7 @@ function kart(scene, id, style, paint) {
   const chama = bake(flame)
   chama.material.emissive.setHex(0xff7a1f)
   chama.material.emissiveIntensity = 0.6
-  const body = bake(g),
+  const body = bake(g, true),
     surfaces = [body, ...wheels.map((w) => bake(w)), chama]
   // A single low-poly silhouette for opponents in the distance.
   const simple = new T.Group()
@@ -143,12 +171,11 @@ function kart(scene, id, style, paint) {
   g.add(lite)
   surfaces.push(lite)
   const shadow = new T.Mesh(
-    new T.CircleGeometry(1, 26),
-    new T.MeshBasicMaterial({ color: 0x17223b, opacity: 0.28, transparent: true, depthWrite: false }),
+    new T.PlaneGeometry(...SOMBRA),
+    new T.MeshBasicMaterial({ map: manchaSombra, color: 0x141a30, opacity: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
   )
-  shadow.scale.set(1.56, 2.29, 1)
   shadow.rotation.x = -pi / 2
-  shadow.position.y = 0.109
+  shadow.position.y = 0.06
   g.add(shadow)
   return {
     g,
@@ -183,13 +210,14 @@ export async function rendererForGame() {
   scene.add(sun, sun.target, ambiente)
   renderer.shadowMap.type = T.PCFSoftShadowMap
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.setScalar(TOQUE ? 1024 : 2048)
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.05
+  sun.shadow.intensity = 0.5 // sombra clara: marca o chão sem virar mancha escura na pista
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 0.1, far: 220 })
   sun.shadow.camera.updateProjectionMatrix()
   scene.fog = new T.Fog(0xffffff, 100, 400)
-  const ceu = { alto: { value: new T.Color() }, baixo: { value: new T.Color() }, halo: { value: new T.Color() }, sol: { value: new T.Vector3() } }
+  const ceu = { alto: { value: new T.Color() }, baixo: { value: new T.Color() }, halo: { value: new T.Color() }, sol: { value: new T.Vector3() }, tela: { value: 1 } }
   const sky = new T.Mesh(
     new T.SphereGeometry(1500, 32, 20),
     new T.ShaderMaterial({
@@ -197,12 +225,13 @@ export async function rendererForGame() {
       depthWrite: false,
       uniforms: ceu,
       vertexShader: 'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform vec3 alto,baixo,halo,sol;varying vec3 dir;
+      fragmentShader: `uniform vec3 alto,baixo,halo,sol;uniform float tela;varying vec3 dir;
 void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
  vec3 c=mix(baixo,alto,smoothstep(-.02,.5,n.y));
  c=mix(c,halo,pow(l,7.)*.42);c+=halo*(pow(l,60.)*.35+smoothstep(.9975,.9985,l));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
+ if(tela>.5)${COR}
 }`,
     }),
   )
@@ -236,6 +265,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     renderer.setPixelRatio(ratio)
     renderer.setSize(innerWidth, innerHeight)
     renderer.shadowMap.enabled = !low
+    envernizar()
     renderer.shadowMap.needsUpdate = true
     nevoa()
   }
@@ -247,7 +277,8 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     resize()
   }
   // ---------- mapa ----------
-  const mundos = []
+  const mundos = [],
+    models = new Map()
   let mundo = null
   const nuvens = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ fog: false }), 90),
     tmp = new T.Object3D()
@@ -271,6 +302,32 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     Object.assign(mundo.cena.fog, { near: scene.fog.near, far: scene.fog.far })
     mundo.aguaPerto?.(scene.fog.near, scene.fog.far)
   }
+  // o céu de cada mapa vira o reflexo do verniz; em 'Desempenho' o verniz sai
+  const reflexos = []
+  function refletir(i) {
+    if (TOQUE) return
+    if (!reflexos[i]) {
+      const pmrem = new T.PMREMGenerator(renderer),
+        so = new T.Scene()
+      ceu.tela.value = 0
+      sky.position.set(0, 0, 0)
+      so.add(sky)
+      reflexos[i] = pmrem.fromScene(so, 0.03, 1, 1700).texture
+      scene.add(sky)
+      ceu.tela.value = 1
+      pmrem.dispose()
+    }
+    reflexo = reflexos[i]
+    envernizar()
+  }
+  function envernizar() {
+    if (TOQUE) return
+    for (const { body: { material: m } } of models.values()) {
+      m.clearcoat = low ? 0 : 0.55
+      m.envMap = low ? null : reflexo
+      m.needsUpdate = true
+    }
+  }
   const podium = new T.Group()
   scene.add(podium)
   function mapa(i) {
@@ -284,17 +341,17 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
     ceu.halo.value.setHex(c.halo)
     ceu.sol.value.set(...c.sol).normalize()
     sun.color.setHex(l.sol)
-    sun.intensity = l.forca
+    sun.intensity = l.forca * 1.22
     ambiente.color.setHex(l.ceu)
     ambiente.groundColor.setHex(l.chao)
-    ambiente.intensity = l.ambiente
+    ambiente.intensity = l.ambiente * 0.86
+    refletir(i)
     nuvens.material.color.setHex(nuvem)
     align(podium, 0)
     lastShadow = -Infinity
     previous = ''
     nevoa()
   }
-  const models = new Map()
   for (let i = 0; i < 3; i++) {
     const o = mesh(podium, box, [0xffc33e, 0xc4d3e4, 0xd98a57][i], [0, 3.8, -3.8][i], [1, 0.66, 0.38][i], 0, 3.63, [2, 1.32, 0.76][i], 5)
     o.receiveShadow = true
@@ -313,6 +370,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
   const vento = new T.InstancedMesh(box, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, fog: false, depthWrite: false }), 26)
   vento.frustumCulled = false
   scene.add(vento)
+  const efeitos = criarEfeitos(scene, TOQUE)
   let last = performance.now(),
     previous = '',
     balanco = 0,
@@ -352,6 +410,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
         a?.remove()
         a = kart(scene, p.id, p.car, p.paint)
         models.set(p.id, a)
+        if (low) envernizar()
       }
       const own = p.id === focus
       const delta = ((p.d - me.d + L * 10 + L / 2) % L) - L / 2
@@ -384,8 +443,10 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
         a.g.rotateX(a.bico)
         if (p.hit) a.g.rotateY(Math.sin(now * 0.03) * 0.16 * p.hit)
       }
-      a.shadow.position.y = 0.109 - (end || preview ? 0 : h)
-      a.shadow.scale.set(1.56 * (1 + h * 0.08), 2.29 * (1 + h * 0.08), 1)
+      // no salto a mancha fica no chão, abre e clareia
+      a.shadow.position.y = 0.06 - (end || preview ? 0 : h)
+      a.shadow.scale.setScalar(1 + h * 0.08)
+      a.shadow.material.opacity = 0.6 / (1 + (end || preview ? 0 : h) * 0.45)
       a.flame.visible = !!p.b && !end
       if (p.b) a.flame.scale.z = 0.8 + 0.35 * Math.sin(now * 0.05 + p.id)
       if (!simplified) for (const wheel of a.wheels) wheel.rotation.x += dt * p.v * 2
@@ -508,6 +569,7 @@ void main(){vec3 n=normalize(dir);float l=max(0.,dot(n,sol));
       }
       vento.instanceMatrix.needsUpdate = true
     }
+    efeitos.quadro({ now, dt, ps, models, cam, phase, low, trocou: change, altura: renderer.domElement.height })
     renderer.render(scene, cam)
     if (!fpsTime || change) {
       fpsTime = now

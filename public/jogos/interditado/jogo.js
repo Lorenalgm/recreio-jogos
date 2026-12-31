@@ -1,7 +1,7 @@
-import { QUADRO, SINETA, SALAS, TIPOS, MAO, W, H, andar, raio, enxerga, salaEm, longe, rumo, LIXEIRAS, lixeiraPerto } from './mapa.js'
-import { VISAO, VISAO_FISCAL, VISAO_ESCURO, PASSO, FOTO, MINIMO } from './regras.js'
+import { QUADRO, SINETA, SALAS, TIPOS, MAO, W, H, andar, raio, enxerga, salaEm, longe, rumo, LIXEIRAS, lixeiraPerto, PORTAS, trancar, cel } from './mapa.js'
+import { VISAO, VISAO_FISCAL, VISAO_ESCURO, VISAO_FUMACA, PASSO, CAFE, FOTO, MINIMO } from './regras.js'
 import { sala, agir, contar, chat, estouDentro, aoVirar } from './sala.js'
-import { planta, problema, cozinheiro, bola, pose, FOGOES } from './desenho.js'
+import { planta, problema, cozinheiro, bola, pose, trancada, susto } from './desenho.js'
 import { abrir } from './tarefas.js'
 import { criarHistoria } from './historia.js'
 
@@ -10,7 +10,7 @@ const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches
 const tela = $('tela'), g = tela.getContext('2d')
 const mim = { x: SINETA.x, y: SINETA.y + 1.7, vx: 0, vy: 0, lado: 1, anda: 0, liso: 0, firme: 0, gira: 0 }
 const bonecos = new Map(), coisas = new Map(), teclas = new Set(), po = [], ditos = []
-let r = null, s = { fiscal: false, desc: 0, apronta: 0, sinos: 0, socios: [] }, sEm = 0, rEm = 0, tp = 0, fase = '', dedo = null, visao = VISAO, faz = null, voto, mapa = planta(72), lados = 0, altos = 0, encostou = 0, tremor = 0
+let r = null, s = { fiscal: false, desc: 0, apronta: 0, sinos: 0, socios: [] }, sEm = 0, rEm = 0, tp = 0, fase = '', dedo = null, visao = VISAO, faz = null, voto, mapa = planta(72), lados = 0, altos = 0, encostou = 0, tremor = 0, bateu = 0
 const eu = () => r?.ps.find((p) => p.i === sala.eu)
 const pessoa = (id) => r.ps.find((p) => p.i === id)
 const nome = (id) => pessoa(id)?.n || $t('Alguém')
@@ -43,10 +43,41 @@ function dica(k) { // uma vez só pra cada papel
 const semDica = () => { clearTimeout(dicaT); $('dica').hidden = true }
 $('dica').lastElementChild.onclick = () => { semDica(); tela.focus() }
 
+/* ---------- o que muda a cada partida ---------- */
+const VAPOR = [[13.5, 9.5], [14.5, 9.5], [19.5, 12.5], [20.5, 12.5]].map(([x, y]) => ({ x, y }))
+const IMPREVISTOS = {
+  cafe: () => [$t('Café forte pra todo mundo!'), $t('Todo mundo corre mais.')],
+  patroa: () => [$t('Dona Cida está nas câmeras!'), $t('Agora ninguém consegue fotografar.')],
+  cano: (o) => [$t`Estourou um cano ${o}!`, $t('O chão de lá escorrega.')],
+  fumaca: () => [$t('A panela queimou!'), $t('Na cozinha, só dá pra ver de perto.')],
+  critico: (o) => [$t`Tem crítico ${o}!`, $t('Cada conserto lá vale 2.')],
+  excursao: () => [$t('Chegou uma excursão!'), $t('Vai sobrar louça no salão.')],
+  entrega: (o) => [$t`Entrega errada ${o}!`, $t('Mandaram comida estragada.')],
+  ratos: () => [$t('Tem rato vindo do beco!'), $t('Quem pega primeiro?')],
+}
+const DESENHO = { cano: 'pia', excursao: 'louca', entrega: 'podre', ratos: 'rato' }
+const TRUQUES = {
+  ratos: [$t('Soltar ratos'), $t('Solta três ratos de uma vez pra ocupar a equipe.')],
+  oleo: [$t('Derramar óleo'), $t('Espalha três poças em volta de você. Quem passa correndo escorrega.')],
+  alarme: [$t('Alarme falso'), $t('Todo mundo vê um fogo que não existe, num fogão longe de você.')],
+  atraso: [$t('Atrasar a multa'), $t('A próxima multa só cai 8 segundos depois da foto. Dá tempo de sair de perto.')],
+}
+// o imprevisto t está valendo onde eu estou?
+const vale = (t) => { const e = r?.ev; return !!e && e.t === t && !e.a && (e.s < 0 || SALAS[e.s] === salaEm(mim.x, mim.y)) }
+function imprevisto() {
+  const e = fase === 'jogo' && r.ev, c = $('imprevisto'); c.hidden = !e; if (!e) return memo.ev = ''
+  const [cv, d, barra] = c.children, [t, x] = IMPREVISTOS[e.t](SALAS[e.s]?.onde), seg = Math.max(1, Math.ceil((e.a || e.f) / 1000))
+  if (novo('ev', [e.t, !e.a])) { c.className = 'papel ' + (e.a ? 'aviso' : ''); pose(cv, 44, 44, 38, (g) => { g.translate(0, .06); (susto[e.t] || problema[DESENHO[e.t]])(g, 0) }); melodia(e.a ? [587, 440, 587] : [523, 784], .12); semDica() }
+  texto(d.children[0], t); texto(d.children[1], e.a ? $t`${x} Em ${seg} s.` : x)
+  barra.style.transform = `scaleX(${e.a ? 1 - e.a / 4000 : Math.min(1, e.f / (DURA[e.t] || 6000))})`
+}
+const DURA = { cafe: 18000, patroa: 12000, cano: 18000, fumaca: 16000, critico: 20000 }
+const noFogo = (q) => (cel(q.x, q.y + 1) === 2 ? .8 : -1.1) // o fogo aparece em cima do fogão, que pode estar na frente ou atrás do lugar
+
 /* ---------- o que chega da sala ---------- */
 sala.aoSegredo = (n) => { s = n; sEm = agora() }
 sala.aoRetrato = (n) => {
-  const v = r; r = n; rEm = agora()
+  const v = r; r = n; rEm = agora(); trancar(n.tr || [])
   const m = eu(); estouDentro(!!m)
   if (m && n.tp !== tp) { tp = n.tp; Object.assign(mim, { x: m.x, y: m.y, vx: 0, vy: 0, liso: 0 }); for (const p of n.ps) { const b = bonecos.get(p.i); if (b) { b.x = p.x; b.y = p.y } } }
   for (const p of n.ps) { const b = bonecos.get(p.i); if (!b) bonecos.set(p.i, { x: p.x, y: p.y, lado: 1, anda: 0, sq: p.s }); else if (p.s !== b.sq) { b.sq = p.s; const q = p.i === sala.eu ? mim : b; dizer(q.x, q.y - .5, $t('Squic!'), '#ffb3c4'); const d = dist(q, mim); if (d < 9) { nota(1900, .08, .05 * (1 - d / 10), 0, 'sine'); nota(2500, .1, .05 * (1 - d / 10), .07, 'sine') } } }
@@ -54,7 +85,8 @@ sala.aoRetrato = (n) => {
   for (const q of n.probs) { const c = coisas.get(q.n); if (!c) { coisas.set(q.n, { x: q.x, y: q.y, lado: 1, t: q.t, nasce: agora() }); if (q.t === 'fogo') { melodia([880, 660, 880, 660], .11); tremor = .4 } } else if (q.m && !c.m) { c.m = 1; estoura(q.x, q.y, 14, ['#ffd23f', '#fff']) } }
   for (const [k, c] of coisas) if (!n.probs.some((q) => q.n === k)) {
     coisas.delete(k)
-    if (v && n.fase === v.fase && (n.feitos > v.feitos || n.fase === 'espera') && !c.m) { estoura(c.x, c.y, 20, ['#5cc27a', '#ffd23f', '#fff']); if (n.fase === 'jogo') dizer(c.x, c.y - .5, '+1', '#8ff0ab') }
+    if (v && n.fase === v.fase && (n.feitos > v.feitos || n.fase === 'espera') && !c.m) { estoura(c.x, c.y, 20, ['#5cc27a', '#ffd23f', '#fff']); if (n.fase === 'jogo') dizer(c.x, c.y - .5, '+' + (n.feitos - v.feitos), '#8ff0ab') }
+    else if (v && c.t === 'fogo' && n.fase === 'jogo' && v.fase === 'jogo' && n.multas === v.multas) dizer(c.x, c.y - .5, $t('Era alarme falso!'), '#ffd23f')
   }
   if (v && !v.escuro && n.escuro) melodia([220, 160, 110], .13)
   if (v && n.multas > v.multas && n.fase === 'jogo' && !v.probs.some((q) => q.t === 'fogo' && !n.probs.some((o) => o.n === q.n)) === false) { dizer(mim.x, mim.y - 1.4, $t('O fogo virou multa!'), '#ffd23f'); melodia([300, 200], .2) }
@@ -84,7 +116,7 @@ const lista = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e
 pose($('c-coz'), 64, 76, 50, (g) => { g.translate(0, .16); cozinheiro(g, '#7fe0c3', { feliz: true }) })
 pose($('c-fis'), 64, 72, 58, (g) => { g.translate(0, .02); cozinheiro(g, '#ff8fb1', { fiscal: true }) })
 function paineis() {
-  const m = eu()
+  const m = eu(); imprevisto()
   $('porta').hidden = fase !== 'espera'; $('revela').hidden = fase !== 'papel'; $('alerta').hidden = fase !== 'alerta'; $('mesa').hidden = fase !== 'reuniao'; $('fim').hidden = fase !== 'fim'; $('placar').hidden = fase !== 'jogo'
   if (fase === 'espera') {
     if (novo('equipe', r.ps.map((p) => [p.n, p.c]))) $('equipe').replaceChildren(...r.ps.map((p) => { const l = el('li'); l.append(cor(p.c), p.n); return l }))
@@ -93,12 +125,13 @@ function paineis() {
     texto($('b-ja'), f > 0 ? (f === 1 ? $t('Falta 1 pessoa') : $t`Faltam ${f} pessoas`) : $t('Começar')); $('b-ja').disabled = f > 0
   }
   if (fase === 'papel') {
-    const [c, h, p] = $('revela').children, vigia = s.fiscal && m?.v
-    if (novo('papel', [vigia, m?.v, m?.c, s.socios, r.tp])) {
+    const [c, h, p] = $('revela').children, truque = $('revela').lastElementChild, vigia = s.fiscal && m?.v
+    if (novo('papel', [vigia, m?.v, m?.c, s.socios, s.truque, r.tp])) {
       pose(c, 210, 220, 165, (g) => { g.translate(0, .15); m?.v === 0 ? problema.rato(g, 0, { chapeu: m.c }) : cozinheiro(g, m?.c || '#fff', { fiscal: vigia, feliz: !vigia }) })
       $('revela').className = 'cheia ' + (vigia ? 'amarela' : 'verde')
       texto(h, m?.v === 0 ? $t('Você entra na próxima') : vigia ? $t('Você é da vigilância') : $t('Você é da cozinha'))
       texto(p, m?.v === 0 ? $t('Enquanto isso, corre por aí como um rato.') : vigia ? $t`Ninguém sabe. Fotografe ${r.limite} bagunças quando não tiver gente olhando.${s.socios.length ? ' ' + $t`${lista(s.socios.map(nome))} está com você.` : ''}` : $t('Siga os símbolos em volta do círculo e arrume o que encontrar. Alguém da equipe está mentindo.'))
+      truque.hidden = !vigia || !TRUQUES[s.truque]; if (!truque.hidden) texto(truque, $t`Seu truque nesta partida: ${TRUQUES[s.truque][0]}. ${TRUQUES[s.truque][1]}`)
     }
   }
   if (fase === 'jogo') {
@@ -181,9 +214,9 @@ function acoes() {
   else if (q) {
     if (MAO.includes(q.t)) l.push({ t: s.fiscal ? lados <= 700 ? $t('Disfarçar') : $t('Arrumar pra disfarçar') : TIPOS[q.t].bt, c: 'e', forte: !s.fiscal, f: () => arrumar(q) })
     else if (s.fiscal) l.push({ t: q.t === 'rato' ? $t('Pegar o rato') : $t('Pegar o lixo'), c: 'e', f: () => agir(q.t === 'rato' ? { fez: q.n } : { pegou: q.n }) })
-    if (s.fiscal) { const e = falta(s.desc, sEm); l.push({ t: e > 0 ? $t`Foto em ${e} s` : $t('Fotografar'), c: 'f', forte: 1, nao: e > 0, f: () => fotografar(q) }) }
+    if (s.fiscal) { const e = falta(s.desc, sEm); l.push({ t: vale('patroa') ? $t('Sem foto agora') : e > 0 ? $t`Foto em ${e} s` : s.arma ? $t('Foto com atraso') : $t('Fotografar'), c: 'f', forte: 1, nao: e > 0 || vale('patroa'), f: () => fotografar(q) }) }
   } else if (dist(SINETA, mim) < 2 && s.sinos > 0) { const e = falta(r.sino, rEm); l.push({ t: r.escuro ? $t('Sineta sem luz') : e > 0 ? $t`Sineta em ${e} s` : $t('Tocar a sineta e votar'), c: 'e', nao: r.escuro || e > 0, f: () => agir({ sino: 1 }) }) }
-  if (s.fiscal && !r.escuro) { const e = falta(s.apronta, sEm); if (e > 0) l.push({ t: $t`Aprontar em ${e} s`, c: 'q', nao: 1 }); else l.push({ t: $t('Apagar a luz'), c: 'q', f: () => agir({ apronta: 'luz' }) }, { t: $t('Soltar ratos'), c: 'r', f: () => agir({ apronta: 'ratos' }) }) }
+  if (s.fiscal && !r.escuro) { const e = falta(s.apronta, sEm); if (e > 0) l.push({ t: $t`Aprontar em ${e} s`, c: 'q', nao: 1 }); else l.push({ t: $t('Apagar a luz'), c: 'q', f: () => agir({ apronta: 'luz' }) }, { t: (TRUQUES[s.truque] || TRUQUES.ratos)[0], c: 'r', nao: s.truque === 'alarme' && r.probs.some((q) => q.t === 'fogo'), f: () => agir({ apronta: 'truque' }) }) }
   return l
 }
 function botoes() {
@@ -203,6 +236,8 @@ function objetivo() {
   if (papel) return { i: 'multa', t: $t('Achou uma multa!'), d: $t('Chame todo mundo pra votar.') }
   if (s.fiscal) {
     const e = falta(s.desc, sEm)
+    if (s.vai !== undefined && !leva) return { c: 'vigia', i: 'multa', t: $t('Saia de perto!'), d: $t('A multa cai daqui a pouco.'), alvo: q?.n === s.vai ? null : pos }
+    if (vale('patroa') && e <= 0) return { c: 'vigia', i: q?.t, t: $t('Disfarce'), d: $t('Dona Cida está olhando.'), alvo: leva ? lixeiraPerto(mim) : pos }
     return { c: 'vigia', i: e > 0 ? q?.t : 'multa', t: e > 0 ? $t('Disfarce') : $t('Fotografe sem ninguém ver'), d: e > 0 ? $t`A câmera volta em ${e} s.` : q ? $t`${TIPOS[q.t].nome} ${onde(q)}.` : '', alvo: leva ? lixeiraPerto(mim) : pos }
   }
   if (fogo) return { c: 'urgente', i: 'fogo', t: $t('Apague o fogo!'), d: dist(fogo, mim) < 2.1 ? (fogo.j < fogo.k ? $t('Sozinho não apaga. Segure aí até chegar ajuda!') : $t('Isso! Fiquem juntos até apagar.')) : fogo.j >= fogo.k ? $t('Já tem gente apagando.') : fogo.j === 1 ? $t('Tem alguém lá segurando. Vai ajudar!') : $t`Precisa de ${fogo.k > 1 ? $t('duas pessoas') : $t('você')}. Faltam ${Math.max(0, falta(fogo.r, rEm))} s.`, alvo: fogo }
@@ -249,14 +284,15 @@ function mover(dt, t) {
   for (const c of teclas) { x += DIRECOES[c][0]; y += DIRECOES[c][1] }
   if (dedo) { const [cx, cy] = base || centro(); x = dedo[0] - cx; y = dedo[1] - cy; if (Math.hypot(x, y) < (base ? 8 : 14)) x = y = 0 }
   if (faz?.jogo) x = y = 0 // dentro do minijogo o corpo fica parado
-  const d = Math.hypot(x, y), v = PASSO * (m.v ? (levando() ? .88 : 1) : 1.25)
+  const d = Math.hypot(x, y), v = PASSO * (vale('cafe') ? CAFE : 1) * (m.v ? (levando() ? .88 : 1) : 1.25)
   if (d && faz?.foto) largar()
   if (m.v && mim.liso <= 0 && t > mim.firme && Math.hypot(mim.vx, mim.vy) > 2 && r.probs.some((q) => q.t === 'gordura' && !q.m && dist(q, mim) < .5)) { mim.liso = .75; const k = 7.2 / Math.hypot(mim.vx, mim.vy); mim.vx *= k; mim.vy *= k; dizer(mim.x, mim.y - .9, $t('Ops!')); nota(900, .3, .05, 0, 'sine'); nota(400, .3, .05, .12, 'sine') }
   if (mim.liso > 0) { mim.liso -= dt; mim.gira += dt * 16.7 * mim.lado; if (mim.liso <= 0) { mim.gira = 0; mim.firme = t + 1500 } }
-  else { const k = 1 - Math.exp(-dt * 16); mim.vx += ((d ? (x / d) * v : 0) - mim.vx) * k; mim.vy += ((d ? (y / d) * v : 0) - mim.vy) * k; if (Math.abs(x) > d * .2 && d) mim.lado = Math.sign(x) }
+  else { const k = 1 - Math.exp(-dt * (m.v && vale('cano') ? 2.4 : 16)); mim.vx += ((d ? (x / d) * v : 0) - mim.vx) * k; mim.vy += ((d ? (y / d) * v : 0) - mim.vy) * k; if (Math.abs(x) > d * .2 && d) mim.lado = Math.sign(x) }
   const ax = mim.x, ay = mim.y
   if (Math.hypot(mim.vx, mim.vy) > .05) { const h = Math.hypot(mim.vx, mim.vy); andar(mim, Math.abs(mim.vx) < h * .02 ? 0 : mim.vx * dt, Math.abs(mim.vy) < h * .02 ? 0 : mim.vy * dt) }
   const n = Math.hypot(mim.x - ax, mim.y - ay)
+  if (d && t > bateu && r.tr?.some((i) => { const [a, b, w, h] = PORTAS[i]; return Math.hypot(Math.max(a - mim.x, 0, mim.x - a - w), Math.max(b - mim.y, 0, mim.y - b - h)) < .36 })) { bateu = t + 4000; dizer(mim.x, mim.y - .9, $t('Trancada!'), '#ffd23f'); nota(140, .1, .05); nota(120, .1, .05, .1) }
   if (n > dt * .8) { const pe = Math.floor(mim.anda / Math.PI); mim.anda += n * 3.1; if (fase === 'jogo' && m.v && Math.floor(mim.anda / Math.PI) !== pe) { nota(95 + Math.random() * 25, .04, .025, 0, 'sine'); po.push({ x: mim.x, y: mim.y + .38, vx: 0, vy: -.3, t: 0, d: .3, c: 'rgba(255,255,255,.5)', r: .07 }) } } else mim.anda = 0
   // rato e lixo se resolvem encostando. Quem é da vigilância escolhe no botão
   if (m.v && t > encostou && (!s.fiscal || fase === 'espera') && !faz) for (const q of r.probs) {
@@ -272,6 +308,22 @@ const deitado = () => altos <= 480, largo = () => lados > 700 && !deitado(), emP
 const centro = () => fase === 'espera' ? (largo() ? [lados / 2 + 200, altos / 2 - 30] : [lados / 2, altos * .15 + 10]) : deitado() ? [lados / 2, altos / 2] : emPe() ? [lados / 2, 62 + (altos - 224) / 2] : [lados / 2, (altos - 80) / 2]
 function casa() { const m = Math.min(lados, altos); if (fase === 'espera') return largo() ? Math.min((lados - 440) / 2.2, altos / 2 - 90, 250) / VISAO : (altos * .15) / VISAO; return (deitado() ? altos / 2 - 14 : emPe() ? Math.max(90, Math.min(lados * .44, (altos - 224) / 2)) : Math.max(24, Math.min(m * .4, (altos - 215) / 2))) / (s.fiscal && eu()?.v ? VISAO_FISCAL : VISAO) }
 
+const trancas = () => r.tr?.forEach((i) => trancada(g, PORTAS[i]))
+function chaoDoImprevisto(seg) {
+  const e = r.ev; if (fase !== 'jogo' || !e || e.a || e.s < 0) return
+  const [x, y, w, h] = SALAS[e.s].r
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip()
+  if (e.t === 'critico') { g.fillStyle = `rgba(255,210,63,${.3 + Math.sin(seg * 3) * .06})`; g.fillRect(x, y, w, h) }
+  if (e.t === 'cano') { g.fillStyle = 'rgba(95,168,201,.45)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .05; for (let i = 0; i < w * h / 4; i++) { const b = (seg * .5 + i * .37) % 1; g.globalAlpha = 1 - b; g.beginPath(); g.ellipse(x + (i * 2.63) % w, y + (i * 1.71) % h, .1 + b * .5, .06 + b * .28, 0, 0, 7); g.stroke() } }
+  g.restore()
+}
+function fumaca(seg) {
+  const e = r.ev; if (fase !== 'jogo' || e?.t !== 'fumaca' || e.a) return
+  const [x, y, w, h] = SALAS[e.s].r
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip()
+  for (let i = 0; i < 40; i++) bola(g, x + (i * 3.17 + seg * .4) % w, y + (i * 1.93 + Math.sin(seg * .5 + i) * .4) % h, 1.1 + (i % 3) * .3, 'rgba(201,205,200,.2)')
+  g.restore()
+}
 function desenhar(t) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight
   if (tela.width !== Math.round(w * dpr) || tela.height !== Math.round(h * dpr)) { tela.width = Math.round(w * dpr); tela.height = Math.round(h * dpr) }
@@ -281,13 +333,13 @@ function desenhar(t) {
   const m = eu(), px = casa(), seg = calmo ? 0 : t / 1000, vigia = s.fiscal && m?.v && fase === 'jogo'
   let [cx, cy] = centro(); if (tremor > 0 && !calmo) { cx += Math.sin(t * .09) * tremor * 14; cy += Math.cos(t * .11) * tremor * 14 }
   const noMundo = () => { g.translate(cx, cy); g.scale(px, px); g.translate(-mim.x, -mim.y) }
-  g.save(); g.globalAlpha = r.escuro ? .03 : .065; noMundo(); g.drawImage(mapa, 0, 0, W, H); g.restore() // a planta aparece quase apagada fora do círculo
+  g.save(); g.globalAlpha = r.escuro ? .03 : .065; noMundo(); g.drawImage(mapa, 0, 0, W, H); trancas(); g.restore() // a planta aparece quase apagada fora do círculo
   g.save()
   const contorno = new Path2D()
   for (let i = 0; i < 260; i++) { const a = (i / 260) * Math.PI * 2, c = Math.cos(a) || 1e-9, se = Math.sin(a) || 1e-9, d = Math.min(visao, raio(mim.x, mim.y, c, se, visao) + .85) * px; contorno.lineTo(cx + c * d, cy + se * d) }
   contorno.closePath(); g.save(); g.clip(contorno)
-  noMundo(); g.drawImage(mapa, 0, 0, W, H)
-  for (const f of FOGOES) for (let i = 0; i < 3; i++) { const b = (seg * .5 + i / 3 + f.x) % 1; bola(g, f.x - .6 + Math.sin(b * 6 + i) * .12, f.y + .75 - b * .9, .08 + b * .16, `rgba(255,255,255,${.35 * (1 - b)})`) } // vapor
+  noMundo(); g.drawImage(mapa, 0, 0, W, H); trancas(); chaoDoImprevisto(seg)
+  for (const f of VAPOR) for (let i = 0; i < 3; i++) { const b = (seg * .5 + i / 3 + f.x) % 1; bola(g, f.x - .6 + Math.sin(b * 6 + i) * .12, f.y + .75 - b * .9, .08 + b * .16, `rgba(255,255,255,${.35 * (1 - b)})`) } // vapor
   // trilha até o objetivo
   const alvo = obj?.alvo
   const guia = obj?.c === 'urgente' || fase === 'espera'
@@ -303,10 +355,10 @@ function desenhar(t) {
     if (q.p) continue
     const c = coisas.get(q.n); if (!c) continue
     const chao = ['gordura', 'pia'].includes(q.t) && !q.m
-    l.push({ y: chao ? -1 : q.t === 'fogo' ? c.y + .9 : c.y, f() {
+    l.push({ y: chao ? -1 : q.t === 'fogo' ? c.y + noFogo(c) + .1 : c.y, f() {
       const n = Math.min(1, (agora() - c.nasce) / 260), e = q.m ? 1.15 : 1; g.translate(c.x, c.y); g.scale(n * e, n * e)
       if (!q.m && MAO.includes(q.t) && q.n === m?.t) { g.strokeStyle = '#ffb300'; g.lineWidth = .06; g.globalAlpha = .5 + Math.sin(seg * 5) * .3; g.beginPath(); g.ellipse(0, .1, .72, .56, 0, 0, 7); g.stroke(); g.globalAlpha = 1 }
-      if (q.t === 'fogo' && !q.m) { g.translate(0, .8); bola(g, 0, 0, 1.3 + Math.sin(seg * 9) * .1, 'rgba(255,154,61,.22)') }
+      if (q.t === 'fogo' && !q.m) { g.translate(0, noFogo(c)); bola(g, 0, 0, 1.3 + Math.sin(seg * 9) * .1, 'rgba(255,154,61,.22)') }
       if (q.t === 'rato' && !q.m) { g.scale(c.lado * 1.1, 1.1); problema.rato(g, seg, { anda: c.corre }) } else problema[q.m ? 'multa' : q.t](g, seg + q.n, { v: q.v })
     } })
   }
@@ -321,10 +373,11 @@ function desenhar(t) {
     const apaga = fogo && dist(b, fogo) < 2.1
     cozinheiro(g, p.c, { lado: apaga ? Math.sign(fogo.x - b.x) || 1 : b.lado, anda: calmo ? 0 : b.anda, faz: tr ? seg || .1 : 0, leva: r.probs.some((q) => q.p === p.i), gira: b.gira || 0, pisca: Math.sin(seg * 1.3 + p.n.length * 2) > .985 ? .1 : 1 })
     if (tr) for (let i = 0; i < 3; i++) bola(g, (i - 1) * .18, -.86 - (Math.floor(t / 220) % 3 === i ? .06 : 0), .07, '#142b27') // arrumar e fotografar parecem iguais de fora
-    if (apaga && !calmo && Math.random() < .6) { const a = Math.atan2(fogo.y + .7 - b.y, fogo.x - b.x), k = Math.hypot(fogo.y + .7 - b.y, fogo.x - b.x) * 2.2; po.push({ x: b.x + Math.cos(a) * .4, y: b.y + Math.sin(a) * .4, vx: Math.cos(a + Math.random() * .4 - .2) * k, vy: Math.sin(a + Math.random() * .4 - .2) * k, t: 0, d: .45, c: '#fff', r: .16, g: 0 }) }
+    if (apaga && !calmo && Math.random() < .6) { const a = Math.atan2(fogo.y + noFogo(fogo) - b.y, fogo.x - b.x), k = Math.hypot(fogo.y + noFogo(fogo) - b.y, fogo.x - b.x) * 2.2; po.push({ x: b.x + Math.cos(a) * .4, y: b.y + Math.sin(a) * .4, vx: Math.cos(a + Math.random() * .4 - .2) * k, vy: Math.sin(a + Math.random() * .4 - .2) * k, t: 0, d: .45, c: '#fff', r: .16, g: 0 }) }
   } })
   l.sort((a, b) => a.y - b.y).forEach((o) => { g.save(); o.f(); g.restore() })
   for (const p of po) bola(g, p.x, p.y, p.r * (1 - (p.t / p.d) * .8), p.c)
+  fumaca(seg)
   // luz: quente no meio, mais escura na borda
   g.restore(); g.save(); g.clip(contorno)
   const lz = g.createRadialGradient(cx, cy, visao * px * .3, cx, cy, visao * px); lz.addColorStop(0, 'rgba(255,214,120,.1)'); lz.addColorStop(.6, 'rgba(13,26,24,.04)'); lz.addColorStop(1, r.escuro ? 'rgba(13,26,24,.8)' : 'rgba(13,26,24,.5)'); g.fillStyle = lz; g.fillRect(0, 0, w, h)
@@ -356,9 +409,10 @@ function quadro(t) {
     for (let i = po.length; i--;) { const p = po[i]; p.t += dt; if (p.t > p.d) { po.splice(i, 1); continue } if (p.g !== 0) p.vy += 5 * dt; p.x += p.vx * dt; p.y += p.vy * dt }
     for (let i = ditos.length; i--;) if ((ditos[i].i += dt / 1.1) >= 1) ditos.splice(i, 1)
     tremor = Math.max(0, tremor - dt)
-    const m = eu(), alvo = fase === 'espera' || !m?.v ? VISAO : s.fiscal ? VISAO_FISCAL : r.escuro ? VISAO_ESCURO : VISAO
+    const m = eu(), alvo = fase === 'espera' || !m?.v ? VISAO : Math.min(s.fiscal ? VISAO_FISCAL : r.escuro ? VISAO_ESCURO : VISAO, vale('fumaca') ? VISAO_FUMACA : 9)
     visao += (alvo - visao) * (1 - Math.exp(-dt * 5))
     if (faz && (faz.n === -1 ? !r.escuro : !r.probs.some((q) => q.n === faz.n && !q.m))) largar()
+    if (faz?.foto && vale('patroa')) largar()
     if (faz?.foto && agora() - faz.foto >= FOTO) { agir({ foto: faz.n }); if (!calmo) $('flash').animate([{ opacity: .6 }, { opacity: 0 }], 260); nota(1400, .05, .05, 0, 'square'); nota(900, .05, .05, .07, 'square'); largar() }
     cartao(); botoes()
   }
