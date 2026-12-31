@@ -49,6 +49,10 @@ function pintarZona(g, z) {
   } else if (jogo.desenho === 'gincana') {
     ['#8ed0ff', '#ff8fb1', '#ffce2e', '#7fe0c3', '#b59cff'].forEach((c, i) => { elipse(g, 0, 0, RX - i * 38, RY - i * 27); g.fillStyle = c; g.fill(); });
     g.strokeStyle = GIZ; g.lineWidth = 7; elipse(g, 0, 0, RX, RY); g.stroke();
+  } else if (jogo.desenho === 'minibox') {               // piso de mercadinho
+    elipse(g, 0, 0, RX, RY); g.save(); g.clip(); g.fillStyle = '#fff3dc'; g.fillRect(-RX, -RY, RX * 2, RY * 2); g.fillStyle = '#a9d8ee';
+    for (let j = -4; j < 4; j++) for (let i = -6; i < 6; i++) if ((i + j) & 1) g.fillRect(i * 44, j * 44, 44, 44);
+    g.restore(); g.strokeStyle = GIZ; g.lineWidth = 7; elipse(g, 0, 0, RX, RY); g.stroke();
   } else if (jogo.desenho === 'cozinha') {               // tudo escuro, menos o círculo
     elipse(g, 0, 0, RX, RY); g.fillStyle = '#0d1a18'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke();
     g.save(); elipse(g, 0, 0, 128, 104); g.clip(); g.fillStyle = '#f1f1ea'; g.fillRect(-130, -110, 260, 220);
@@ -162,6 +166,22 @@ ZONAS.forEach((z, k) => {
       g.fillStyle = '#7a4a35'; g.save(); g.translate(z.x, z.y + 14); for (const a of [.3, -.3]) { g.save(); g.rotate(a); g.fillRect(-25, -5, 50, 10); g.restore(); }
       const f = calmo ? 0 : Math.sin(t * 9) * 4;
       for (const [c, s] of [[QUADRA, 1], [SOL, .55]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-19 * s, -4); g.quadraticCurveTo(-24 * s, -28 * s, f * s, -54 * s - f); g.quadraticCurveTo(25 * s, -26 * s, 19 * s, -4); g.fill(); }
+      g.restore();
+    } });
+  } else if (z.jogo.desenho === 'minibox') {
+    // a fachada com toldo, e a banca de pupunha do lado
+    COISAS.push({ y: z.y - 14, d: g => {
+      g.save(); g.translate(z.x, z.y - 14); g.fillStyle = 'rgba(21,35,63,.25)'; g.fillRect(-112, -8, 232, 18);
+      g.fillStyle = '#ffd651'; g.fillRect(-108, -150, 216, 150); g.fillStyle = '#f58bb0'; g.fillRect(-108, -34, 216, 34); g.fillStyle = TINTA; g.fillRect(-34, -92, 96, 92);
+      g.fillStyle = '#1f8a6a'; g.fillRect(-28, -86, 84, 60); ['#f3d480', '#e2312f', '#2aa7c9'].forEach((c, i) => { g.fillStyle = c; for (let k = 0; k < 5; k++) g.fillRect(-24 + k * 16, -80 + i * 19, 11, 13); });
+      g.fillStyle = '#fff4df'; g.fillRect(-34, -26, 96, 10);
+      g.fillStyle = '#ffee5e'; g.save(); g.translate(-72, -66); g.rotate(-.07); g.fillRect(-25, -19, 50, 38); g.fillStyle = '#d9261c'; g.font = `25px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('5,00', 0, 1); g.restore();
+      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? GIZ : '#d9261c'; g.fillRect(-120 + i * 30, -122, 30, 24); g.beginPath(); g.arc(-105 + i * 30, -98, 15, 0, Math.PI); g.fill(); }
+      g.fillStyle = '#d9261c'; g.beginPath(); g.roundRect(-98, -192, 196, 58, 8); g.fill(); g.fillStyle = GIZ; g.font = `40px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText($t('Minibox'), 0, -161, 180); g.restore();
+    } });
+    COISAS.push({ y: z.y + 58, d: g => {
+      g.save(); g.translate(z.x + 128, z.y + 58); g.fillStyle = 'rgba(21,35,63,.25)'; g.fillRect(-36, -5, 76, 11); g.fillStyle = '#8a5030'; g.fillRect(-34, -36, 68, 36); g.fillStyle = '#a9683c'; g.fillRect(-38, -40, 76, 11);
+      for (const [x, y, c] of [[-22, -46, 0], [-6, -48, 1], [10, -46, 2], [24, -47, 0], [-14, -59, 2], [3, -61, 0], [17, -58, 1]]) { g.fillStyle = ['#ff7a1f', '#f4511e', '#ff9b2e'][c]; g.beginPath(); g.arc(x, y, 9.5, 0, 7); g.fill(); g.fillStyle = '#4d7c2a'; g.fillRect(x - 2, y - 12, 4, 5); }
       g.restore();
     } });
   } else if (z.jogo.desenho === 'gincana') {

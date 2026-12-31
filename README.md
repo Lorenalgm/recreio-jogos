@@ -11,7 +11,7 @@ Crie uma sala numa aba e abra o link dela em outra pra ver duas pessoas.
 
 - `public/jogos.js`: a lista de jogos. Preencha `url` pra ligar um jogo.
 - `public/jogos/<nome>/`: um jogo por pasta, cada um com o próprio `index.html`.
-- `public/jogos/comum.js`: a conversa com o Recreio, que os quatro jogos usam.
+- `public/jogos/comum.js`: a conversa com o Recreio, que todos os jogos usam.
 - `public/jogos/qualidade.js`: resolução que se ajusta sozinha nos jogos 3D.
 - `public/patio.js`: desenho, bonecos, bola, chat e rodas.
 - `public/rede.js`: conexão.
@@ -53,6 +53,16 @@ O `url` também pode ser um endereço de outro site.
 ## Fase nova na Gincana
 
 Cada fase é uma lista de peças em `public/jogos/gincana/fases.js`: chão, giradores, martelos, portas, bolas, prensas, ventos, jatos, rolos, pinos, meteoros, muros, brasas e gêiseres. Cada obstáculo mora numa fase só, e entre um e o próximo tem sempre um ponto de volta (`voltas`). Copie uma, mude os números e ela já aparece na escolha e no circuito.
+
+## O Minibox
+
+- `loja.js`: produtos, móveis, melhorias, fregueses e preços. Os números que mudam a dificuldade estão aqui e no começo do `regras.js`.
+- `regras.js`: o dia da loja. Roda só no aparelho de quem conduz a sala e não desenha nada, então dá pra simular no Node.
+- `produtos.js` e `moveis.js`: os modelos 3D, feitos no código. `cena.js` monta a loja, a luz do dia e a chuva.
+- `jogo.js`: toque, fila de tarefas, balões e telas. `caixa.js` é o leitor, `som.js` a guitarrada.
+- Os bonecos vêm de `jogos/gincana/boneco.js`. A loja fica no `localStorage` de quem abriu a sala.
+
+Produto novo: uma linha em `PRODUTOS`, um lugar em `MOVEIS`, uma melhoria que libera e as duas formas em `produtos.js` e `moveis.js`.
 
 ## Ligar o anúncio do Google
 

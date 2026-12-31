@@ -25,6 +25,7 @@
 .v-interditado{background:var(--forno);color:#fbf7ec;display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,80px);align-items:center}
 .v-interditado .lente{aspect-ratio:1;border-radius:50%;overflow:hidden;width:min(100%,520px);justify-self:center;box-shadow:0 0 0 10px rgba(251,247,236,.14)}
 .v-interditado .lente img{width:100%;height:100%;object-fit:cover;object-position:46% 50%;transform:scale(1.32)}
+.v-minibox{background:#ffe341;display:grid;grid-template-columns:1fr 1.7fr;gap:clamp(24px,4vw,64px);align-items:center}.v-minibox img{width:100%;height:auto;border-radius:6px;rotate:1.2deg}
 .v-sala{background:var(--piso);color:#fff}
 .v-sala .dupla{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(24px,5vw,72px);align-items:center;margin-top:36px}
 .v-sala img{border-radius:22px;border:5px solid #fff}
@@ -60,7 +61,7 @@
 .pagina .anuncio{max-width:720px;margin:0 auto;padding:0 20px 48px}.pagina .anuncio:empty{display:none}.anuncio small{display:block;font-size:13px;color:#4d5a75;margin-bottom:4px}.pagina .adsbygoogle{display:block;width:100%;height:90px;overflow:hidden}
 
 @media(max-width:760px){
-  .v-corrida,.v-interditado,.v-sala .dupla,.capa-jogo{grid-template-columns:1fr}
+  .v-corrida,.v-minibox,.v-interditado,.v-sala .dupla,.capa-jogo{grid-template-columns:1fr}
   .v-corrida .foto{order:-1;margin:calc(clamp(48px,8vw,104px)*-1) -20px 0}.v-corrida .foto img{border-radius:0}
   .v-gincana ul{grid-template-columns:1fr 1fr;gap:18px 10px}.v-gincana li img{height:44vw}
   .v-arena{min-height:560px;background:linear-gradient(0deg,rgba(13,22,40,.9),rgba(13,22,40,.55) 50%,rgba(13,22,40,0) 82%),url(imagens/arena-larga.webp) 40% center/cover}

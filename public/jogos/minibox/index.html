@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Minibox</title>
+<link rel="icon" href="../../icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../icone-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(../../fontes/bagel.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Onest;src:url(../../fontes/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Knewave;src:url(../../fontes/knewave.woff2) format("woff2");font-display:swap}
+/* papel, vermelho e azul: as cores do cartaz de mercado pintado a pincel */
+:root{--tinta:#15233f;--sol:#ffce2e;--papel:#ffe341;--verm:#d9261c;--azul:#1b4fa8;--ceu1:#4aa3ea;--ceu2:#ffd9a8;--estouro:polygon(50% 0,60% 13%,75% 5%,77% 21%,94% 21%,88% 37%,100% 50%,88% 63%,94% 79%,77% 79%,75% 95%,60% 87%,50% 100%,40% 87%,25% 95%,23% 79%,6% 79%,12% 63%,0 50%,12% 37%,6% 21%,23% 21%,25% 5%,40% 13%)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;color:var(--tinta);font:600 16px/1.35 Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{background:linear-gradient(var(--ceu1),var(--ceu2))}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.pincel{font-family:Knewave,"Bagel Fat One",sans-serif;font-weight:400;line-height:1;margin:0}
+button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:46px;padding:0 18px;cursor:pointer;background:#fff;touch-action:manipulation}
+button:focus-visible,#painel:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.vai{background:var(--verm);color:#fff;font:400 24px "Bagel Fat One",sans-serif;min-height:58px;padding:0 28px;box-shadow:0 5px 0 #8f1410}.vai:active{transform:translateY(4px);box-shadow:0 1px 0 #8f1410}
+/* o que flutua em cima da cena */
+#tags,#soltos{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#tags>*,#soltos>*{position:absolute;left:0;top:0;will-change:transform}
+.tag{font-size:13px;line-height:1;background:rgba(255,255,255,.94);border-radius:8px;padding:4px 8px;white-space:nowrap}.tag.eu{background:var(--sol)}
+.vip{font:400 16px/1 Knewave,sans-serif;background:var(--papel);color:var(--verm);padding:6px 10px;border-radius:4px;white-space:nowrap;rotate:-3deg}
+.pede{width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--cor,#2f9e5b) calc(var(--p,1)*1turn),rgba(21,35,63,.25) 0);display:grid;place-items:center}
+.pede::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}.pede::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.pede img{position:relative;width:32px;height:32px}.pede.mini{width:28px;height:28px}.pede.mini img{display:none}.pede.mini::after{display:none}.pede.mini b{position:relative;font:400 15px/1 "Bagel Fat One",sans-serif}
+.pede.grita{animation:grita .5s infinite alternate}@keyframes grita{to{scale:1.14;rotate:4deg}}
+.maq{width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--sol) calc(var(--p,0)*1turn),rgba(21,35,63,.45) 0);display:grid;place-items:center}.maq::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}.maq img{position:relative;width:42px;height:42px}
+.maq.ok{background:#2f9e5b;animation:grita .32s infinite alternate}.maq.ruim{background:#5b5468}.maq.ruim img{filter:grayscale(1) brightness(.55)}
+.falta{display:flex;align-items:center;background:var(--verm);border-radius:11px;padding:2px 9px 2px 3px;color:#fff;font:400 22px/1 "Bagel Fat One",sans-serif}.falta img{width:32px;height:32px}.falta.pouco{background:var(--tinta)}
+.vez{width:28px;height:28px;border-radius:50%;background:var(--sol);display:grid;place-items:center;font:400 17px/1 "Bagel Fat One",sans-serif;border:3px solid var(--tinta)}
+.seta{width:34px;height:34px;animation:pula .5s infinite alternate cubic-bezier(.3,0,.6,1)}.seta::before{content:"";position:absolute;inset:0;background:var(--verm);clip-path:polygon(32% 0,68% 0,68% 48%,100% 48%,50% 100%,0 48%,32% 48%)}@keyframes pula{to{translate:0 -13px}}
+.voa{font:400 26px/1 Knewave,"Bagel Fat One",sans-serif;white-space:nowrap;color:#fff;-webkit-text-stroke:6px var(--tinta);paint-order:stroke fill;animation:voa 1.15s cubic-bezier(.2,.8,.3,1) forwards}.voa.din{font-size:34px;color:var(--sol)}.voa.mal{color:#ff9d8a}.voa.bom{color:#8dffb5}
+@keyframes voa{0%{translate:0 14px;scale:.4;opacity:0}16%{scale:1.2;opacity:1}30%{scale:1}75%{opacity:1}100%{translate:0 -58px;opacity:0}}
+/* placar da loja */
+#topo{position:fixed;left:calc(12px + var(--bl,0px));top:12px;pointer-events:none}
+#conta{background:var(--papel);padding:9px 16px 11px;rotate:-2deg;transform-origin:0 0;display:grid;box-shadow:3px 4px 0 rgba(21,35,63,.28)}
+#dia{color:var(--azul);font-size:19px}#din{color:var(--verm);font-size:40px;font-variant-numeric:tabular-nums}#din.bate{animation:bate .3s}@keyframes bate{40%{scale:1.13}}
+#meta{position:relative;width:210px;height:15px;margin:17px 0 0 4px;border-radius:8px;background:rgba(21,35,63,.55)}#meta i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:8px;background:var(--sol);transition:width .35s}
+#meta u{position:absolute;top:50%;width:27px;height:27px;margin:-14px;background:#7f8aa6;clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%)}#meta u.v{background:#fff5bd;scale:1.18;transition:scale .3s cubic-bezier(.3,2.4,.5,1)}
+#serie{position:absolute;left:calc(100% + 4px);top:-6px;width:88px;height:88px;background:var(--verm);clip-path:var(--estouro);display:grid;place-content:center;text-align:center;color:#fff;font:400 25px/1 "Bagel Fat One",sans-serif;rotate:9deg}#serie small{display:block;font:700 13px/1 Onest,sans-serif}#serie.bate{animation:bate .3s}
+#lado{position:fixed;right:calc(12px + var(--br,0px));top:12px;display:flex;gap:8px;align-items:center}#lado button{font-size:14px;min-height:44px;padding:0 13px}
+body.dia #b-album{display:none}#hora{background:var(--tinta);color:#fff;border-radius:12px;padding:0 14px;min-height:44px;display:grid;place-items:center;font:400 21px/1 "Bagel Fat One",sans-serif;font-variant-numeric:tabular-nums}#hora.fim{background:var(--verm)}
+#faixa{opacity:0;position:fixed;left:50%;top:21%;translate:-50% 0;background:var(--papel);padding:16px 30px 18px;text-align:center;pointer-events:none;box-shadow:4px 6px 0 rgba(21,35,63,.3);max-width:calc(100vw - 24px);width:max-content}#faixa h2{font-size:clamp(34px,7vw,62px);color:var(--verm)}#faixa p{margin:8px 0 0;font-size:17px}#faixa.v{animation:entra 2.7s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes entra{0%{transform:scale(.2) rotate(-14deg);opacity:0}13%,86%{transform:rotate(-2deg);opacity:1}100%{transform:translateY(-30px) rotate(1deg);opacity:0}}
+#cartao{position:fixed;right:calc(12px + var(--br,0px));top:70px;width:min(290px,calc(100vw - 24px));background:#fff;border-radius:6px;padding:10px 14px 10px 84px;min-height:84px;translate:120% 0;transition:translate .4s cubic-bezier(.2,1.3,.4,1);pointer-events:none}#cartao.v{translate:0 0}#cartao img{position:absolute;left:4px;top:2px;width:78px;height:78px}#cartao b{display:block;font:400 21px/1.1 Knewave,sans-serif;color:var(--verm)}#cartao small{font-size:14px;line-height:1.25;display:block}
+#dica{position:fixed;left:50%;bottom:calc(16px + var(--bb,0px));translate:-50% 0;background:var(--tinta);color:#fff;border-radius:12px;padding:10px 16px;pointer-events:none;max-width:calc(100vw - 24px);width:max-content;text-align:center}
+/* caixa */
+#painel{position:fixed;left:50%;bottom:calc(12px + var(--bb,0px));translate:-50% 0;width:min(540px,calc(100vw - 20px));background:#e4f3fb;border-radius:20px;padding:0;touch-action:manipulation;cursor:pointer;box-shadow:0 6px 0 rgba(21,35,63,.35)}#painel canvas{display:block;width:100%;height:132px}#visor{position:absolute;right:10px;top:-22px;background:#17332a;color:#9dffc4;border:4px solid var(--tinta);border-radius:10px;padding:5px 12px;font:400 24px/1 "Bagel Fat One",sans-serif;font-variant-numeric:tabular-nums}
+#caderno{position:fixed;left:50%;bottom:calc(12px + var(--bb,0px));translate:-50% 0;width:min(440px,calc(100vw - 20px));background:repeating-linear-gradient(#fffdf4 0 27px,#b9d3ee 27px 28px);padding:16px 18px 16px 54px;border-radius:4px 10px 10px 4px;box-shadow:0 6px 0 rgba(21,35,63,.35)}#caderno::before{content:"";position:absolute;left:40px;top:0;bottom:0;width:2px;background:#ef7f8f}#caderno p{margin:0 0 14px;line-height:28px;font-size:17px}#caderno div{display:flex;gap:10px;flex-wrap:wrap}#caderno button{flex:1;min-width:140px;background:var(--azul);color:#fff}#caderno button+button{background:var(--verm)}
+/* telas */
+#espera{position:fixed;left:50%;bottom:calc(20px + var(--bb,0px));translate:-50% 0;background:var(--papel);padding:18px 24px;display:flex;align-items:center;gap:24px;width:max-content;max-width:calc(100vw - 20px);box-shadow:4px 6px 0 rgba(21,35,63,.3)}#espera h1{font-size:50px;color:var(--verm);rotate:-2deg}#espera p{margin:8px 0 0;font-size:15px;max-width:38ch}#zero{background:none;min-height:44px;padding:0;text-decoration:underline;font-size:14px}
+#fim,#album{position:fixed;inset:0;display:grid;place-items:center;padding:10px;background:rgba(21,35,63,.42);overflow:auto}
+.folha{background:var(--papel);width:min(880px,100%);max-height:100%;overflow:auto;padding:20px 24px;box-shadow:6px 8px 0 rgba(21,35,63,.35);position:relative}
+#fim .folha{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px 30px}#fim h2{font-size:30px;color:var(--azul)}#ganho{font-size:clamp(54px,8vw,84px);color:var(--verm);rotate:-3deg;margin:12px 0 8px;white-space:nowrap}
+#estrelas{display:flex;gap:6px}#estrelas i{width:56px;height:56px;background:rgba(21,35,63,.16);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%)}#estrelas i.v{background:var(--verm);animation:carimbo .35s cubic-bezier(.2,1.6,.4,1)}@keyframes carimbo{from{scale:2.8;opacity:0}}
+#resumo{list-style:none;margin:12px 0;padding:0;display:grid;gap:3px}#resumo li{display:flex;justify-content:space-between;border-bottom:2px dotted rgba(21,35,63,.35)}#premio{background:var(--azul);color:#fff;padding:9px 13px;margin:0 0 10px;rotate:-1deg}#premio b{display:block;font:400 22px/1.1 Knewave,sans-serif}
+#encarte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 12px}.oferta{position:relative;background:#fff;border-radius:3px;min-height:134px;padding:10px 10px 10px 12px;text-align:left;display:grid;align-content:start;gap:3px;overflow:hidden}.oferta b{font:400 20px/1.05 Knewave,sans-serif;color:var(--azul);padding-right:62px}.oferta small{font-size:13px;line-height:1.25;padding-right:66px}.oferta img{position:absolute;right:0;bottom:0;width:84px;height:84px}.oferta span{position:absolute;right:-7px;top:-9px;width:76px;height:76px;background:var(--verm);color:#fff;clip-path:var(--estouro);display:grid;place-content:center;font:400 20px/1 "Bagel Fat One",sans-serif;rotate:8deg}.oferta:not(:disabled):hover img{scale:1.1}.oferta:disabled{cursor:default}.oferta:disabled span{background:#7f8aa6}.oferta:disabled img{opacity:.5}.oferta.nova{animation:bate .4s}
+#cofre{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}#cofre b{font:400 24px/1 "Bagel Fat One",sans-serif}#amanha{margin:0 0 10px;font-size:15px}.pe{display:flex;gap:12px;align-items:center;justify-content:flex-end;grid-column:1/-1}
+#album h2{font-size:38px;color:var(--verm)}#fregueses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}#fregueses div{background:#fff;padding:8px 10px 12px;text-align:center;font-size:13px;line-height:1.25}#fregueses div:nth-child(odd){rotate:-1.2deg}#fregueses div:nth-child(3n){rotate:1.4deg}#fregueses img{width:104px;height:104px}#fregueses b{display:block;font:400 18px/1.1 Knewave,sans-serif;color:var(--azul);margin-bottom:3px}.oferta b{hyphens:auto}#fregueses .falta-ver{background:rgba(255,255,255,.45)}#fregueses .falta-ver img{filter:brightness(0) opacity(.26)}
+@media(max-width:640px){#espera{flex-direction:column;gap:12px;text-align:center;width:calc(100vw - 20px)}#fim .folha{grid-template-columns:minmax(0,1fr);padding:16px}#ganho{margin:6px 0}#estrelas i{width:44px;height:44px}#resumo{margin:8px 0}#din{font-size:32px}#dia{font-size:16px}#meta{width:160px}#serie{width:74px;height:74px;font-size:21px}#cartao{top:122px}#hora{font-size:18px;padding:0 11px}#lado{gap:6px}#lado button{padding:0 10px}#pe-fim{position:sticky;bottom:-16px;background:var(--papel);padding:10px 0}#painel canvas{height:122px}}
+@media(max-width:480px){.oferta b{font-size:17px;padding-right:52px}.oferta span{width:62px;height:62px;font-size:17px}.oferta small{padding-right:58px}.oferta img{width:70px;height:70px}#lado{flex-wrap:wrap;justify-content:flex-end;width:150px}}
+@media(max-height:480px){#conta{padding:6px 13px 8px}#dia{font-size:15px}#din{font-size:28px}#meta{width:150px;margin-top:13px}#serie{width:68px;height:68px;font-size:20px;top:-4px}#serie small{font-size:13px}#painel{width:min(430px,56vw)}#painel canvas{height:96px}#faixa{top:12%;padding:10px 22px}#faixa h2{font-size:36px}#faixa p{font-size:15px}#cartao{top:62px}#espera{padding:10px 18px;bottom:calc(10px + var(--bb,0px))}#espera h1{font-size:36px}#fim .folha{padding:12px 18px;gap:4px 22px}#ganho{font-size:46px;margin:6px 0}#estrelas i{width:36px;height:36px}#resumo{margin:7px 0;font-size:14px}.oferta{min-height:100px}.oferta img{width:62px;height:62px}#dica{font-size:14px;padding:7px 13px}.vai{min-height:48px;font-size:20px}}
+@media(prefers-reduced-motion:reduce){.pede.grita,.maq.ok,.seta{animation:none}#faixa.v{animation-timing-function:linear}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Loja vista de cima"></canvas>
+<div id="tags"></div><div id="soltos" aria-hidden="true"></div>
+<div id="topo" hidden><div id="conta"><span id="dia" class="pincel"></span><span id="din" class="pincel"></span></div><div id="meta"><i></i><u></u><u></u><u></u></div><div id="serie" hidden></div></div>
+<div id="lado"><span id="hora" hidden></span><button id="b-album">Fregueses</button><button id="som" aria-pressed="true">Som ligado</button></div>
+<div id="faixa" role="status"><h2 class="pincel"></h2><p></p></div>
+<div id="cartao"><img alt=""><b></b><small></small></div>
+<div id="dica" hidden></div>
+<div id="painel" role="button" tabindex="0" aria-label="Passar o produto no leitor" hidden><canvas></canvas><span id="visor"></span></div>
+<section id="caderno" hidden><p></p><div><button id="fia">Anotar no caderno</button><button id="nfia">Fiado só amanhã</button></div></section>
+<section id="espera"><div><h1 class="pincel">Minibox</h1><p id="texto">Levantando a porta de aço…</p><button id="zero" hidden>Começar outra loja do zero</button></div><button class="vai" id="abrir" hidden>Abrir a loja</button></section>
+<section id="fim" hidden><div class="folha"><div><h2 class="pincel" id="titulo"></h2><div id="ganho" class="pincel"></div><div id="estrelas"><i></i><i></i><i></i></div><ul id="resumo"></ul><p id="premio"></p></div><div><div id="cofre"><h2 class="pincel">Pra melhorar a loja</h2><b id="saldo"></b></div><div id="encarte"></div><p id="amanha"></p></div><div class="pe" id="pe-fim"><button class="vai" id="outro"></button></div></div></section>
+<section id="album" hidden><div class="folha"><h2 class="pincel">Fregueses da casa</h2><div id="fregueses"></div><div class="pe"><button id="fecha">Fechar</button></div></div></section>
+<script src="../../ingles.js"></script>
+<script src="../../idioma.js"></script>
+<script src="../../som.js"></script>
+<script src="../../bonecos.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28" crossorigin><link rel="modulepreload" href="jogo.js"><link rel="modulepreload" href="cena.js"><link rel="modulepreload" href="regras.js"><link rel="modulepreload" href="loja.js"><link rel="modulepreload" href="../comum.js">
+<script type="module">
+import('./jogo.js').catch(e => { console.error(e); document.getElementById('texto').textContent = $t('A loja não abriu. Confira a conexão e se a aceleração gráfica do navegador está ativa.') })
+</script>
+</body>
+</html>

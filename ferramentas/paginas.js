@@ -3,10 +3,10 @@
 const fs = require('fs'), path = require('path');
 const SITE = 'https://recreio.games', PUBLICO = path.join(__dirname, '../public'), CLIENTE = 'ca-pub-5631356681027970';
 const ROTAS = {
-  corrida: ['corrida/', 'en/race/'], gincana: ['gincana/', 'en/field-day/'], arena: ['arena/', 'en/dawn-in-the-arena/'], interditado: ['interditado/', 'en/shut-down/'],
+  corrida: ['corrida/', 'en/race/'], gincana: ['gincana/', 'en/field-day/'], arena: ['arena/', 'en/dawn-in-the-arena/'], interditado: ['interditado/', 'en/shut-down/'], minibox: ['minibox/', 'en/corner-shop/'],
   sobre: ['sobre/', 'en/about/'], privacidade: ['privacidade/', 'en/privacy/'],
 };
-const NOMES = [{ corrida: 'Corrida', gincana: 'Gincana', arena: 'Amanhecer na Arena', interditado: 'Interditado' }, { corrida: 'Race', gincana: 'Field Day', arena: 'Dawn in the Arena', interditado: 'Shut Down' }];
+const NOMES = [{ corrida: 'Corrida', gincana: 'Gincana', arena: 'Amanhecer na Arena', interditado: 'Interditado', minibox: 'Minibox' }, { corrida: 'Race', gincana: 'Field Day', arena: 'Dawn in the Arena', interditado: 'Shut Down', minibox: 'Corner Shop' }];
 const foto = (n, alt, legenda) => `<figure><img src="/imagens/${n}.webp" width="1200" height="750" loading="lazy" alt="${alt}"><figcaption>${legenda}</figcaption></figure>`;
 const tabela = l => `<div class="rola"><table>${l.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</table></div>`;
 
@@ -176,6 +176,37 @@ ${tabela([['Kitchen', 'Fills the green bar or fires every inspector'], ['Inspect
 <h2>Controls</h2>${tabela([['Computer', 'Arrow keys, WASD or hold the mouse button to walk. Actions show up as on-screen buttons, each with its key'], ['Phone', 'Drag your finger anywhere to walk']])}
 <h2>Tips</h2>
 <ul><li>Pay attention to who was leaving the room when the paper showed up.</li><li>Walking in pairs protects both of you, and helps if a fire starts.</li><li>With 4 or 5 people games are quick. With 8 or more the arguing gets better.</li></ul>` } },
+
+  minibox: { fundo: '#ffe341', foto: 'minibox', pt: {
+    titulo: 'Minibox: jogo de mercadinho online pra tocar com os amigos', resumo: 'Como jogar o Minibox do Recreio Games: repor prateleira, bater açaí no ponto, atender no caixa e fazer a loja crescer.',
+    chamada: 'Um mercadinho de Macapá pra turma tocar junta. Reponha, bata o açaí e não deixe a fila cansar.', alt: 'Mercadinho visto de cima, com prateleiras, batedeira de açaí e fila no caixa',
+    ficha: [['Pessoas', 'De 1 a 8'], ['Um dia', 'Uns 3 minutos'], ['Todo mundo', 'No mesmo time'], ['Onde', 'Computador e celular']],
+    corpo: `<h2>Como funciona</h2>
+<p>Minibox é como se chama mercadinho de bairro no Amapá. O freguês entra, pega o que quer e vai pra fila. A loja precisa ter o produto na prateleira e alguém no caixa. Quem espera demais vai embora, e a série de atendimentos volta pro zero.</p>
+<p>No fim do dia, o dinheiro vai pro cofre e a turma escolhe o que comprar. A loja fica guardada no aparelho de quem abriu a sala.</p>
+<h2>Controles</h2>${tabela([['Toque ou clique', 'A pessoa anda até lá e faz o que precisa. Toque em mais coisas pra formar uma fila de tarefas'], ['Teclado', 'Setas ou WASD pra andar, Espaço pra usar o que está perto']])}
+<h2>O que tem pra fazer</h2>
+<ul><li><b>Repor:</b> toque numa prateleira vazia. A caixa vem do depósito.</li><li><b>Caixa:</b> toque quando o produto passar na luz vermelha. Na mosca vale mais.</li><li><b>Açaí e pão:</b> ligue a máquina e tire quando o círculo ficar verde. No ponto rende 3 a mais. Se esquecer, estraga.</li><li><b>Chão molhado:</b> seque antes que alguém escorregue.</li><li><b>Fiado:</b> às vezes o freguês esquece a carteira. Quem anota pode receber com juros amanhã, ou nunca mais ver o dinheiro.</li></ul>
+${foto('minibox-noite', 'A mesma loja à noite, com lâmpadas acesas e letreiro', 'Fim de tarde, com a loja já crescida.')}
+<h2>Imprevistos</h2>
+<p>A partir do segundo dia pode cair um toró, faltar luz ou a escola soltar todo mundo de uma vez. O aviso sai na noite anterior.</p>
+<h2>Dicas</h2>
+<ul><li>Com mais gente, deixe uma pessoa fixa no caixa.</li><li>Faça carinho no gato: a fila fica mais calma.</li><li>Quando o fiscal aparecer, olhe o chão.</li></ul>` },
+  en: {
+    titulo: 'Corner Shop: an online shop game to run with friends', resumo: 'How to play Corner Shop on Recreio Games: restock shelves, blend açaí, work the register and grow your shop.',
+    chamada: 'A little shop in the Amazon to run together. Restock, blend the açaí and keep the line happy.', alt: 'Small shop seen from above, with shelves, an açaí blender and a line at the register',
+    ficha: [['Players', '1 to 8'], ['One day', 'About 3 minutes'], ['Everyone', 'On the same team'], ['Plays on', 'Computer and phone']],
+    corpo: `<h2>How it works</h2>
+<p>In Brazil's Amapá state, a neighborhood shop is called a minibox. Customers walk in, grab what they want and line up. You need stock on the shelves and someone at the register. Anyone who waits too long leaves, and your streak goes back to zero.</p>
+<p>At the end of the day the money goes into the safe and you choose what to buy. The shop is saved on the device of whoever opened the room.</p>
+<h2>Controls</h2>${tabela([['Tap or click', 'Your character walks there and does the job. Tap more things to line up tasks'], ['Keyboard', 'Arrow keys or WASD to walk, Space to use what is nearby']])}
+<h2>Things to do</h2>
+<ul><li><b>Restock:</b> tap an empty shelf. The box comes from the back room.</li><li><b>Register:</b> tap when the product crosses the red light. Dead center is worth more.</li><li><b>Açaí and bread:</b> start the machine and take it out when the circle turns green. Right on time gives you 3 extra. Forget it and it spoils.</li><li><b>Wet floor:</b> mop it before someone slips.</li><li><b>Credit:</b> sometimes a customer forgets their wallet. Write it down and you may get paid with interest tomorrow, or never.</li></ul>
+${foto('minibox-noite', 'The same shop at night, with the lights and sign on', 'Late in the day, with a bigger shop.')}
+<h2>Surprises</h2>
+<p>From day two on there may be a downpour, a power cut or a whole school getting out at once. You get a hint the night before.</p>
+<h2>Tips</h2>
+<ul><li>With more people, keep one at the register.</li><li>Pet the cat: the line calms down.</li><li>When the inspector shows up, check the floor.</li></ul>` } },
 };
 
 const TEXTOS = {
@@ -201,13 +232,13 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <p>Found a bug, have an idea for a game or a question about privacy? Reach Lorena <a href="https://github.com/Lorenalgm">on GitHub</a>.</p>` } },
 
   privacidade: { pt: { titulo: 'Privacidade no Recreio Games', resumo: 'Quais dados o Recreio Games usa, por quanto tempo, e como funcionam os cookies dos anúncios do Google.', corpo: `<h1>Privacidade</h1>
-<p>Atualizado em 27 de dezembro de 2026.</p>
+<p>Atualizado em 31 de dezembro de 2026.</p>
 <p>O Recreio Games não tem cadastro e não pede e-mail, telefone nem senha. Esta página explica o que o site usa pra funcionar e o que o Google usa pra mostrar anúncios.</p>
 <h2>O que você escreve no site</h2>
 <p>O nome, a cor e o chapéu que você escolhe aparecem pra quem está na mesma sala, e as mensagens do chat também. Não precisa ser o seu nome de verdade. Evite mandar informação pessoal no chat.</p>
 <p>Esses dados passam pelo nosso servidor só pra chegar às outras pessoas. Eles ficam na memória enquanto a sala existe e não são gravados num banco de dados. Se a sala já teve partida, o placar e a lista de quem entrou e saiu ficam guardados por meia hora depois que a última pessoa sai.</p>
 <h2>O que fica no seu navegador</h2>
-<p>O site guarda no seu aparelho o nome, a cor, o chapéu, o idioma e algumas preferências dos jogos, pra você não ter que escolher tudo de novo. Pra apagar, limpe os dados do site no navegador.</p>
+<p>O site guarda no seu aparelho o nome, a cor, o chapéu, o idioma, algumas preferências dos jogos e a sua loja do Minibox, pra você não ter que escolher tudo de novo. Pra apagar, limpe os dados do site no navegador.</p>
 <h2>Endereço IP</h2>
 <p>O servidor usa o endereço IP pra limitar o excesso de conexões e impedir que alguém fique tentando adivinhar códigos de sala. Isso fica só na memória. A empresa que hospeda o site também pode registrar acessos por segurança.</p>
 <h2>Contagem de visitas</h2>
@@ -222,13 +253,13 @@ ${foto('patio', 'Schoolyard seen from above, with a court, hopscotch and little 
 <h2>Seus direitos</h2>
 <p>Pela Lei Geral de Proteção de Dados, você pode perguntar que dados seus existem aqui e pedir pra apagar. O contato está na página <a href="/sobre/">Sobre</a>. Se esta política mudar, a data lá em cima muda junto.</p>` },
   en: { titulo: 'Privacy at Recreio Games', resumo: 'What data Recreio Games uses, for how long, and how cookies from Google ads work.', corpo: `<h1>Privacy</h1>
-<p>Updated December 27, 2026.</p>
+<p>Updated December 31, 2026.</p>
 <p>Recreio Games has no accounts and doesn't ask for an email, phone number or password. This page explains what the site uses to work and what Google uses to show ads.</p>
 <h2>What you write on the site</h2>
 <p>The name, color and hat you choose are visible to people in the same room, and so are chat messages. It doesn't have to be your real name. Avoid sharing personal information in the chat.</p>
 <p>This data goes through our server only to reach the other people. It stays in memory while the room exists and isn't saved to a database. If the room has had a game, the scores and the list of who came and went are kept for half an hour after the last person leaves.</p>
 <h2>What stays in your browser</h2>
-<p>The site saves your name, color, hat, language and a few game preferences on your device so you don't have to choose everything again. To erase them, clear the site's data in your browser.</p>
+<p>The site saves your name, color, hat, language, a few game preferences and your Corner Shop on your device so you don't have to choose everything again. To erase them, clear the site's data in your browser.</p>
 <h2>IP address</h2>
 <p>The server uses your IP address to limit excessive connections and stop people from guessing room codes. It is only kept in memory. The company that hosts the site may also log visits for security.</p>
 <h2>Visit counts</h2>
