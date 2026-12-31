@@ -1,4 +1,5 @@
 // Ferramentas do cenário: terreno, água, pista e peças low-poly juntadas em blocos de 90 m.
+import { COR } from './cor.js'
 import * as T from 'three'
 import { M, L, point, frame, meia, curva } from './course.js'
 
@@ -328,6 +329,7 @@ void main(){
  c=mix(c,nevoa,smoothstep(perto,longe,z));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
+ ${COR}
 }`,
     })
     cena.add(new T.Mesh(ag, mat))

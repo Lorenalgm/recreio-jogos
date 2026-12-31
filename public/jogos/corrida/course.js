@@ -151,7 +151,7 @@ export function drive(p, dt, laps, t = 0) {
   p.b = Math.max(0, p.b - dt)
   p.hit = Math.max(0, p.hit - dt)
   const fora = !ar && Math.abs(p.x) > meia(p.d) - 0.2 && !ponte(p.d)
-  const target = p.k & 8 ? 0 : p.hit ? 9 : fora ? 19 : p.b ? 49 : p.k & 4 ? car.speed + (p.vacuo ? 6 : 0) : 0
+  const target = p.k & 8 ? 0 : p.hit ? 15 : fora ? 19 : p.b ? 49 : p.k & 4 ? car.speed + (p.vacuo ? 6 : 0) : 0
   if (!ar) p.v += (target - p.v) * dt * (p.k & 8 ? 5 : car.acc)
   const old = p.d
   p.d = Math.min(laps * L, old + p.v * dt)
@@ -182,7 +182,7 @@ export function drive(p, dt, laps, t = 0) {
   if ((p.h < 1.1 && M.cones.some(([s, x]) => crossed(s) && perto(x, 2.05))) || (p.h < 1.9 && M.bolas.some((q) => crossed(q[0]) && perto(bola(q, t), 2.2)))) {
     p.hit = 0.6
     p.b = p.c = 0
-    p.v *= 0.3
+    p.v *= 0.55
   }
 }
 
