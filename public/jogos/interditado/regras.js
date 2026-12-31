@@ -1,22 +1,33 @@
 // As regras, sem tela e sem rede: quem conduz a sala roda isto, e as outras pessoas recebem o retrato().
 // Dois placares disputam: consertos da cozinha contra multas da vigilância. Quem encher o seu primeiro ganha.
-import { PONTOS, FOGOES, QUADRO, LIXEIRAS, SINETA, SALAS, MAO, andar, enxerga, longe, atalho, salaEm, lixeiraPerto } from './mapa.js'
+import { LUGARES, FOGOES, QUADRO, LIXEIRAS, SINETA, SALAS, MAO, andar, enxerga, longe, atalho, salaEm, lixeiraPerto, sortearLugares, sortearTrancas, trancar, avulsos, emVolta } from './mapa.js'
 
 export const FOTO = 1800          // quanto tempo a foto leva
 const DESCANSO = 22000, DESCANSO_APRONTA = 30000, SINO_ESPERA = 20000
-const ALERTA = 2600, DEBATE = 45000, REVELA = 5500, PAPEL = 5500, SUMIU = 8000
+const ALERTA = 2600, DEBATE = 45000, REVELA = 5500, PAPEL = 7500, SUMIU = 8000
 const FOGO_VIDA = 6000, FOGO_PRAZO = 20000   // vida: quanto tempo uma dupla leva pra apagar
-export const VISAO = 3.5, VISAO_FISCAL = 4.2, VISAO_ESCURO = 1.7, PASSO = 4.7
+export const VISAO = 3.5, VISAO_FISCAL = 4.2, VISAO_ESCURO = 1.7, VISAO_FUMACA = 2.1, PASSO = 4.7, CAFE = 1.25
 export const MINIMO = 4, MAXIMO = 12
+// Imprevistos: dois por partida, em hora sorteada, com aviso antes. O que vale pra um vale pra todo mundo.
+// salas: onde pode cair (a ordem é a de SALAS). dura: quanto tempo o efeito fica, ou só o cartaz quando o que muda é aparecer mais bagunça
+const AVISO = 4000
+const IMPREVISTOS = {
+  cafe: { dura: 18000 }, patroa: { dura: 12000 },
+  cano: { dura: 18000, salas: [4, 5, 6] }, fumaca: { dura: 16000, salas: [5] }, critico: { dura: 20000, salas: [1, 5, 7, 8] },
+  excursao: { dura: 6000, salas: [7], nasce: 'louca' }, entrega: { dura: 6000, salas: [0, 1], nasce: 'podre' }, ratos: { dura: 6000, salas: [3], nasce: 'rato' },
+}
+// O truque da vigilância: um por partida, e só ela sabe qual. Divide o descanso com o apagão
+const TRUQUES = ['ratos', 'oleo', 'alarme', 'atraso'], ATRASO = 8000
 export const CORES = ['#ffce2e', '#ff8fb1', '#7fe0c3', '#ffffff', '#ff9a3d', '#b59cff', '#8ed0ff', '#3b4a6b', '#e5432d', '#3f9b57', '#a0633c', '#c3d94e']
 const BOTS = ['Caju', 'Jambu', 'Farofa', 'Tucupi', 'Dendê', 'Pimenta', 'Maniva']
 const sorte = (l) => l[(Math.random() * l.length) | 0]
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const mistura = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1])
 const sala = (p) => { const s = salaEm(p.x, p.y); return s ? SALAS.indexOf(s) : -1 }
 
 export class Partida {
   constructor() {
-    Object.assign(this, { fase: 'espera', ate: 0, gente: [], probs: [], feitos: 0, meta: 40, multas: 0, limite: 4, escuro: false, apronta: 0, descSino: 0, brota: 0, chama: 0, tp: 1, seq: 0, n: 1, reun: null, fim: null, agora: 0 })
+    Object.assign(this, { fase: 'espera', ate: 0, gente: [], probs: [], feitos: 0, meta: 40, multas: 0, limite: 4, escuro: false, apronta: 0, descSino: 0, brota: 0, chama: 0, tp: 1, seq: 0, n: 1, reun: null, fim: null, agora: 0, lugares: [], fogoes: [], ultimos: [], trancas: [], agenda: [], ev: null, truque: '', antes: [], vindo: [] })
   }
   achar(id) { return this.gente.find((p) => p.id === id) }
   get vivos() { return this.gente.filter((p) => p.vivo) }
@@ -29,6 +40,7 @@ export class Partida {
       const v = this.reun?.votos
       if (v) { if (p.id in v) { v[id] = v[p.id]; delete v[p.id] } for (const k in v) if (v[k] === p.id) v[k] = id }
       for (const q of this.probs) { if (q.por === p.id) q.por = id; if (q.quem === p.id) q.quem = id }
+      for (const v of this.vindo) if (v.id === p.id) v.id = id
       p.id = id; p.off = 0
       return p
     }
@@ -59,22 +71,49 @@ export class Partida {
   comecar() {
     if (this.fase !== 'espera' || this.gente.length < MINIMO) return
     this.gente = this.gente.filter((p) => !p.off)
-    for (const p of this.gente) Object.assign(p, { vivo: true, fiscal: false, sino: 1, desc: 14000, ia: null, sus: {}, viu: null, vistos: {}, foto: null, t: 0, fez: 0 })
+    for (const p of this.gente) Object.assign(p, { vivo: true, fiscal: false, sino: 1, desc: 14000, ia: null, sus: {}, viu: null, vistos: {}, foto: null, t: 0, fez: 0, arma: 0 })
     const n = this.gente.length >= 8 ? 2 : 1, saco = [...this.gente]
     for (let i = 0; i < n; i++) saco.splice((Math.random() * saco.length) | 0, 1)[0].fiscal = true
-    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: (this.gente.length - n) * 13, multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 40000 + Math.random() * 20000, fim: null, reun: null })
+    Object.assign(this, { fase: 'papel', ate: this.agora + PAPEL, probs: [], feitos: 0, meta: Math.round((this.gente.length - n) * (this.gente.length > 8 ? 14 : this.gente.length > 4 ? 13.5 : 13.3)), multas: 0, limite: this.gente.length >= 8 ? 7 : 4, escuro: false, apronta: 15000, descSino: SINO_ESPERA, brota: 0, chama: 40000 + Math.random() * 20000, fim: null, reun: null })
+    this.sortear()
     this.roda()
     for (let i = 0; i < this.gente.length; i++) this.brotar()
     this.distribuir()
   }
-  por(tipo, x, y, mais) { const q = { n: this.n++, tipo, x, y, m: 0, por: null, ...mais }; this.probs.push(q); return q }
+  sortear() { // o que muda de uma partida pra outra, sem repetir o que saiu na anterior
+    this.trancas = sortearTrancas(); trancar(this.trancas)
+    this.lugares = sortearLugares(this.lugares)
+    this.fogoes = mistura(FOGOES.map((_, i) => i)).slice(0, 5)
+    this.ultimos = []; this.vindo = []; this.ev = null
+    const l = mistura(Object.keys(IMPREVISTOS).filter((t) => !this.antes.includes(t))).slice(0, 2), h = 14000 + Math.random() * 18000
+    this.antes = l
+    this.agenda = l.map((t, i) => ({ t, s: sorte(IMPREVISTOS[t].salas || [-1]), em: h + i * (34000 + Math.random() * 18000) }))
+    this.truque = sorte(TRUQUES.filter((t) => t !== this.truque))
+  }
+  imprevisto(ms) {
+    for (const a of this.agenda) a.em -= ms
+    const e = this.ev, calmo = !this.escuro && !this.probs.some((q) => q.tipo === 'fogo')
+    if (!e) {
+      if (this.agenda.length && this.agenda[0].em <= 0 && calmo) { const { t, s } = this.agenda.shift(); this.ev = { t, s, a: AVISO, f: IMPREVISTOS[t].dura } }
+      return
+    }
+    this.chama = Math.max(this.chama, 7000) // um susto de cada vez
+    if (e.a > 0) {
+      if ((e.a -= ms) > 0) return
+      const { nasce } = IMPREVISTOS[e.t]
+      if (nasce) for (const p of avulsos(4, nasce, e.s, [...this.probs, ...this.vivos])) this.por(nasce, p.x, p.y, nasce === 'rato' ? { solto: this.agora } : {})
+    } else if ((e.f -= ms) <= 0) this.ev = null
+  }
+  vale(t, s) { const e = this.ev; return !!e && e.t === t && e.a <= 0 && (e.s < 0 || e.s === s) } // o imprevisto t está valendo na sala s?
+  por(tipo, x, y, mais) { const q = { n: this.n++, tipo, x, y, m: 0, por: null, de: sala({ x, y }), ...mais }; this.probs.push(q); return q }
   brotar() {
-    const l = PONTOS.filter((p) => !this.probs.some((q) => dist(p, q) < 1.2) && !this.vivos.some((v) => dist(v, p) < 2.5)), conta = {}
+    const l = this.lugares.map((i) => LUGARES[i]).filter((p, i) => !this.ultimos.includes(i) && !this.probs.some((q) => dist(p, q) < 1.2) && !this.vivos.some((v) => dist(v, p) < 2.5)), conta = {}
     for (const q of this.probs) conta[q.tipo] = (conta[q.tipo] || 0) + 1
     const tipos = [...new Set(l.map((p) => p.tipo))].map((t) => [(conta[t] || 0) + Math.random() * 1.5 + (t === this.ultimo ? 1 : 0), t]).sort((a, b) => a[0] - b[0])
     if (!tipos.length) return
     this.ultimo = tipos[0][1]
     const p = sorte(l.filter((p) => p.tipo === this.ultimo))
+    this.ultimos = [this.lugares.findIndex((i) => LUGARES[i] === p), ...this.ultimos].slice(0, 8) // quem acabou de sair espera a vez
     this.por(p.tipo, p.x, p.y)
   }
   distribuir() { // cada pessoa tem sempre uma tarefa apontada, sem mandar todo mundo pro mesmo lugar
@@ -84,7 +123,7 @@ export class Partida {
       if (leva) { p.t = leva.n; continue }
       const a = abertos.find((q) => q.n === p.t)
       if (a && !a.por && !(p.bot && p.w !== a.n && this.ocupada(a, p))) continue
-      const o = abertos.filter((q) => !q.por && !(p.bot && this.ocupada(q, p))).map((q) => [Math.max(0, longe(p, q)) + 18 * tem(q), q.n]).sort((a, b) => a[0] - b[0])[0]
+      const o = abertos.filter((q) => !q.por && !(p.bot && this.ocupada(q, p))).map((q) => [Math.max(0, longe(p, q)) + 18 * tem(q) - (this.vale('critico', q.de) ? 9 : 0), q.n]).sort((a, b) => a[0] - b[0])[0]
       p.t = o ? o[1] : 0
     }
   }
@@ -114,7 +153,7 @@ export class Partida {
     return this.fase === 'fim'
   }
   resolver(q, p) {
-    this.probs.splice(this.probs.indexOf(q), 1); this.feitos++; if (p) p.fez++
+    this.probs.splice(this.probs.indexOf(q), 1); this.feitos += this.vale('critico', q.tipo === 'rato' ? sala(q) : q.de) ? 2 : 1; if (p) p.fez++
     this.conferir()
   }
 
@@ -125,7 +164,7 @@ export class Partida {
     if (m.comecar) return this.comecar()
     if ('bots' in m) return this.bots(m.bots)
     if (m.denovo && this.fase === 'fim') {
-      Object.assign(this, { fase: 'espera', fim: null, probs: [], escuro: false }); this.gente = this.gente.filter((q) => !q.off); this.gente.forEach((q) => (q.vivo = true))
+      Object.assign(this, { fase: 'espera', fim: null, probs: [], escuro: false, ev: null, agenda: [], trancas: [] }); trancar(); this.gente = this.gente.filter((q) => !q.off); this.gente.forEach((q) => (q.vivo = true))
       return this.roda()
     }
     if (this.fase === 'espera') { const q = this.probs.find((q) => q.n === m.fez); if (q && dist(p, q) < 2.6) this.probs.splice(this.probs.indexOf(q), 1); return }
@@ -145,10 +184,9 @@ export class Partida {
     if (m.foto) {
       p.w = 0
       const q = alvo(m.foto)
-      if (p.fiscal && p.desc <= 0 && q && !q.m && !q.por && q.tipo !== 'fogo') {
-        const s = sala(q) < 0 ? sala(p) : sala(q)
-        Object.assign(q, { m: 1, quem: id, t: this.agora, sala: s })
-        p.desc = DESCANSO; this.multas++
+      if (p.fiscal && this.podeFoto(p) && q && !q.m && !q.vai && !q.por && q.tipo !== 'fogo') {
+        p.desc = DESCANSO
+        if (p.arma) { p.arma = 0; q.vai = 1; this.vindo.push({ n: q.n, tipo: q.tipo, x: q.x, y: q.y, id, ms: ATRASO, s: sala(p) }) } else this.multar(q, id, sala(p))
         for (const b of this.vivos) if (b.bot && b !== p && !b.fiscal && this.ve(b, p)) { b.sus[id] = (b.sus[id] || 0) + 6; b.foto = id }
         this.conferir()
       }
@@ -158,9 +196,15 @@ export class Partida {
     if (m.apronta && p.fiscal && this.apronta <= 0) {
       this.apronta = DESCANSO_APRONTA
       if (m.apronta === 'luz') this.escuro = true
-      else for (let i = 0; i < 3; i++) this.por('rato', p.x, p.y, { solto: this.agora })
+      else if (this.truque === 'ratos') for (let i = 0; i < 3; i++) this.por('rato', p.x, p.y, { solto: this.agora })
+      else if (this.truque === 'oleo') for (const c of emVolta(p, 3, this.probs)) this.por('gordura', c.x, c.y)
+      else if (this.truque === 'atraso') p.arma = 1
+      else if (this.probs.some((q) => q.tipo === 'fogo')) this.apronta = 0 // já tem fogo: não gasta o truque
+      else { const f = this.fogoes.map((i) => FOGOES[i]).sort((a, b) => dist(b, p) - dist(a, p))[0]; this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO, falso: 1 }) }
     }
   }
+  podeFoto(p) { return p.desc <= 0 && !this.vale('patroa', -1) }
+  multar(q, id, s) { Object.assign(q, { m: 1, quem: id, t: this.agora, sala: sala(q) < 0 ? s : sala(q), vai: 0 }); this.multas++ }
 
   tique(ms) {
     this.agora += ms
@@ -181,8 +225,18 @@ export class Partida {
       if (q.por) { const p = this.achar(q.por); if (p) { q.x = p.x; q.y = p.y } else q.por = null }
       else if (q.tipo === 'rato' && !q.m) this.correr(q, ms)
     }
+    for (const v of [...this.vindo]) { // a multa atrasada cai onde a bagunça estava, mesmo que já tenham arrumado
+      const q = this.probs.find((q) => q.n === v.n)
+      if (q) { v.x = q.x; v.y = q.y; if (q.por) v.n = q.vai = 0 }
+      if ((v.ms -= ms) > 0) continue
+      this.vindo.splice(this.vindo.indexOf(v), 1); this.multar(v.n && q ? q : this.por(v.tipo, v.x, v.y), v.id, v.s)
+      if (this.conferir()) return
+    }
+    this.imprevisto(ms)
     const fogo = this.probs.find((q) => q.tipo === 'fogo')
-    if (fogo) {
+    if (fogo?.falso && ((fogo.prazo -= ms) <= 0 || this.vivos.some((p) => !p.fiscal && dist(p, fogo) < 1.8))) this.probs.splice(this.probs.indexOf(fogo), 1) // alarme falso: some quando a cozinha chega perto
+    else if (fogo?.falso) { fogo.junto = this.vivos.filter((p) => dist(p, fogo) < 2.1).length; fogo.precisa = Math.min(2, this.vivos.filter((p) => !p.fiscal).length) }
+    else if (fogo) {
       // fogo é de dupla: sozinho só segura, e o prazo corre mais devagar. Quem é da vigilância conta como gente, mas joga metade da água
       const perto = this.vivos.filter((p) => dist(p, fogo) < 2.1), precisa = Math.min(2, this.vivos.filter((p) => !p.fiscal).length)
       fogo.junto = perto.length; fogo.precisa = precisa
@@ -191,7 +245,7 @@ export class Partida {
       if (fogo.vida <= 0) this.resolver(fogo, null)
       else if ((fogo.prazo -= ms * (apagando ? 0 : perto.length ? 0.4 : 1)) <= 0) { this.probs.splice(this.probs.indexOf(fogo), 1); this.multas++; this.conferir() }
       if (this.fase !== 'jogo') return
-    } else if ((this.chama -= ms) <= 0) { this.chama = 75000 + Math.random() * 30000; const f = sorte(FOGOES); this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO }) }
+    } else if ((this.chama -= ms) <= 0) { this.chama = 75000 + Math.random() * 30000; const f = FOGOES[this.fogoes[0]]; this.fogoes.push(this.fogoes.shift()); this.por('fogo', f.x, f.y, { vida: FOGO_VIDA, prazo: FOGO_PRAZO }) }
     this.brota += ms
     if (this.brota > 700 && this.probs.filter((q) => !q.m && q.tipo !== 'fogo').length < this.vivos.length + 2) { this.brota = 0; this.brotar() }
     this.distribuir()
@@ -229,9 +283,9 @@ export class Partida {
   }
 
   // ---- bots ----
-  ve(a, b) { return enxerga(a, b, a.fiscal ? VISAO_FISCAL : this.escuro ? VISAO_ESCURO : VISAO) }
+  ve(a, b) { return enxerga(a, b, Math.min(a.fiscal ? VISAO_FISCAL : this.escuro ? VISAO_ESCURO : VISAO, this.vale('fumaca', sala(a)) ? VISAO_FUMACA : 9)) }
   mover(b, alvo, ms, colado = 0.55) {
-    const r = atalho(b, alvo), dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy), s = Math.min(d, (PASSO * 0.9 * ms) / 1000)
+    const r = atalho(b, alvo), dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy), s = Math.min(d, (PASSO * 0.9 * (this.vale('cafe', -1) ? CAFE : this.vale('cano', sala(b)) ? 0.8 : 1) * ms) / 1000)
     if (d > 0.01) andar(b, (dx / d) * s, (dy / d) * s)
     return dist(b, alvo) <= colado
   }
@@ -253,7 +307,10 @@ export class Partida {
       return
     }
     // a luz cai quando a câmera está quase pronta; os ratos servem pra ocupar a equipe
-    if (b.fiscal && this.apronta <= 0 && Math.random() < ms / 5000) { const luz = b.desc < 4000; if (luz || Math.random() < 0.3) this.receber(b.id, { apronta: luz ? 'luz' : 'ratos' }) }
+    if (b.fiscal && this.apronta <= 0 && Math.random() < ms / 5000) {
+      const pronta = b.desc < 4000, truque = pronta ? ['alarme', 'atraso'].includes(this.truque) && Math.random() < 0.5 : ['ratos', 'oleo'].includes(this.truque) && Math.random() < 0.3
+      if (pronta || truque) this.receber(b.id, { apronta: truque ? 'truque' : 'luz' })
+    }
     const fogo = this.probs.find((q) => q.tipo === 'fogo')
     if (fogo && this.vaiNoFogo(b, fogo)) { b.w = 0; this.mover(b, fogo, ms, 1.6); return }
     if (this.escuro && !b.fiscal && this.vivos.filter((p) => p.bot && !p.fiscal).sort((x, y) => longe(x, QUADRO) - longe(y, QUADRO))[0] === b) { if (this.mover(b, QUADRO, ms)) { if ((b.luz = (b.luz || 0) + ms) > 3000) { b.luz = 0; this.receber(b.id, { religou: 1 }) } } else b.w = 0; return }
@@ -265,8 +322,8 @@ export class Partida {
     if (!this.mover(b, q, ms, q.tipo === 'rato' && !b.fiscal ? 0.6 : 0.9)) { b.w = 0; return }
     const olhando = b.fiscal && this.vivos.some((p) => !p.fiscal && enxerga(b, p, this.escuro ? VISAO_ESCURO + 0.6 : VISAO + 0.3))
     if (b.fiscal && !b.ia.modo) {
-      if (!olhando && b.desc > 0) { b.w = 0; if ((b.ia.espera += ms) > 4500) b.ia.modo = 'arruma'; return } // sem plateia, enrola em vez de ajudar a cozinha
-      if (b.desc <= 0 && !olhando) { b.ia.modo = 'foto'; b.ia.dura = FOTO; b.ia.esperto = Math.random() < 0.45 }
+      if (!olhando && !this.podeFoto(b)) { b.w = 0; if ((b.ia.espera += ms) > 4500) b.ia.modo = 'arruma'; return } // sem plateia, enrola em vez de ajudar a cozinha
+      if (this.podeFoto(b) && !olhando && !q.vai) { b.ia.modo = 'foto'; b.ia.dura = FOTO; b.ia.esperto = Math.random() < 0.45 }
       else if (b.desc > 5000 || (b.ia.espera += ms) > 2500) b.ia.modo = 'arruma'
       else return
     }
@@ -336,7 +393,8 @@ export class Partida {
   retrato() {
     const f = (n) => Math.round(n * 100) / 100
     return {
-      seq: ++this.seq, fase: this.fase, tp: this.tp, falta: Math.max(0, (this.ate - this.agora) | 0),
+      seq: ++this.seq, fase: this.fase, tp: this.tp, tr: this.trancas,
+      ev: this.ev && this.fase === 'jogo' ? { t: this.ev.t, s: this.ev.s, a: Math.max(0, this.ev.a | 0), f: this.ev.f | 0 } : undefined, falta: Math.max(0, (this.ate - this.agora) | 0),
       feitos: this.feitos, meta: this.meta, multas: this.multas, limite: this.limite, escuro: this.escuro, sino: Math.max(0, this.descSino | 0),
       ps: this.gente.map((p) => ({ i: p.id, n: p.nome, c: p.cor, x: f(p.x), y: f(p.y), v: +p.vivo, w: p.w, t: p.t, b: +p.bot, o: +!!p.off, s: p.sq })),
       probs: this.probs.map((q) => ({ n: q.n, t: q.tipo, x: f(q.x), y: f(q.y), m: q.m, p: q.por || undefined, ...(q.tipo === 'fogo' ? { v: f(q.vida / FOGO_VIDA), r: q.prazo | 0, j: q.junto || 0, k: q.precisa || 2 } : {}) })),
@@ -346,8 +404,8 @@ export class Partida {
   }
   segredo(id) { // só pra dona do papel
     const p = this.achar(id)
-    return p && { fiscal: p.fiscal, desc: Math.max(0, p.desc | 0), apronta: Math.max(0, this.apronta | 0), sinos: p.sino, socios: p.fiscal ? this.gente.filter((q) => q.fiscal && q !== p).map((q) => q.id) : [] }
+    return p && { fiscal: p.fiscal, desc: Math.max(0, p.desc | 0), apronta: Math.max(0, this.apronta | 0), sinos: p.sino, socios: p.fiscal ? this.gente.filter((q) => q.fiscal && q !== p).map((q) => q.id) : [], ...(p.fiscal ? { truque: this.truque, arma: p.arma || 0, vai: this.vindo.find((v) => v.id === id)?.n } : {}) }
   }
   copia() { return { ...this, reun: this.reun && { ...this.reun, falas: {} }, gente: this.gente.map(({ ia, viu, vistos, sus, foto, ...p }) => p) } }
-  static de(c) { const p = Object.assign(new Partida(), c); p.gente.forEach((q) => (q.sus = {})); return p }
+  static de(c) { const p = Object.assign(new Partida(), c); p.gente.forEach((q) => (q.sus = {})); trancar(p.trancas); return p }
 }

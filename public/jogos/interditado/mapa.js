@@ -1,4 +1,4 @@
-// O restaurante, em casas de 1x1. 0 = chão, 1 = parede (tapa a visão), 2 = móvel (só atrapalha o caminho).
+// O restaurante, em casas de 1x1. 0 = chão, 1 = parede (tapa a visão), 2 = móvel (só atrapalha o caminho), 3 = porta trancada (tapa a visão).
 export const W = 37, H = 25
 export const SALAS = [
   { nome: 'Câmara fria', onde: $t('na câmara fria'), r: [1, 1, 7, 6], piso: '#d5e7ee' },
@@ -11,7 +11,7 @@ export const SALAS = [
   { nome: 'Salão', onde: $t('no salão'), r: [1, 17, 24, 7], piso: '#f0cfae' },
   { nome: 'Vestiário', onde: $t('no vestiário'), r: [26, 15, 10, 9], piso: '#efd6d2' },
 ]
-const PORTAS = [[8, 3, 1, 2], [17, 3, 1, 2], [25, 3, 1, 2], [4, 7, 2, 1], [12, 7, 2, 1], [20, 7, 2, 1], [30, 7, 2, 1], [8, 11, 1, 2], [25, 10, 1, 2], [30, 14, 2, 1], [4, 16, 2, 1], [14, 16, 2, 1], [21, 16, 2, 1], [25, 19, 1, 2]]
+export const PORTAS = [[8, 3, 1, 2], [17, 3, 1, 2], [25, 3, 1, 2], [4, 7, 2, 1], [12, 7, 2, 1], [20, 7, 2, 1], [30, 7, 2, 1], [8, 11, 1, 2], [25, 10, 1, 2], [30, 14, 2, 1], [4, 16, 2, 1], [14, 16, 2, 1], [21, 16, 2, 1], [25, 19, 1, 2]]
 export const MOVEIS = [
   ['prateleira', 1, 1, 5, 1], ['caixa', 3, 3, 2, 1],
   ['prateleira', 10, 1, 6, 1], ['caixa', 10, 4, 2, 1], ['caixa', 14, 4, 1, 1],
@@ -48,16 +48,6 @@ export const TIPOS = {
   luz: { bt: $t('Religar'), nome: $t('Luz'), faz: $t('Religue a luz!'), perto: '' },
 }
 export const MAO = ['gordura', 'podre', 'pia', 'frio', 'louca', 'luz'] // estes abrem um minijogo; os outros se resolvem andando
-export const PONTOS = [
-  ['rato', 15.5, 5.5], ['rato', 33.5, 4.5], ['rato', 10.5, 20.5], ['rato', 28.5, 21.5], ['rato', 32.5, 11.5], ['rato', 5.5, 13.5],
-  ['lixo', 2.5, 18.5], ['lixo', 16.5, 14.5], ['lixo', 34.5, 15.5], ['lixo', 34.5, 12.5], ['lixo', 15.5, 2.5], ['lixo', 23.5, 5.5],
-  ['gordura', 13.5, 11.9], ['gordura', 20.5, 14.9], ['gordura', 10.5, 9.5], ['gordura', 30.5, 11.5], ['gordura', 5.5, 21.5],
-  ['podre', 9.5, 2.5], ['podre', 2.5, 4.5], ['podre', 11.5, 2.5], ['podre', 33.5, 19.5],
-  ['pia', 2.5, 10.5], ['pia', 28.5, 12.5],
-  ['frio', 6.5, 1.5], ['frio', 23.5, 8.5], ['frio', 26.5, 16.5],
-  ['louca', 4.5, 19.5], ['louca', 18.5, 19.5], ['louca', 21.5, 22.5], ['louca', 2.5, 12.5],
-].map(([tipo, x, y]) => ({ tipo, x, y }))
-export const FOGOES = [[13.5, 9.5], [14.5, 9.5], [19.5, 12.5], [20.5, 12.5]].map(([x, y]) => ({ x, y }))
 export const QUADRO = { x: 18.5, y: 1.5 }
 export const LIXEIRAS = [[29, 2.5], [33, 2.5], [6.5, 8.5], [23.5, 23.4]].map(([x, y]) => ({ x, y }))
 
@@ -78,7 +68,7 @@ export function raio(x, y, cx, cy, max) {
     const t = Math.min(tx, ty)
     if (!(t < max)) return max
     if (tx < ty) { i += sx; tx += ax } else { j += sy; ty += ay }
-    if (cel(i, j) === 1) return t
+    if (cel(i, j) & 1) return t
   }
 }
 export function enxerga(a, b, alcance) {
@@ -116,4 +106,73 @@ export function atalho(p, a) {
     if (reto(x, y)) melhor = { x, y }; else if (melhor) break
   }
   return melhor || rumo(p, a)
+}
+
+/* ---------- o que muda de uma partida pra outra ---------- */
+const sorte = (l) => l[(Math.random() * l.length) | 0]
+const mistura = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1])
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const CASAS = []; for (let k = 0; k < g.length; k++) if (!g[k]) CASAS.push({ x: (k % W) + 0.5, y: ((k / W) | 0) + 0.5 })
+const naPorta = (p, folga = 1.6) => PORTAS.some(([x, y, w, h]) => dist(p, { x: Math.max(x + 0.5, Math.min(x + w - 0.5, p.x)), y: Math.max(y + 0.5, Math.min(y + h - 0.5, p.y)) }) < folga)
+const COLADAS = [[0, -1], [0, 1], [-1, 0], [1, 0]]
+const encosta = (p, tipos) => COLADAS.some(([i, j]) => MOVEIS.some(([t, x, y, w, h]) => tipos.includes(t) && p.x + i > x && p.x + i < x + w && p.y + j > y && p.y + j < y + h))
+// onde cada bagunça faz sentido: em que salas (pela ordem de SALAS) e encostada em quê
+const ONDE = {
+  rato: [[0, 1, 2, 3, 4, 5, 6, 7, 8]],
+  lixo: [[1, 2, 3, 4, 5, 6, 7, 8], (p) => COLADAS.some(([i, j]) => cel(p.x + i, p.y + j))],
+  gordura: [[4, 5, 6, 7], (p) => salaEm(p.x, p.y) !== SALAS[5] || encosta(p, ['fogao', 'bancada'])],
+  podre: [[0, 1, 5, 8], (p) => encosta(p, ['prateleira', 'caixa', 'bancada'])],
+  pia: [[4, 6], (p) => encosta(p, ['pia'])],
+  frio: [[0, 1, 5, 8], (p) => cel(p.x, p.y - 1) === 1],
+  louca: [[2, 4, 5, 7], (p) => encosta(p, ['mesa', 'bancada', 'pia'])],
+}
+// todos os lugares que servem. A ordem é sempre a mesma, então pela rede só vai o número de cada um
+export const LUGARES = Object.entries(ONDE).flatMap(([tipo, [salas, serve = () => true]]) => CASAS.map((p) => ({ tipo, ...p, sala: SALAS.indexOf(salaEm(p.x, p.y)) })).filter((p) =>
+  salas.includes(p.sala) && serve(p) && !naPorta(p) && dist(p, SINETA) > 2.6 && dist(p, QUADRO) > 1.2 && LIXEIRAS.every((l) => dist(p, l) > 1.3)))
+export const FOGOES = CASAS.filter((p) => COLADAS.slice(0, 2).some(([, j]) => MOVEIS.some(([t, x, y, w, h]) => t === 'fogao' && p.x > x && p.x < x + w && p.y + j > y && p.y + j < y + h)))
+const QUANTOS = { rato: 6, lixo: 6, gordura: 5, podre: 4, pia: 2, frio: 3, louca: 4 }
+const CABE = SALAS.map(({ r }) => (r[2] * r[3] > 100 ? 7 : 4))
+// 30 lugares pra uma partida, espalhados pelas salas e fora dos da partida anterior
+export function sortearLugares(antes = []) {
+  const l = [], naSala = SALAS.map(() => 0)
+  const por = (serve) => {
+    const c = LUGARES.map((p, i) => i).filter((i) => !l.includes(i) && !antes.includes(i) && longe(LUGARES[i], SINETA) >= 0 && l.every((j) => dist(LUGARES[i], LUGARES[j]) >= 1.4) && serve(LUGARES[i]))
+    if (!c.length) return false
+    const s = sorte([...new Set(c.map((i) => LUGARES[i].sala))]), i = sorte(c.filter((i) => LUGARES[i].sala === s)) // sorteia a sala antes, senão a maior leva tudo
+    l.push(i); naSala[s]++
+    return true
+  }
+  for (const tipo of mistura(Object.keys(QUANTOS))) for (let n = 0; n < QUANTOS[tipo]; n++) {
+    const repete = (p) => l.filter((i) => LUGARES[i].tipo === tipo && LUGARES[i].sala === p.sala).length
+    por((p) => p.tipo === tipo && naSala[p.sala] < CABE[p.sala] && !repete(p)) || por((p) => p.tipo === tipo && naSala[p.sala] < CABE[p.sala] && repete(p) < 2) || por((p) => p.tipo === tipo)
+  }
+  naSala.forEach((n, s) => { for (; n < 2; n++) por((p) => p.sala === s) })
+  while (l.length < 30 && por(() => true));
+  return l
+}
+// alguns lugares soltos de um tipo numa sala, longe do que já está lá
+export function avulsos(n, tipo, sala, longeDe) {
+  const l = []
+  for (const p of mistura(LUGARES.filter((p) => p.tipo === tipo && p.sala === sala))) if (l.length < n && [...l, ...longeDe].every((q) => dist(p, q) >= 1.2)) l.push(p)
+  return l
+}
+export const emVolta = (p, n, longeDe) => { const l = []; for (const c of mistura(CASAS.filter((c) => dist(c, p) < 2.4 && enxerga(p, c, 3) && !naPorta(c, 0.8)))) if (l.length < n && [...l, ...longeDe].every((q) => dist(c, q) >= 1.2)) l.push(c); return l }
+
+// Portas trancadas. Só entram os pares que deixam o restaurante inteiro ligado e sem volta comprida demais
+let trancadas = ''
+export function trancar(l = []) {
+  if (l.join() === trancadas) return
+  trancadas = l.join(); PORTAS.forEach((p, i) => pinta(p, l.includes(i) ? 3 : 0)); campos.clear()
+}
+const VOLTA = 30
+const passaPor = () => { const d = campo((SINETA.y | 0) * W + (SINETA.x | 0)); let m = 0; for (const p of CASAS) if (!cel(p.x, p.y)) { const n = d[(p.y | 0) * W + (p.x | 0)]; if (n < 0) return Infinity; m = Math.max(m, n) } return m }
+let pares = null
+export function sortearTrancas() {
+  if (!pares) {
+    pares = []; const era = trancadas ? trancadas.split(',').map(Number) : []
+    const lados = ([x, y, w, h]) => (w > h ? [{ x: x + 0.5, y: y - 0.5 }, { x: x + 0.5, y: y + 1.5 }] : [{ x: x - 0.5, y: y + 0.5 }, { x: x + 1.5, y: y + 0.5 }])
+    for (let i = 0; i < PORTAS.length; i++) for (let j = i + 1; j < PORTAS.length; j++) { trancar([i, j]); if (passaPor() < 45 && [i, j].every((k) => longe(...lados(PORTAS[k])) <= VOLTA)) pares.push([i, j]) }
+    trancar(era)
+  }
+  return pares.length ? sorte(pares) : []
 }
