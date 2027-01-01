@@ -1,0 +1,4 @@
+Sons em CC0 (domínio público), do pacote npm game-sound-effects 0.2.6.
+Kenney (kenney.nl): gruda, chute, chao, pulo, noz, clique.
+OpenGameArt: plana, raspa, folha, agua, ar-mata, ar-vento, ar-agua.
+Freesound, via FSD50K, só arquivos marcados CC0: ar-gruta.

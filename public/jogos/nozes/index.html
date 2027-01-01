@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Só Nozes</title>
+<link rel="icon" href="../../icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../icone-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Lilita One";src:url(../../fontes/lilita.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--t:#2a140b;--noz:#ffce2e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#ffe0ac;color:#fff;font:19px/1.15 "Lilita One",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tela{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.c,button,#placa,#chegada{text-shadow:-2px 0 var(--t),2px 0 var(--t),0 -2px var(--t),0 2px var(--t),-1.5px -1.5px var(--t),1.5px -1.5px var(--t),-1.5px 1.5px var(--t),1.5px 1.5px var(--t),0 4px var(--t)}
+button{--a:#8b6a52;--b:#5f4535;font:inherit;color:#fff;background:linear-gradient(var(--a) 0 50%,color-mix(in srgb,var(--a) 84%,var(--b)) 50%);border:3px solid var(--t);border-radius:14px;min-height:48px;padding:0 18px 3px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 3px rgba(255,255,255,.38),inset 0 -5px var(--b),0 4px var(--t);transition:transform .08s}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(4px);box-shadow:inset 0 3px rgba(255,255,255,.25),inset 0 -3px var(--b),0 0 var(--t)}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.verde{--a:#62c63a;--b:#35851f}.azul{--a:#3fa9e8;--b:#1f6cae}
+.par{display:flex;gap:8px;position:fixed;top:12px}
+#esquerda{left:calc(12px + var(--bl,0px))}#direita{right:calc(12px + var(--br,0px))}
+.icone{width:50px;padding:0 0 3px;display:grid;place-items:center}
+.icone svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#mudo .x,#mudo[aria-pressed=true] .o{display:none}#mudo[aria-pressed=true] .x{display:inline}
+#placa{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:grid;gap:10px;justify-items:center;pointer-events:none;white-space:nowrap}
+.faixa{display:flex;gap:14px;align-items:center;font-size:28px}
+#tempo{font-variant-numeric:tabular-nums;color:#ffe48a}#tempo.pouco{color:#ff8a6b}
+#esbarra{font-size:16px;color:#ffe48a}
+#ajuda{font-size:18px;gap:8px 22px}
+#ajuda span{display:flex;align-items:center;gap:9px}
+kbd{flex:none;width:34px;height:34px;border-radius:9px;background:#fff;border:3px solid var(--t);box-shadow:inset 0 -4px #cdbba7,0 2px var(--t);display:grid;place-items:center}
+kbd::before{content:"";width:15px;height:15px;margin-top:-4px;background:var(--t);clip-path:polygon(50% 0,100% 50%,70% 50%,70% 100%,30% 100%,30% 50%,0 50%)}
+.e::before{transform:rotate(-90deg)}.d::before{transform:rotate(90deg)}
+#assiste{font-size:20px;color:#ffe48a}
+#chegada{position:fixed;left:14px;top:78px;pointer-events:none}
+#chegada h2{margin:0 0 6px;font-weight:400;font-size:18px;color:#ffe48a}
+#lista{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:18px}
+#lista li{display:grid;grid-template-columns:20px 18px minmax(74px,auto) auto;gap:8px;align-items:center;animation:entra .3s}
+#lista b{font-weight:400;text-align:right}#lista i{width:18px;height:18px;border-radius:50%;border:3px solid var(--t)}
+#lista time{font-variant-numeric:tabular-nums}#lista .eu{color:var(--noz)}
+@keyframes entra{0%{transform:translateX(-40px);opacity:0}}
+#menu{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto auto;justify-items:center;align-items:center;gap:22px;padding:22px 20px 20px;pointer-events:none}
+#menu button{pointer-events:auto}
+#logo{position:relative;margin:0;font-weight:400;font-size:min(20vh,11.5vw);line-height:.86;text-align:center;animation:cai .7s cubic-bezier(.2,1.5,.4,1)}
+#logo span{display:flex;justify-content:center;gap:.24em}
+#logo .tras{position:absolute;inset:0}
+#logo em{font-style:normal;display:flex}
+#logo i{font-style:normal;display:block;transform:translateY(var(--y)) rotate(var(--r))}
+#logo .tras i{-webkit-text-stroke:.19em var(--t);text-shadow:0 .075em var(--t),0 .04em var(--t)}
+#logo .tras{color:var(--t)}
+#logo .frente i{padding:.24em .02em .06em;margin:-.24em -.02em -.06em;color:transparent;background:linear-gradient(#fff3c0 0 31%,#ffd23a 31% 61%,#ff9f1c 61%);-webkit-background-clip:text;background-clip:text}
+#logo .frente i:has(svg){background:none;padding:0;margin:0}#logo svg{display:block;height:.84em;width:.74em;margin:-.02em .01em 0;overflow:visible}
+@keyframes cai{0%{transform:translateY(-60vh) rotate(-5deg)}}
+#acoes{display:flex;gap:16px;align-items:center}
+#jogar{font-size:42px;min-height:84px;padding:0 54px 6px;border-width:4px;border-radius:22px;box-shadow:inset 0 4px rgba(255,255,255,.45),inset 0 -8px var(--b),0 6px var(--t);animation:pulsa 1.6s ease-in-out infinite}
+#jogar:active{box-shadow:inset 0 4px rgba(255,255,255,.3),inset 0 -4px var(--b),0 2px var(--t)}
+#treinar{font-size:24px;min-height:64px;padding:0 24px 5px;border-radius:18px}
+@keyframes pulsa{50%{transform:scale(1.045)}}
+#como{display:flex;gap:12px 30px;justify-content:center;flex-wrap:wrap;font-size:20px;margin:0}
+#como span{display:flex;align-items:center;gap:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:820px){#placa{top:70px}.faixa{font-size:23px}#ajuda{font-size:16px;gap:6px 14px}button{padding-inline:13px}#chegada{top:112px;left:12px}#lista{font-size:16px;gap:3px}}
+@media(max-width:560px){#ajuda{flex-direction:column;align-items:flex-start}#como{display:grid;justify-content:start;font-size:18px;gap:9px}#acoes{flex-direction:column;gap:14px}#jogar{font-size:38px;min-height:76px}#treinar{font-size:20px;min-height:54px}}
+@media(orientation:portrait){#logo{font-size:27vw}#logo span{display:grid;justify-items:center;gap:.06em}#menu{align-content:end;grid-template-rows:auto 1fr auto auto;padding-top:78px}#acoes{grid-row:3}#como{grid-row:4}}
+@media(max-height:480px){#botoes button{width:104px;height:66px;opacity:.72}#placa{top:12px}.faixa{font-size:21px}#ajuda{font-size:15px;gap:12px}kbd{width:28px;height:28px}#menu{gap:12px;padding:10px}#jogar{font-size:30px;min-height:58px}#treinar{font-size:19px;min-height:48px}#como{font-size:16px;gap:8px 18px}#chegada{top:70px}#lista{font-size:14px;gap:1px}}
+.toque .tecla,body:not(.toque) .dedo{display:none!important}
+#botoes{display:none}.toque #botoes{display:block}
+#cantoE,#cantoD{position:fixed;bottom:0;width:min(42vw,230px);height:min(56vh,250px);display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:0 calc(12px + var(--br,0px)) calc(14px + var(--bb,0px)) calc(12px + var(--bl,0px));touch-action:none}
+#cantoE{left:0;padding-right:0;align-items:flex-start}#cantoD{right:0;padding-left:0;align-items:flex-end}
+#botoes button{width:116px;height:80px;padding:0 0 5px;border-radius:20px;opacity:.86;touch-action:none;pointer-events:none}#puE,#puD{--a:#3fa9e8;--b:#1f6cae}
+#botoes button.sim{--a:#ffce2e;--b:#c98410;opacity:1;transform:translateY(3px)}
+#botoes svg{width:38px;height:38px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+@media(max-width:820px){#placa{top:64px}.faixa{font-size:18px;min-height:38px;padding:0 14px}#ajuda{font-size:15px;gap:6px 14px;padding:6px 12px}button{padding:0 13px}}
+@media(max-width:480px){#ajuda{flex-direction:column;align-items:flex-start;padding:9px 14px}}
+@media(max-height:480px){#placa{top:10px}#ajuda{min-height:0;font-size:14px;gap:12px}kbd{width:24px;height:24px}}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Só Nozes: jogo de plataforma com um esquilo"></canvas>
+<main id="menu">
+  <h1 id="logo" aria-label="Só Nozes"><span class="tras" aria-hidden="true"><em><i style="--r:-3deg;--y:0em">S</i><i style="--r:2deg;--y:0.02em">Ó</i></em><em><i style="--r:-4deg;--y:0.01em">N</i><i style="--r:0deg;--y:0em"><svg viewBox="0 0 74 84"><path d="M8 32C4 8 20 2 33 1L32-9h10l-1 10C54 2 70 8 66 32c2 24-16 38-29 51C24 70 6 56 8 32z" fill="#2a140b" stroke="#2a140b" stroke-width="18" stroke-linejoin="round"/><path d="M8 40c0 22 16 34 29 49 13-15 29-27 29-49z" fill="#2a140b" stroke="#2a140b" stroke-width="18" stroke-linejoin="round"/></svg></i><i style="--r:3deg;--y:0.02em">Z</i><i style="--r:-2deg;--y:-0.01em">E</i><i style="--r:4deg;--y:0.02em">S</i></em></span><span class="frente" aria-hidden="true"><em><i style="--r:-3deg;--y:0em">S</i><i style="--r:2deg;--y:0.02em">Ó</i></em><em><i style="--r:-4deg;--y:0.01em">N</i><i style="--r:0deg;--y:0em"><svg viewBox="0 0 74 84"><path d="M11 34c0 24 14 35 26 48 12-13 26-24 26-48z" fill="#e0912c"/><path d="M19 40c0 14 6 22 12 29-3-9-5-18-5-29z" fill="#ffd28a"/><path d="M37 5V-8" stroke="#7a4526" stroke-width="9" stroke-linecap="round"/><path d="M5 31C5 11 20 4 37 4s32 7 32 27c0 8-64 8-64 0z" fill="#8a5330"/><path d="M12 24C15 13 25 9 36 9" stroke="#c08455" stroke-width="5" fill="none" stroke-linecap="round"/></svg></i><i style="--r:3deg;--y:0.02em">Z</i><i style="--r:-2deg;--y:-0.01em">E</i><i style="--r:4deg;--y:0.02em">S</i></em></span></h1>
+  <div id="acoes"><button id="jogar" class="verde">Jogar</button><button id="treinar" class="azul">Treinar escalada</button></div>
+  <p id="como" class="c"><span><kbd class="e"></kbd><kbd class="d"></kbd> Corre</span><span><kbd></kbd> Pula</span><span class="tecla"><kbd></kbd><kbd class="e"></kbd><kbd class="d"></kbd> Escala o tronco, um de cada vez</span><span class="dedo"><kbd class="d"></kbd><kbd></kbd><kbd class="e"></kbd> Escala: segure a primeira, deslize as outras</span></p>
+</main>
+<div class="par" id="esquerda" hidden><button id="irMenu">Menu</button><button id="irMapas" class="verde">Jogar</button></div>
+<div id="placa" hidden>
+  <div class="faixa"><span id="onde"></span><span id="esbarra" hidden>com esbarrão</span><span id="tempo" hidden></span></div>
+  <div class="faixa" id="ajuda"><span class="tecla"><kbd></kbd> Pule grudado</span><span class="tecla"><kbd class="e"></kbd> Toque curto para fora</span><span class="tecla"><kbd class="d"></kbd> Volte e grude</span><span class="dedo"><kbd class="d"></kbd> Segure sempre</span><span class="dedo"><kbd></kbd><kbd class="e"></kbd> Grudou? Deslize do pular para a seta</span></div>
+  <div id="assiste" hidden>Você entra no próximo mapa</div>
+</div>
+<div class="par" id="direita">
+  <button id="tecnica" hidden>Ver a técnica</button>
+  <button id="mudo" class="icone" aria-label="Desligar o som" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z"/><path class="o" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+</div>
+<section id="chegada" aria-label="Ordem de chegada" hidden><h2>Na toca</h2><ol id="lista"></ol></section>
+<div id="aviso" class="so-leitor" role="status"></div>
+<div id="botoes" hidden>
+  <div id="cantoE"><button id="puE" tabindex="-1" aria-label="Pular"><svg viewBox="0 0 40 40"><path d="M8 25 20 12l12 13"/></svg></button><button id="esq" tabindex="-1" aria-label="Esquerda"><svg viewBox="0 0 40 40"><path d="M25 8 12 20l13 12"/></svg></button></div>
+  <div id="cantoD"><button id="puD" tabindex="-1" aria-label="Pular"><svg viewBox="0 0 40 40"><path d="M8 25 20 12l12 13"/></svg></button><button id="dir" tabindex="-1" aria-label="Direita"><svg viewBox="0 0 40 40"><path d="M15 8l13 12-13 12"/></svg></button></div>
+</div>
+<script src="../../ingles.js"></script>
+<script src="../../idioma.js"></script>
+<script src="../../som.js"></script>
+<script src="../../bonecos.js"></script>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

@@ -53,6 +53,9 @@ function pintarZona(g, z) {
     elipse(g, 0, 0, RX, RY); g.save(); g.clip(); g.fillStyle = '#fff3dc'; g.fillRect(-RX, -RY, RX * 2, RY * 2); g.fillStyle = '#a9d8ee';
     for (let j = -4; j < 4; j++) for (let i = -6; i < 6; i++) if ((i + j) & 1) g.fillRect(i * 44, j * 44, 44, 44);
     g.restore(); g.strokeStyle = GIZ; g.lineWidth = 7; elipse(g, 0, 0, RX, RY); g.stroke();
+  } else if (jogo.desenho === 'arvore') {                // chão de outono
+    elipse(g, 0, 0, RX, RY); g.fillStyle = '#cf8430'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke(); elipse(g, 0, 6, RX - 42, RY - 34); g.fillStyle = '#f0b544'; g.fill();
+    const r = sorteio(11); for (let i = 0; i < 46; i++) { const a = r() * 7, d = .2 + r() * .68; g.save(); g.translate(Math.cos(a) * RX * d, Math.sin(a) * RY * d); g.rotate(r() * 7); g.fillStyle = ['#d9572f', '#96525a', '#fff0c8'][i % 3]; elipse(g, 0, 0, 9, 4.5); g.fill(); g.restore(); }
   } else if (jogo.desenho === 'cozinha') {               // tudo escuro, menos o círculo
     elipse(g, 0, 0, RX, RY); g.fillStyle = '#0d1a18'; g.fill(); g.strokeStyle = GIZ; g.lineWidth = 7; g.stroke();
     g.save(); elipse(g, 0, 0, 128, 104); g.clip(); g.fillStyle = '#f1f1ea'; g.fillRect(-130, -110, 260, 220);
@@ -183,6 +186,17 @@ ZONAS.forEach((z, k) => {
       g.save(); g.translate(z.x + 128, z.y + 58); g.fillStyle = 'rgba(21,35,63,.25)'; g.fillRect(-36, -5, 76, 11); g.fillStyle = '#8a5030'; g.fillRect(-34, -36, 68, 36); g.fillStyle = '#a9683c'; g.fillRect(-38, -40, 76, 11);
       for (const [x, y, c] of [[-22, -46, 0], [-6, -48, 1], [10, -46, 2], [24, -47, 0], [-14, -59, 2], [3, -61, 0], [17, -58, 1]]) { g.fillStyle = ['#ff7a1f', '#f4511e', '#ff9b2e'][c]; g.beginPath(); g.arc(x, y, 9.5, 0, 7); g.fill(); g.fillStyle = '#4d7c2a'; g.fillRect(x - 2, y - 12, 4, 5); }
       g.restore();
+    } });
+  } else if (z.jogo.desenho === 'arvore') {
+    // o tronco com a toca, e a noz balançando no alto
+    COISAS.push({ y: z.y + 10, d: (g, t) => {
+      g.save(); g.translate(z.x, z.y + 10); g.fillStyle = 'rgba(21,35,63,.25)'; elipse(g, 0, 0, 74, 20); g.fill();
+      g.fillStyle = '#7b4a29'; g.beginPath(); g.moveTo(-62, 4); g.quadraticCurveTo(-40, -20, -40, -150); g.lineTo(40, -150); g.quadraticCurveTo(40, -20, 62, 4); g.fill();
+      g.strokeStyle = '#9a6238'; g.lineWidth = 5; g.lineCap = 'round'; for (const x of [-24, 20]) { g.beginPath(); g.moveTo(x, -138); g.quadraticCurveTo(x + 9, -100, x - 2, -72); g.stroke(); }
+      g.fillStyle = '#c99561'; elipse(g, 0, -150, 40, 12); g.fill(); g.fillStyle = '#2b160c'; elipse(g, 0, -32, 21, 27); g.fill();
+      for (const [x, y, r, c] of [[-52, -112, 17, '#d9572f'], [-66, -98, 12, '#f0b544'], [52, -84, 16, '#d9572f'], [66, -72, 11, '#f0b544']]) { g.fillStyle = c; elipse(g, x, y, r, r * .8); g.fill(); }
+      g.translate(0, -196 + (calmo ? 0 : Math.sin(t * 2.4) * 5)); g.fillStyle = '#e0912c'; g.beginPath(); g.moveTo(-20, -4); g.bezierCurveTo(-20, 16, -7, 22, 0, 31); g.bezierCurveTo(7, 22, 20, 16, 20, -4); g.fill();
+      g.fillStyle = '#6e4020'; g.beginPath(); g.roundRect(-24, -20, 48, 18, [15, 15, 6, 6]); g.fill(); g.fillRect(-3, -30, 6, 12); g.restore();
     } });
   } else if (z.jogo.desenho === 'gincana') {
     // barra de pirulito girando no chão, com o doce no meio

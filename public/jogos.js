@@ -3,7 +3,7 @@
 //   id       curto, sem espaço
 //   nome     aparece pintado no chão e na lista
 //   chamada  uma linha
-//   desenho  'pista' | 'clareira' | 'gincana' | 'cozinha' | 'minibox' | 'palco' (círculo com a inicial, serve pra qualquer jogo)
+//   desenho  'pista' | 'clareira' | 'gincana' | 'cozinha' | 'minibox' | 'arvore' | 'palco' (círculo com a inicial, serve pra qualquer jogo)
 //   cor      cor do chão (só no 'palco')
 //   deitado  true se no celular fica melhor com a tela deitada: o site sugere virar
 //   url      endereço do jogo; enquanto estiver vazio, abre a tela "ainda não ligado"
@@ -31,4 +31,5 @@ window.JOGOS = [
   { id: 'minibox', nome: $t('Minibox'), chamada: $t('Toquem um mercadinho juntos. De 1 a 8 pessoas, dias de 3 minutos.'), desenho: 'minibox', url: 'jogos/minibox/index.html', deitado: true },
   { id: 'gincana',  nome: $t('Gincana'),  chamada: $t('Quatro pistas de obstáculos valendo pontos. Sempre 12 na largada.'), desenho: 'gincana', url: 'jogos/gincana/index.html', deitado: true },
   { id: 'corrida',  nome: $t('Corrida'),  chamada: $t('Dois mapas, até 12 na mesma pista, de 1 a 5 voltas.'), desenho: 'pista', url: 'jogos/corrida/index.html', deitado: true },
+  { id: 'nozes', nome: $t('Só Nozes'), chamada: $t('Escale, pegue a noz e volte pra toca. Um mapa atrás do outro, sem fim.'), desenho: 'arvore', url: 'jogos/nozes/index.html', deitado: true },
 ];
