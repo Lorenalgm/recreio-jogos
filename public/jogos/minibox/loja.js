@@ -16,8 +16,13 @@ export const PRODUTOS = [
   { id: 'refri', nome: $t('Refrigerante'), preco: 9 },
   // o outro produto do forno: demora mais, sai menos e vale bem mais. Não tem móvel próprio
   { id: 'bolo', nome: $t('Bolo'), preco: 22, maq: 20, rende: 4 },
+  { id: 'agua', nome: $t('Água'), preco: 14 },
+  // gelo não é de pegar sozinho: alguém da loja tira com o balde
+  { id: 'gelo', nome: $t('Gelo'), preco: 7, balde: 1 },
 ]
-export const FORNO = 5, BOLO = 10
+export const FORNO = 5, BOLO = 10, AGUA = 11, GELO = 12
+// onde o carro do freguês encosta, pra quem leva o garrafão
+export const carroDe = (mapa) => [mapa.L - 2, mapa.D + CALCADA - 0.4]
 export const PONTO = 5, PASSOU = 16      // segundos no ponto certo, e quando estraga
 
 // Tudo que ocupa lugar no chão. w e d: largura e fundo; alt: altura; e: produto; charme: atrai gente e deixa a fila mais calma;
@@ -31,6 +36,8 @@ export const COISAS = {
   gato: { nome: $t('Cama do gato'), w: 1, d: 1, alt: 0.8, func: 1 },
   e8: { nome: $t('Prateleira de café'), desc: $t('Cheiro bom e preço melhor ainda.'), w: 2.5, d: 1, alt: 2.3, e: 8, preco: 130, dia: 1 },
   e4: { nome: $t('Freezer de picolé'), desc: $t('A criançada entra só por isso.'), w: 2, d: 1, alt: 1.3, e: 4, preco: 110, dia: 1 },
+  e12: { nome: $t('Freezer de gelo'), desc: $t('Gelo se tira com o balde, na hora.'), w: 2, d: 1, alt: 1.3, e: 12, preco: 100, dia: 1 },
+  e11: { nome: $t('Suporte de garrafão'), desc: $t('Tem freguês que pede ajuda até o carro.'), w: 2.5, d: 1, alt: 1.8, e: 11, preco: 160, dia: 2 },
   e5: { nome: $t('Forno de pão'), desc: $t('Pão quentinho. Só não esquece no forno.'), w: 2.5, d: 1, alt: 2.2, e: 5, preco: 180, dia: 2 },
   e7: { nome: $t('Prateleira de limpeza'), desc: $t('Sabão vende devagar, mas vende sempre.'), w: 2.5, d: 1, alt: 2.3, e: 7, preco: 230, dia: 2 },
   e9: { nome: $t('Geladeira de refrigerante'), desc: $t('Em dia de calor não para nada.'), w: 2, d: 1, alt: 2.5, e: 9, preco: 300, dia: 3 },

@@ -25,7 +25,8 @@ function tique() {
   if (!partida) { partida = copia ? Partida.de(copia) : new Partida(guardado(), Rede.params.has('nome') ? NOME : ''); minha = !copia; copia = null }
   partida.quantos = sala.gente.length
   for (const id of partida.cxs) if (id && !sala.gente.includes(id)) partida.sair(id)     // quem saiu não segura o caixa
-  for (let r = ms; r > 0; r -= 50) partida.tique(Math.min(50, r))
+  // sozinho na loja, ler o "como jogar" para o relógio
+  if (!(sala.gente.length < 2 && document.body.classList.contains('lendo'))) for (let r = ms; r > 0; r -= 50) partida.tique(Math.min(50, r))
   const r = partida.retrato(), virou = r.fase !== fase; if (virou) { fase = r.fase; guardar() }
   sala.aoRetrato(r); if (sala.gente.length > 1 && (virou || ++passo % 4 === 0)) Rede.enviar({ r })
 }

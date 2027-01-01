@@ -98,13 +98,16 @@ body.arrumando :is(#lado,#topo,#dica,#cartao){display:none!important}body.arrast
 #b-porta{position:fixed;white-space:nowrap;left:50%;bottom:calc(74px + var(--bb,0px));translate:-50% 0;font-size:14px;min-height:44px;background:var(--papel);box-shadow:0 4px 0 rgba(59,51,80,.22)}
 .moeda.voando{width:24px;height:24px;margin:0;vertical-align:0}
 #faixa{background:#ffe62e!important;border-radius:6px!important;border:0!important;box-shadow:inset 0 0 0 5px #ffe62e,inset 0 0 0 9px #e2231a,0 7px 0 rgba(59,51,80,.25)!important;padding:20px 32px 22px!important}#faixa h2{color:#e2231a!important}
+#como{position:fixed;inset:0;display:grid;place-items:center;padding:10px;background:rgba(59,51,80,.5);overflow:auto;z-index:5}#como .folha{width:min(560px,100%);display:flex;flex-direction:column;gap:clamp(6px,1.4vh,12px);padding:clamp(18px,3vh,26px) clamp(18px,4vw,30px);text-align:center}#como h2{font-size:clamp(28px,5vh,40px);color:#1746a2}#passos{list-style:none;margin:0;padding:0;display:grid;gap:clamp(4px,1vh,8px);text-align:left}#passos li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:6px;padding:5px 10px;font-size:14.5px;line-height:1.22}#passos img{width:clamp(36px,6.5vh,52px);aspect-ratio:1;flex:none}#como p{margin:0;font-size:14px}#como .vai{background:#e2231a;color:#fff;box-shadow:0 5px 0 #9c130d}
+@media(max-height:480px){#como .folha{width:min(800px,100%);padding:16px 20px;gap:6px}#como h2{font-size:28px}#passos{grid-template-columns:1fr 1fr}#passos li{font-size:13px}#passos img{width:38px}#como .vai{min-height:44px}}
+.pede.olha{opacity:.95}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Loja vista de cima"></canvas>
 <div id="tags"></div><div id="soltos" aria-hidden="true"></div>
 <div id="topo" hidden><div id="conta"><span id="dia" class="pincel"></span><span id="din" class="pincel"></span></div><div id="hoje"></div><div id="meta"><i></i><u></u><u></u><u></u></div><div id="serie" hidden></div></div>
-<div id="lado"><span id="hora" hidden></span><button id="b-album">Fregueses</button><button id="som" aria-pressed="true">Som ligado</button></div>
+<div id="lado"><span id="hora" hidden></span><button id="b-como">Como jogar</button><button id="b-album">Fregueses</button><button id="som" aria-pressed="true">Som ligado</button></div>
 <div id="faixa" role="status"><h2 class="pincel"></h2><p></p></div>
 <div id="cartao"><img alt=""><b></b><small></small></div>
 <div id="dica" hidden></div><button id="b-porta" hidden>Já sei jogar, abrir a porta</button>
@@ -113,6 +116,7 @@ body.arrumando :is(#lado,#topo,#dica,#cartao){display:none!important}body.arrast
 <section id="caderno" hidden><p></p><div><button id="fia">Anotar no caderno</button><button id="nfia">Fiado só amanhã</button></div></section>
 <section id="espera"><div><h1 class="pincel">Minibox</h1><p id="texto">Levantando a porta de aço…</p><button id="b-arruma" hidden>Arrumar a loja</button><button id="zero" hidden>Começar outra loja do zero</button></div><button class="vai" id="abrir" hidden>Abrir a loja</button></section>
 <section id="fim" hidden><div class="folha cartaz"><div id="lado-a"><h2 class="pincel" id="titulo"></h2><div id="estrelas"><i></i><i></i><i></i></div><div id="ganho" class="pincel"></div><p id="frase"></p><div id="resumo"></div></div><div id="lado-b"><div id="cofre"><h2 class="pincel">Quer comprar algo?</h2><b id="saldo"></b></div><div id="encarte"></div><p id="amanha"></p><div class="pe" id="pe-fim"><button id="b-arruma2">Arrumar a loja</button><button class="vai" id="outro"></button></div></div></div></section>
+<section id="como" hidden><div class="folha cartaz"><h2 class="pincel">Como jogar</h2><ul id="passos"><li><img data-i="0" alt=""><span>Prateleira vazia? Toque nela pra repor.</span></li><li><img data-i="caixa" alt=""><span>Toque no caixa. Quando a cesta passar na luz vermelha, toque de novo.</span></li><li><img data-i="5" alt=""><span>No forno, escolha pão ou bolo e tire no ponto.</span></li><li><img data-i="12" alt=""><span>Pediu gelo? Toque no freezer pra tirar com o balde.</span></li><li><img data-i="11" alt=""><span>Garrafão pesado? Toque no freguês e leve até o carro.</span></li><li><img data-i="rodo" alt=""><span>Derramou? Toque na poça pra passar o rodo.</span></li></ul><p>Bata a meta do dia e compre coisas novas pra loja.</p><button class="vai" id="entendi">Entendi</button></div></section>
 <section id="arruma" hidden>
 <div id="aviso" role="status"></div><button id="b-volta" hidden>Desfazer</button>
 <div id="mao" hidden><button id="b-larga" aria-label="Cancelar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button><button id="b-gira"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.500 11a6.500 6.500 0 1 1-2-5.200M15 1.500v4.600h-4.600"/></svg>Girar</button><button id="b-vender"></button><button id="b-por"></button></div>

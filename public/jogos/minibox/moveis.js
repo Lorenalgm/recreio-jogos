@@ -26,6 +26,14 @@ const FAZ = {
   e0: () => prateleira('#7fcf9b', '#ffffff'), e7: () => prateleira('#f291b2', '#ffffff', 'limpo'), e8: () => prateleira('#b98260', '#ffe2b0'),
   e1: () => geladeira('#7cc9ee', '#bfe9f7'), e9: () => geladeira('#ff9a7a', '#ffe1c9'),
   e2: () => banca('#ffe9b8', 'ovos', '#f7b76a'), e6: () => banca('#c9edb6', 'frutas', '#7cc97a'),
+  e11: () => { // suporte de garrafão, dois andares
+    const m = new Molde(); for (const x of [-1.2, 0, 1.2]) for (const z of [0.18, 0.82]) m.caixa(0.08, 1.5, 0.08, x, 0.75, z, '#2f78d0', 0.02); for (const y of [0.1, 0.9]) { m.caixa(2.48, 0.07, 0.72, 0, y, 0.5, '#ffffff', 0.02); m.caixa(2.48, 0.1, 0.06, 0, y + 0.05, 0.88, '#ffcb2e', 0.02) } m.caixa(2.48, 0.1, 0.08, 0, 1.52, 0.18, '#2f78d0', 0.03)
+    return { g: m.junta(), vagas: grade(4, [0.94, 0.14], 2.2, (x, y) => [x, y, 0.5]), esc: 1.1 }
+  },
+  e12: () => { // freezer de gelo
+    const m = new Molde(); m.caixa(1.96, 0.85, 0.94, 0, 0.46, 0.48, '#7cc9ee', 0.09); m.caixa(1.8, 0.05, 0.8, 0, 0.88, 0.48, '#f1fcff', 0.02); for (const [w, d, x, z] of [[1.98, 0.1, 0, 0.05], [1.98, 0.1, 0, 0.92], [0.1, 0.96, -0.94, 0.48], [0.1, 0.96, 0.94, 0.48]]) m.caixa(w, 0.13, d, x, 0.93, z, '#ffffff', 0.04); for (let i = 0; i < 9; i++) m.caixa(0.15, 0.15, 0.04, -0.72 + i * 0.18, 0.44 + (i % 2) * 0.14, 0.955, '#e4f8ff', 0.02)
+    return { g: m.junta(), vagas: grade(5, [0.7, 0.28], 1.6, (x, z) => [x, 0.78, z, -0.35]), esc: 0.9 }
+  },
   e4: () => { // freezer deitado
     const m = new Molde(); m.caixa(1.96, 0.85, 0.94, 0, 0.46, 0.48, '#ffffff', 0.09); m.caixa(1.8, 0.05, 0.8, 0, 0.88, 0.48, '#c4effa', 0.02); for (const [w, d, x, z] of [[1.98, 0.1, 0, 0.05], [1.98, 0.1, 0, 0.92], [0.1, 0.96, -0.94, 0.48], [0.1, 0.96, 0.94, 0.48]]) m.caixa(w, 0.13, d, x, 0.93, z, '#ff9ac0', 0.04); m.cola('picole', 1.45, 0.58, 0, 0.48, 0.953)
     return { g: m.junta(), vagas: grade(6, [0.7, 0.28], 1.66, (x, z) => [x, 0.82, z, -0.35]), esc: 0.95 }

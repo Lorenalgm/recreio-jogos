@@ -2,8 +2,8 @@
 import * as T from 'three'
 import { criarQualidade } from '../qualidade.js'
 import { prepararVinil } from '../gincana/boneco.js'
-import { COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local, BOLO } from './loja.js'
-import { folha, formas, caixote, cestinha, sacola, rodo, Molde, curva } from './produtos.js'
+import { CALCADA, COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local, BOLO } from './loja.js'
+import { folha, formas, caixote, cestinha, sacola, rodo, balde, carro, Molde, curva } from './produtos.js'
 import * as Mv from './moveis.js'
 import { construirCidade } from './cidade.js'
 const ALT = 4.75, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
@@ -124,6 +124,7 @@ export function criarCena(tela3d) {
     const ls = [dono, e.tem.placa || 0, t].join('|'); if (ls !== letSig) { letSig = ls; if (letreiroG) joga(letreiroG); letreiroG = null; if (e.tem.placa) cena.add(letreiroG = letreiro(dono)) }
     pronta = true
   }
+  const auto = add(carro(), brilho); auto.visible = false
   // arrumando: o que está na mão aparece com o chão verde ou vermelho embaixo
   let mao = null; const base = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-1.571), new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })), seta = new T.Mesh(new T.ShapeGeometry(new T.Shape([[-0.3, 0], [0.3, 0], [0, 0.34]].map((p) => new T.Vector2(...p)))).rotateX(1.571), new T.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide })); base.visible = seta.visible = false; base.renderOrder = seta.renderOrder = 2; cena.add(base, seta)
   // põe cada coisa onde a loja diz que ela está
@@ -197,7 +198,7 @@ export function criarCena(tela3d) {
   const raio = new T.Raycaster(), rato = new T.Vector2(), cxA = new T.Box3(), cxB = new T.Vector3(), plano = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const mirar = (px, py) => { rato.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); raio.setFromCamera(rato, cam) }
   return {
-    cena, cam, mat, brilho, icones, iconeRodo, retratos, solta, moedas, jogar, encher, montar, segurar, conferir, acenar() { let i = 0; for (const o of itens.values()) o.pulo = 0.5 + (i++ % 7) * 0.07 }, levar(id, x, z, alto) { const o = itens.get(id); if (o) o.g.position.set(x, alto, z) }, moveis: porE, itens, formas: F, caixa: caixote(), cesta: cestinha(), sacola: sacola(), rodo: rodo(),
+    cena, cam, mat, brilho, icones, iconeRodo, retratos, solta, moedas, jogar, encher, montar, segurar, conferir, acenar() { let i = 0; for (const o of itens.values()) o.pulo = 0.5 + (i++ % 7) * 0.07 }, levar(id, x, z, alto) { const o = itens.get(id); if (o) o.g.position.set(x, alto, z) }, moveis: porE, itens, formas: F, caixa: caixote(), cesta: cestinha(), sacola: sacola(), rodo: rodo(), balde: balde(),
     pulsar(e) { const o = porE.get(e); if (o) o.pulo = 1 }, balancar(e) { const o = porE.get(e); if (o) o.vb += 0.9 }, pulsarId(id) { const o = itens.get(id); if (o) o.pulo = 1 },
     tremer(v) { treme = Math.max(treme, v) }, socar(v) { soco = Math.max(soco, v) },
     marcar(x, z) { anel.position.x = x; anel.position.z = z; anelT = 0 }, vao(...v) { borda = v }, get rotas() { return cidade?.rotas || [] },
@@ -225,6 +226,7 @@ export function criarCena(tela3d) {
       }
       for (const v of voos) { if (!v.m.visible && v.u < 0) { v.u += dt / v.t; if (v.u >= 0) v.m.visible = true; continue } if (!v.m.visible) continue; v.u += dt / v.t; if (v.u >= 1) { v.m.visible = false; v.u = 1; v.fim?.(); continue } const [a, b] = [v.de, v.ate], u = v.u; v.m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * v.alto * u * (1 - u), a[2] + (b[2] - a[2]) * u); if (v.pose) v.m.rotation.set(v.pose[0] * u, v.pose[1] + (1 - u) * v.g, 0); else v.m.rotation.set(u * v.g, u * v.g * 0.7, 0); v.m.scale.setScalar(v.s) }
       cidade?.atualizar(dt, t, noite, d.chuva, solta)
+      if (d.carro && !auto.visible) auto.position.x = L + 5; auto.visible = !!d.carro; if (auto.visible) { auto.position.x += (L - 1.6 - auto.position.x) * Math.min(1, dt * 4); auto.position.z = D + CALCADA + 0.6 }
       for (const [id, m] of pocas) if (!d.poc.some((q) => q[0] === id)) { cena.remove(m); pocas.delete(id) } for (const [id, x, z, leite] of d.poc) { let m = pocas.get(id); if (!m) { m = new T.Mesh(pocaG, POCAS[leite ? 1 : 0]); m.position.set(x, 0.024, z); m.rotation.y = id; m.scale.setScalar(0.01); m.receiveShadow = true; cena.add(m); pocas.set(id, m) } m.scale.x = m.scale.z += ((d.limpando === id ? 0.15 : 1.15) - m.scale.z) * Math.min(1, dt * (d.limpando === id ? 3 : 6)); m.scale.y = 1 }
       let vivas = 0; ps.forEach((p, i) => { if (p.v <= 0) return; vivas++; p.v -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.03, p.y + p.vy * dt); p.z += p.vz * dt; p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2; tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(Math.max(0, p.v / p.v0) * p.r); tmp.updateMatrix(); bolinha.setMatrixAt(i, tmp.matrix) }); bolinha.visible = vivas > 0; if (vivas) bolinha.instanceMatrix.needsUpdate = true
       vivas = 0; ms.forEach((p, i) => { if (p.v <= 0) return; vivas++; p.v -= dt; p.vy -= 15 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < 0.17 && p.vy < 0) { p.y = 0.17; p.vy *= -0.45 } tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(0, t * p.w, 0); tmp.scale.setScalar(lim(p.v * 5, 0, 1)); tmp.updateMatrix(); moeda.setMatrixAt(i, tmp.matrix) }); moeda.visible = vivas > 0; if (vivas) moeda.instanceMatrix.needsUpdate = true

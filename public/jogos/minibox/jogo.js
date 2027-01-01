@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, CORES, EVENTOS, INICIO, PONTO, PASSOU, criarPlanta, andar, FORNO, BOLO, local } from './loja.js'
+import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, CORES, EVENTOS, INICIO, PONTO, PASSOU, criarPlanta, andar, FORNO, BOLO, AGUA, GELO, local, carroDe } from './loja.js'
 import { DUR, F, abrirFregues } from './regras.js'
 import { criarCena } from './cena.js'
 import { criarBoneco } from '../gincana/boneco.js'
@@ -20,11 +20,12 @@ const eu = { ...corpo(5, 6.8), a: Math.PI * 0.88, cam: [], leva: -1, caixa: -1, 
 function criarCarga() {
   const g = new T.Group(); cen.cena.add(g); let sig = '', modo = '', cai = 0, ang = 0, vang = 0, giro = 0, va = 0, vl = 0
   return { g, por(m, lista = []) { const s = m + '|' + lista; if (s === sig) return; const cresce = m === 'cesta' && s.length > sig.length; sig = s; modo = m; while (g.children.length) g.remove(g.children[0]); if (!m) return
-      const c = new T.Mesh({ caixa: cen.caixa, cesta: cen.cesta, sacola: cen.sacola, rodo: cen.rodo }[m], m === 'cesta' ? cen.brilho : cen.mat); c.castShadow = true; g.add(c)
+      const c = new T.Mesh({ caixa: cen.caixa, cesta: cen.cesta, sacola: cen.sacola, rodo: cen.rodo, balde: cen.balde, garrafao: cen.formas[AGUA] }[m], m === 'cesta' ? cen.brilho : cen.mat); c.castShadow = true; g.add(c)
       const vagas = m === 'caixa' ? [[-0.16, 0.24, 0], [0.16, 0.27, 0]] : [[-0.11, 0.07, 0.06], [0.11, 0.07, -0.05], [0, 0.16, -0.02], [-0.1, 0.2, -0.07], [0.12, 0.2, 0.06]]; lista.slice(0, vagas.length).forEach((e, i) => { const q = new T.Mesh(cen.formas[e], cen.brilho); q.castShadow = true; q.position.set(...vagas[i]); q.rotation.set(m === 'cesta' ? 0.12 : 0, i * 0.9, m === 'cesta' ? (i % 2 ? -0.2 : 0.2) : 0); q.scale.setScalar(m === 'caixa' ? 0.86 : 0.56); c.add(q) }); if (cresce && lista.length) cai = 1 },
     mover(p, t, dt, k = 1) {
       g.visible = !!modo && !(p.tonto > 0); if (!g.visible) return; const v = Math.min(1, Math.hypot(p.vx, p.vs) / 3), M = p.b.g.children; cai = Math.max(0, cai - dt * 4); g.position.set(p.x, Math.abs(Math.sin(t * 9)) * 0.05 * v * k, p.z); giro += Math.atan2(Math.sin(-p.a - giro), Math.cos(-p.a - giro)) * (1 - Math.exp(-dt * 14)); g.rotation.y = giro; const fr = p.vx * Math.sin(p.a) + p.vs * Math.cos(p.a), ac = lim((fr - va) / dt, -30, 30); va = fr; for (let q = dt; q > 1e-4; q -= 0.02) { const h = Math.min(0.02, q); vang += (-ang * 95 - vang * 4.2 + ac * 1.5) * h; ang += vang * h } ang = lim(ang, -0.9, 0.9); g.scale.setScalar(k); const c = g.children[0]
       if (modo === 'caixa') { c.position.set(0, 0.52, -0.74); c.rotation.set(ang * 0.28, 0, Math.sin(t * 9) * 0.03 * v); for (const i of [2, 3]) M[i].rotation.set(1.3, 0, (i > 2 ? 1 : -1) * 0.02) }
+      else if (modo === 'balde' || modo === 'garrafao') { c.position.set(0, modo === 'balde' ? 0.4 : 0.34, -0.72); c.rotation.set(ang * 0.25, 0, Math.sin(t * 9) * 0.04 * v); c.scale.setScalar(modo === 'balde' ? 1 : 1.25); for (const i of [2, 3]) M[i].rotation.set(1.3, 0, (i > 2 ? 1 : -1) * 0.02) }
       else if (modo === 'rodo') { const b = Math.sin(t * 13); c.position.set(b * 0.3, 0, -0.78); c.rotation.set(0.28, b * 0.25, -b * 0.1); for (const i of [2, 3]) M[i].rotation.set(1.25, 0, b * 0.35) }
       else { c.position.set(0.8, (modo === 'cesta' ? 0.12 : 0.1) + cai * 0.06, -0.06); c.rotation.set(ang + Math.sin(t * 9) * 0.05 * v, 1.571, 0); M[3].rotation.set(0.05, 0, 0.62); if (c.children.length) c.children.at(-1).position.y += 0 }
     },
@@ -66,7 +67,7 @@ const abertos = () => PRODUTOS.map((_, e) => e).filter((e) => E?.est[e]), cap = 
 sala.aoRetrato = (r) => {
   const novo = !E; E = { ...r, cl: r.cl.map(abrirFregues) }; chegou = agora()
   const sig = JSON.stringify(E.mov) + (E.tem.espaco || 0); if (sig !== mapaSig) { mapaSig = sig; mapa = criarPlanta(E.mov, E.tem.espaco || 0); largarTudo() }
-  cen.montar(E, curto(E.dono, 14)); if (novo) { ultimoFx = E.n; mostraDin = E.din }
+  cen.montar(E, curto(E.dono, 14)); if (novo) { ultimoFx = E.n; mostraDin = E.din; let v; try { v = localStorage[VISTO] } catch {} if (!v) comoJogar(true) }
   if (E.fase !== faseAntes) { const de = faseAntes; faseAntes = E.fase; mudouFase(de) }
   for (const f of E.fx) if (f[0] > ultimoFx) { ultimoFx = f[0]; try { mostrar(f[1], f[2], f[3], f[4]) } catch (e) { console.error(e) } }
   if (E.fase !== 'dia') { desenharLoja(); arruma.listar() }
@@ -98,6 +99,7 @@ function mostrar(k, x, z, v) {
   if (k === 'estrela') { Som.efeito('estrela'); faixa(v === 1 ? $t('Meta batida!') : v === 2 ? $t('Duas estrelas!') : $t('Três estrelas!'), v === 3 ? $t('Dia histórico no bairro.') : $t('Ainda dá pra mais.')); cen.solta(mapa.L / 2, 3, mapa.D / 2, 60, ['#ffce2e', '#e2453b', '#2467bb', '#ffffff', '#2f9e5b'], 9, 0.12, 9, 1.5) }
   if (k === 'repos') { const q = [eu, ...outras.values()].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; cen.balancar(v); cen.encher(v, [q.x, 0.9, q.z]); cen.solta(x, 0.9, z, 9, PO, 2.4, 0.12, 3, 0.6); if (perto) Som.efeito('repor') }
   if (k === 'pegou') { const m = cen.moveis.get(v === BOLO ? FORNO : v); if (m) cen.jogar(v, [m.x, 1.1, m.z], [x, 0.75, z], { t: 0.3, alto: 0.45, s: 0.6 }); if (perto) Som.efeito('pega') }
+  if (k === 'ajuda') Som.efeito('sino')
   if (k === 'porta') { faixa($t('Porta aberta!'), $t('Lá vem o primeiro freguês.')); Som.efeito('sino') }
   if (k === 'triste') { voar($t('Desistiu'), x, 2.4, z, 'mal'); Som.efeito('triste') } if (k === 'perdeu') bater($('serie'))
   if (k === 'ligou') { cen.pulsar(v); Som.efeito('liga') } if (k === 'pronto') Som.efeito('pronto')
@@ -112,7 +114,8 @@ function mostrar(k, x, z, v) {
   if (k === 'fiadopago') voar($t`${NOMES[x]} pagou o fiado`, mapa.L / 2, 2.4, mapa.D, 'bom'); if (k === 'calote') voar($t`${NOMES[x]} sumiu com ${reais(v)}`, mapa.L / 2, 2.4, mapa.D, 'mal')
   if (k === 'multa') voar($t('Chão sujo! Não pagou.'), x, 3, z, 'mal'); if (k === 'premio') voar($t`Chão limpo: ${reais(45)}`, x, 3, z, 'bom'); if (k === 'fama') faixa($t('A loja bombou!'), $t('A blogueira postou. Vem gente.'))
   if (k === 'gato') { cen.solta(x, 0.9, z, 12, ['#ff5f8a', '#ff9ab8'], 1.6, 0.1, -1.5, 1.2); voar($t('Prrr! Fila mais calma'), x + 0.5, 1.9, z, 'bom'); Som.efeito('gato') }
-  if (k === 'derramou') { if (E.dia < 5) cartao(RODO, $t('Derramou leite!'), $t('Toque na poça pra passar o rodo.')); else voar($t('Derramou leite!'), x, 1.6, z); Som.efeito('evento') }
+  if (k === 'derramou') { const p = fregueses.get(v); if (p) p.b.pulso(1.3); cen.jogar(1, [x, 1, z], [x, 0.05, z], { t: 0.3, alto: 0.2, s: 0.7 }); voar($t('Ops!'), x, 2.4, z, 'mal') }
+  if (k === 'derramou') { if (E.dia < 5) cartao(RODO, $t('O freguês derrubou o leite!'), $t('Toque na poça pra passar o rodo.')); else voar($t('Derramou leite!'), x, 1.2, z); Som.efeito('evento') }
   if (k === 'pos') { Som.efeito('compra'); cen.solta(x, 0.4, z, 22, ['#ffffff', '#ffce2e', '#ff9ac0', '#8fdcf5'], 3.4, 0.11, 5, 0.9) } if (k === 'mexeu') { Som.efeito('larga'); cen.solta(x, 0.1, z, 10, PO, 2, 0.11, 2, 0.5) } if (k === 'vendeu') { Som.efeito('dinheiro', 1); cen.moedas(x, 0.8, z, 7) }
   if (k === 'comprou') { Som.efeito('compra'); cen.solta(x, 2.5, z, 40, ['#ffce2e', '#e2453b', '#2467bb', '#ffffff'], 8, 0.12, 9, 1.3) }
 }
@@ -122,6 +125,7 @@ let fila = [], passos = [], faz = null, espera = 0
 const maisPerto = (l) => l.slice().sort((a, b) => Math.hypot(a[0] - eu.x, a[1] - eu.z) - Math.hypot(b[0] - eu.x, b[1] - eu.z))[0]
 function lugares() {
   const l = []; for (const i of mapa.itens) { const d = i.def; if (d.e !== undefined) l.push({ ...i, id: 'e' + d.e, e: d.e, topo: PRODUTOS[d.e].maq ? cen.moveis.get(d.e)?.ficha.y : d.alt + 0.4 }); else if (d.cx !== undefined) l.push({ ...i, id: i.k, cx: d.cx }); else if (i.k === 'dep' || i.k === 'gato') l.push({ ...i, id: i.k }) }
+  for (const c of E.cl) if (c.f === F.AJUDA || c.f === F.LEVA) l.push({ id: 'a' + c.i, ajuda: c.i, q: [c.x - 0.5, c.z - 0.5, c.x + 0.5, c.z + 0.5], alt: 1.9, x: c.x, z: c.z, ac: [[c.x - 0.8, c.z], [c.x + 0.8, c.z], [c.x, c.z - 0.8], [c.x, c.z + 0.8], [c.x, c.z]].filter((p) => mapa.chega(...p)) })
   l.push({ id: 'luz', q: mapa.quadro.q, y0: 1.1, alt: 2.4, ac: mapa.quadro.ac, x: 0.1, z: mapa.D - 1.2 })
   for (const [i, x, z] of E.poc) l.push({ id: 'p' + i, p: i, q: [x - 0.85, z - 0.8, x + 0.85, z + 0.8], alt: 0.5, ac: [[x, z + 0.8], [x + 0.8, z], [x - 0.8, z], [x, z - 0.8], [x, z]].filter((p, i) => mapa.chega(...p)).slice(0, 4), x, z }); return l.filter((i) => i.ac.length)
 }
@@ -134,7 +138,7 @@ function escolher(l) {
 }
 const ir = (x, z) => { eu.cam = mapa.caminho(eu.x, eu.z, x, z) }
 function sairDoCaixa() { if (eu.caixa >= 0) { eu.caixa = -1; agir({ a: 'cx', i: -1 }) } $('painel').hidden = true; $('caderno').hidden = true }
-function largarTudo() { fila = []; passos = []; faz = null; espera = 0; eu.cam = [] }
+function largarTudo() { eu.ajuda = null; fila = []; passos = []; faz = null; espera = 0; eu.cam = [] }
 function pedir(l, escolhido) {
   if (!E || E.fase !== 'dia' || !l) return; if (l.cx === eu.caixa && eu.caixa >= 0) return
   $('forno').hidden = true
@@ -145,11 +149,17 @@ function pedir(l, escolhido) {
 function comecar() {
   const l = fila.length ? lugar(fila[0]) : null; faz = null; passos = []; if (!l) { if (fila.length) { fila.shift(); comecar() } return } if (eu.caixa >= 0 && l.cx !== eu.caixa) sairDoCaixa()
   const mx = l.x, mz = l.z, a = maisPerto(l.ac), ate = (p) => passos.push({ go: p }), fazer = (t, fn, foco = [mx, mz]) => passos.push({ t, fn, foco })
-  if (l.e !== undefined && !PRODUTOS[l.e].maq) {
+  eu.ajuda = null
+  if (l.ajuda !== undefined) { const id = l.ajuda, vivo = () => E.cl.some((c) => c.i === id && (c.f === F.AJUDA || c.f === F.LEVA)), carro = carroDe(mapa)
+    ate(a); fazer(0.35, () => { if (!vivo()) return; agir({ a: 'leva', c: id }); eu.ajuda = 'garrafao'; Som.efeito('pega'); eu.b.pulso(0.7) }); ate(carro); fazer(0.35, () => { if (eu.ajuda !== 'garrafao') return; agir({ a: 'entrega', c: id }); eu.ajuda = null; eu.b.pulso(1.3) }, [carro[0], carro[1] + 1]) }
+  else if (l.e === GELO) {
+    if (!E.cl.some((c) => c.ped && c.l[0] === GELO)) { voar($t('Ninguém pediu gelo'), mx, 2.4, mz); Som.efeito('cheio'); return proxima() }
+    ate(a); fazer(0, () => { eu.ajuda = 'balde' }); fazer(1.3, () => { agir({ a: 'balde' }); eu.ajuda = null; eu.b.pulso(0.7); cen.solta(mx, 1.3, mz, 12, ['#ffffff', '#c9f2ff', '#8fe0ff'], 2.6, 0.1, 6, 0.6); Som.efeito('repor') }) }
+  else if (l.e !== undefined && !PRODUTOS[l.e].maq) {
     if (E.est[l.e].n >= cap()) { voar($t('Tá cheia'), mx, l.alt + 0.4, mz); Som.efeito('cheio'); return proxima() }
     if (eu.leva !== l.e) buscar(l.e, ate, fazer); ate(a); fazer(0.16, () => { agir({ a: 'repor', e: l.e }); eu.leva = -1; eu.b.pulso(0.7) })
   } else if (l.e !== undefined) { ate(a); fazer(0.12, () => { const q = E.est[l.e]; if (q.m === 1) { voar(l.e === 5 ? $t('Ainda assando') : $t('Ainda batendo'), mx, 2.9, mz); Som.efeito('cheio') } else if (q.m === 0 && noForno(q) >= cap()) { voar($t('Tá cheia'), mx, 2.9, mz); Som.efeito('cheio') } else { agir({ a: 'maq', e: l.e, r: receita }); eu.b.pulso(0.7) } }) }
-  else if (l.id === 'dep') { const v = abertos().filter((e) => !PRODUTOS[e].maq).sort((p, q) => E.est[p].n - E.est[q].n)[0]; if (E.est[v].n >= cap()) { voar($t('Tudo cheio'), mx, 2.8, mz); return proxima() } fila[0] = 'e' + v; return comecar() }
+  else if (l.id === 'dep') { const v = abertos().filter((e) => !PRODUTOS[e].maq && e !== GELO).sort((p, q) => E.est[p].n - E.est[q].n)[0]; if (E.est[v].n >= cap()) { voar($t('Tudo cheio'), mx, 2.8, mz); return proxima() } fila[0] = 'e' + v; return comecar() }
   else if (l.cx !== undefined) { if (E.cxs[l.cx] && E.cxs[l.cx] !== sala.eu) { voar($t('Já tem gente aí'), mx, 2.4, mz); Som.efeito('cheio'); return proxima() } ate(l.ac[0]); fazer(0, () => { eu.caixa = l.cx; agir({ a: 'cx', i: l.cx }); $('painel').hidden = false; cx.medir() }) }
   else if (l.p !== undefined) { ate(a); fazer(0.95, () => { agir({ a: 'limpa', p: l.p }); voar($t('Brilhando!'), mx, 1.4, mz, 'bom') }); passos.at(-1).esfrega = l.p }
   else if (l.id === 'luz') { ate(a); if (E.ev?.k === 'luz') fazer(1, () => { agir({ a: 'luz' }); eu.b.pulso(1.3) }) }
@@ -205,12 +215,14 @@ function painel(dt) {
 
 /* ---------- balões em cima da cena ---------- */
 const baloes = new Map(); let vistos = new Set()
-function balao(k, cls, x, y, z, monta, muda) { let e = baloes.get(k); if (!e) { e = document.createElement('div'); $('tags').append(e); baloes.set(k, e); e.onpointerdown = (v) => { v.preventDefault(); v.stopPropagation(); Som.ligar(); const c = k[0] === 'c' && E.cl.find((q) => 'c' + q.i === k), alvo = k === 'seta' ? e.dataset.alvo : c ? (c.ped ? 'e' + c.l[0] : 'cx' + c.cx) : k; pedir(lugar(alvo)) } } if (e.dataset.c !== cls) { e.dataset.c = cls; const d = document.createElement('div'); d.className = cls; monta?.(d); e.replaceChildren(d) } muda?.(e.firstChild); const [px, py] = cen.projetar(x, y, z); e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`; vistos.add(k) }
+function balao(k, cls, x, y, z, monta, muda) { let e = baloes.get(k); if (!e) { e = document.createElement('div'); $('tags').append(e); baloes.set(k, e); e.onpointerdown = (v) => { v.preventDefault(); v.stopPropagation(); Som.ligar(); const c = k[0] === 'c' && E.cl.find((q) => 'c' + q.i === k), alvo = k === 'seta' ? e.dataset.alvo : c ? (c.f === F.AJUDA || c.f === F.LEVA ? 'a' + c.i : c.ped ? 'e' + c.l[0] : 'cx' + c.cx) : k; pedir(lugar(alvo)) } } if (e.dataset.c !== cls) { e.dataset.c = cls; const d = document.createElement('div'); d.className = cls; monta?.(d); e.replaceChildren(d) } muda?.(e.firstChild); const [px, py] = cen.projetar(x, y, z); e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`; vistos.add(k) }
 const foto = (e) => (d) => { const i = new Image(); i.src = ICO[e]; i.alt = ''; d.append(i) }, calor = (p) => `hsl(${lim(p, 0, 1) * 130},62%,43%)`
 function desenharBaloes() {
   vistos = new Set(); if (E && E.fase === 'dia') {
     for (const c of E.cl) { const p = fregueses.get(c.i); if (!p) continue; const y = (p.alto + 0.3) * (c.mini ? 0.74 : 1)
-      if (c.ped) balao('c' + c.i, 'pede' + (c.p < 0.45 ? ' grita' : '') + ' q' + c.l[0], p.x, y, p.z, foto(c.l[0]), (d) => { d.style.setProperty('--p', c.p); d.style.setProperty('--cor', calor(c.p)) })
+      if (c.f === F.AJUDA) balao('c' + c.i, 'pede ajuda', p.x, y, p.z, foto(AGUA), (d) => { d.style.setProperty('--p', c.p); d.style.setProperty('--cor', '#2f78d0') })
+      else if (c.f === F.PEGA && c.t < -0.8) balao('c' + c.i, 'pede mini olha', p.x, y, p.z, (d) => { const b = document.createElement('b'); b.textContent = '?'; d.append(b) }, (d) => { d.style.setProperty('--p', 1); d.style.setProperty('--cor', '#d9d2c4') })
+      else if (c.ped) balao('c' + c.i, 'pede' + (c.p < 0.45 ? ' grita' : '') + ' q' + c.l[0], p.x, y, p.z, foto(c.l[0]), (d) => { d.style.setProperty('--p', c.p); d.style.setProperty('--cor', calor(c.p)) })
       else if ((c.f === F.FILA || c.f === F.PAGA) && c.p < 0.62) balao('c' + c.i, 'pede mini' + (c.p < 0.3 ? ' grita' : ''), p.x, y, p.z, (d) => { d.append(document.createElement('b')) }, (d) => { d.style.setProperty('--p', c.p); d.style.setProperty('--cor', calor(c.p)); d.firstChild.textContent = c.p < 0.3 ? '!' : '…' })
       else if (c.k >= 0 && c.f !== F.SAI) balao('c' + c.i, 'vip', p.x, y, p.z, (d) => { d.textContent = FREGUESES[c.k].nome }) }
     for (const e of abertos()) { const q = E.est[e], m = cen.moveis.get(e); if (!m) continue; const { x, y, z } = m.ficha, P = PRODUTOS[e]
@@ -233,6 +245,8 @@ function ensino() {
     else if (passos.length) s = '' ; else if (E.poc.length && !E.cl.some((c) => c.p < 0.4)) { id = 'p' + E.poc[0][0]; s = $t('Tem poça no chão. Toque nela pra passar o rodo.') } else if (maq !== undefined) { id = 'e' + maq; s = E.est[maq].m === 3 ? $t('Passou do ponto. Limpe a máquina e faça outra.') : $t('Tá no ponto! Toque pra tirar.') } else if (q && !pede) { id = 'cx0'; s = E.tem.atend ? $t('Fila grande. Toque no caixa pra assumir.') : $t('Tem gente pra pagar. Toque no caixa.') }
     else { const e = pede ? pede.l[0] : vazia; if (e !== undefined && !E.est[e].m) { id = 'e' + e; s = PRODUTOS[e].maq ? $t`Acabou: ${PRODUTOS[e].nome}. Toque pra fazer mais.` : $t`Acabando: ${PRODUTOS[e].nome}. Toque ali pra repor.` } else if (!E.cl.length) s = $t('Tudo em ordem. Dá um passeio pela loja.') }
   }
+  const aj = E.cl.find((c) => c.f === F.AJUDA), ice = E.cl.find((c) => c.ped && c.l[0] === GELO)
+  if (!E.aquece && !passos.length && eu.caixa < 0) { if (aj) { id = 'a' + aj.i; s = $t('Toque no freguês pra levar o garrafão até o carro.') } else if (ice) { id = 'e' + GELO; s = $t('Querem gelo. Toque no freezer pra tirar com o balde.') } }
   if (d.textContent !== s) d.textContent = s; d.hidden = !s || eu.caixa >= 0 || !$('forno').hidden; if (s && eu.caixa >= 0 && E.dia === 1) { $('painel').title = s } return id
 }
 
@@ -261,6 +275,13 @@ function desenharLoja() {
 }
 const arruma = criarArruma({ $, cen, agir, estado: () => E, escreve, aoFechar() { if (E.fase === 'fim') $('fim').hidden = false; if (E.fase === 'espera') $('espera').hidden = false } })
 function arrumar(k) { Som.ligar(); contando++; escreve($('ganho'), reais(E.hoje)); $('fim').hidden = $('espera').hidden = $('album').hidden = true; arruma.abrir(k) }
+const VISTO = 'recreioMinibox_como'
+function comoJogar(abre) {
+  $('como').hidden = !abre; document.body.classList.toggle('lendo', abre)
+  if (!abre) { try { localStorage[VISTO] = 1 } catch {} return }
+  ;[...$('passos').querySelectorAll('img')].forEach((i) => { const k = i.dataset.i; i.src = k === 'rodo' ? RODO : k === 'caixa' ? cen.retratos.atend.toDataURL() : ICO[k] })
+}
+$('b-como').onclick = () => { Som.ligar(); $('b-como').blur(); comoJogar($('como').hidden) }; $('entendi').onclick = () => { Som.ligar(); comoJogar(false) }
 $('b-arruma').onclick = $('b-arruma2').onclick = () => arrumar()
 $('b-porta').onclick = () => { Som.ligar(); agir({ a: 'porta' }) }
 $('abrir').onclick = $('outro').onclick = (e) => { Som.ligar(); e.currentTarget.blur(); contando++; agir({ a: 'abrir' }) }
@@ -278,20 +299,21 @@ sala.aoMudar = () => {
 sala.aoRecado = (de, d) => {
   const o = outras.get(de); if (!o) return
   if (d.t === 'oi') { if (!d.eco) cumprimentar([de], 1); vestir(o, curto(d.nome, 14) || $t('Alguém'), /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffffff', lim(d.ch | 0, 0, 17)); textoEspera() }
-  if (Array.isArray(d.p) && d.p.length === 6 && d.p.every(Number.isFinite)) { [o.tx, o.tz, o.ta] = d.p; o.leva = d.p[3]; o.tonto = d.p[4] ? 0.3 : 0; o.limpa = d.p[5] }
+  if (Array.isArray(d.p) && d.p.length === 7 && d.p.every(Number.isFinite)) { [o.tx, o.tz, o.ta] = d.p; o.leva = d.p[3]; o.tonto = d.p[4] ? 0.3 : 0; o.limpa = d.p[5]; o.mao = d.p[6] === 1 ? 'balde' : d.p[6] === 2 ? 'garrafao' : '' }
 }
 const n2 = (v) => Math.round(v * 100) / 100
-setInterval(() => mandar({ p: [n2(eu.x), n2(eu.z), n2(eu.a), eu.leva, eu.tonto > 0 ? 1 : 0, eu.limpa ? 1 : 0] }), 100)
+setInterval(() => mandar({ p: [n2(eu.x), n2(eu.z), n2(eu.a), eu.leva, eu.tonto > 0 ? 1 : 0, eu.limpa ? 1 : 0, eu.ajuda === 'balde' ? 1 : eu.ajuda === 'garrafao' ? 2 : 0] }), 100)
 
 /* ---------- quadro a quadro ---------- */
 let antes = agora(), passada = 0
 function quadro() {
   requestAnimationFrame(quadro); const n = agora(), dt = Math.min(0.08, Math.max(0.001, (n - antes) / 1000)), t = n / 1000; antes = n; if (!E) return
   passoEu(dt); eu.limpa = passos[0]?.esfrega !== undefined && !!passos[0].ini; const ps = [eu]
-  for (const o of outras.values()) { seguir(o, o.tx, o.tz, o.ta, dt); ps.push(o) } for (const o of ps) o.pilha.por(o.limpa ? 'rodo' : PRODUTOS[o.leva] ? 'caixa' : '', PRODUTOS[o.leva] && !o.limpa ? [o.leva, o.leva] : [])
+  for (const o of outras.values()) { seguir(o, o.tx, o.tz, o.ta, dt); ps.push(o) } eu.mao = eu.ajuda || ''
+  for (const o of ps) { const m = o.limpa ? 'rodo' : o.mao || (PRODUTOS[o.leva] ? 'caixa' : ''); o.pilha.por(m, m === 'caixa' ? [o.leva, o.leva] : []) }
   if (E.aj) { if (!ajudante) { ajudante = corpo(E.aj.x, E.aj.z); vestir(ajudante, $t('Ajudante'), '#7fe0c3', 1) } seguir(ajudante, E.aj.x, E.aj.z, E.aj.a, dt); ajudante.pilha.por(E.aj.e >= 0 ? 'caixa' : '', E.aj.e >= 0 ? [E.aj.e, E.aj.e] : []); ps.push(ajudante) } else if (ajudante) { ajudante.b.tirar(); ajudante.pilha.tirar(); ajudante = null }
   atender(dt, t, ps)
-  const radio = E.mov.some((m) => m[1] === 'radio'), vivos = new Set(); for (const c of E.cl) { vivos.add(c.i); let p = fregueses.get(c.i); if (!p) { p = pegarFregues(c); fregueses.set(c.i, p) } p.tonto = Math.max(0, p.tonto - dt); seguir(p, c.x, c.z, c.a, dt, conduz() ? 16 : 7); const sai = c.f === F.SAI; p.pilha.por(!sai ? 'cesta' : c.t ? 'sacola' : '', sai ? [] : c.m); p.f = 0; if (radio && c.f === F.FILA && p.b) p.a += Math.sin(t * 7.6 + c.i) * 0.3; p.ang = p.a; ps.push(p) }
+  const radio = E.mov.some((m) => m[1] === 'radio'), vivos = new Set(); for (const c of E.cl) { vivos.add(c.i); let p = fregueses.get(c.i); if (!p) { p = pegarFregues(c); fregueses.set(c.i, p) } p.tonto = Math.max(0, p.tonto - dt); seguir(p, c.x, c.z, c.a, dt, conduz() ? 16 : 7); const sai = c.f >= F.SAI; p.pilha.por(!sai ? 'cesta' : c.t ? 'sacola' : '', sai ? [] : c.m); p.f = 0; if (c.f === F.PEGA && c.t < 0) p.a += Math.sin(t * 2.3 + c.i) * 0.75 /* procurando */; if (radio && c.f === F.FILA && p.b) p.a += Math.sin(t * 7.6 + c.i) * 0.3; p.ang = p.a; ps.push(p) }
   // corpos têm volume: quem passa correndo empurra, e a pessoa volta pro lugar dela
   { const l = [...fregueses].filter(([i]) => vivos.has(i)).map(([, p]) => p), empurra = (a, b, d0, k) => { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > d0 || d < 0.01) return 0; const f = (d0 - d) / d * k; b.x += dx * f; b.z += dz * f; return f }
     for (const q of [eu, ...outras.values()]) for (const p of l) { const f = empurra(q, p, 0.86, 0.55); p.bat = Math.max(0, (p.bat || 0) - dt); if (f && !p.bat && Math.hypot(q.vx, q.vs) > 2) { p.bat = 0.7; p.b.pulso(0.8) } }
@@ -299,7 +321,7 @@ function quadro() {
   for (const [i, p] of fregueses) if (!vivos.has(i)) { fregueses.delete(i); devolver(p) }
   for (const p of ps) { p.b.mover(p, dt, t); const k = p.mini ? 0.74 : 1; p.pilha.mover(p, t, dt, k); if (p.k) { p.b.g.position.y *= k } else { const [x, y] = cen.projetar(p.x, -0.12, p.z); p.b.tag.style.transform = `translate(-50%,0) translate(${x}px,${y}px)` } }
   if (eu.vx ** 2 + eu.vs ** 2 > 12 && (passada -= dt) < 0) { passada = 0.16; cen.solta(eu.x, 0.08, eu.z, 1, PO, 0.7, 0.1, 0.5, 0.45) }
-  passear(dt, t); const dia = E.fase === 'dia', luz = E.ev?.k === 'luz'; cen.atualizar(dt, t, { u: dia ? lim(hora() / DUR, 0, 1) : E.fase === 'fim' ? 1 : 0.1, est: E.est, poc: E.poc, luz, arruma: arruma.ed.on, parada: arruma.arrastando, chuva: E.ev?.k === 'chuva', carinho: E.carinho > 0, limpando: eu.limpa ? passos[0].esfrega : -1, eu, baixo: eu.caixa >= 0 ? 1.6 : 0 })
+  passear(dt, t); const dia = E.fase === 'dia', luz = E.ev?.k === 'luz'; cen.atualizar(dt, t, { u: dia ? lim(hora() / DUR, 0, 1) : E.fase === 'fim' ? 1 : 0.1, est: E.est, poc: E.poc, luz, arruma: arruma.ed.on, parada: arruma.arrastando, chuva: E.ev?.k === 'chuva', carinho: E.carinho > 0, carro: E.cl.some((c) => c.f === F.AJUDA || c.f === F.LEVA), limpando: eu.limpa ? passos[0].esfrega : -1, eu, baixo: eu.caixa >= 0 ? 1.6 : 0 })
   Object.assign(Som.ritmo, { guitarra: radio, aperto: dia && hora() > DUR * 0.78, abafa: luz, bpm: dia ? 112 : 96 }); if (dia) { placar(dt); painel(dt) } desenharBaloes(); if (arruma.ed.on) { for (const p of ps) { p.b.g.position.y = -60; p.b.tag.style.transform = 'translate(-999px,0)' } arruma.quadro() } cen.desenhar()
 }
 sala.aoMudar(); requestAnimationFrame(quadro)
