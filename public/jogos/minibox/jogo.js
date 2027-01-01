@@ -10,7 +10,7 @@ import * as Som from './som.js'
 const $ = (id) => document.getElementById(id), agora = () => performance.now(), lim = (v, a, b) => Math.max(a, Math.min(b, v)), reais = (v) => '¤' + Math.round(v).toLocaleString($local)
 // o ¤ vira o desenho da moeda
 const escreve = (e, s) => { if (e.dataset.t === String(s)) return; e.dataset.t = s; e.textContent = ''; String(s).split('¤').forEach((p, i) => { if (i) { const m = document.createElement('i'); m.className = 'moeda'; e.append(m) } e.append(p) }) }
-try { await Promise.all([document.fonts.load('90px Knewave', 'Fiado só amanhã 0,00'), document.fonts.load('90px "Bagel Fat One"', 'R$ 0')]) } catch {}
+try { await Promise.all([document.fonts.load('90px Cartaz', 'Fiado só amanhã 0,00'), document.fonts.load('17px "Archivo Narrow"', 'R$ 0')]) } catch {}
 const cen = criarCena($('c')), ICO = cen.icones.map((c) => c.toDataURL()), RODO = cen.iconeRodo.toDataURL()
 
 /* ---------- gente ---------- */
@@ -66,7 +66,7 @@ let E = null, chegou = 0, mapa = criarPlanta(INICIO), mapaSig = '', ultimoFx = -
 const abertos = () => PRODUTOS.map((_, e) => e).filter((e) => E?.est[e]), cap = () => 6 + 3 * (E.tem.prat || 0), hora = () => E.t + (E.fase === 'dia' && !E.aquece ? Math.min(0.4, (agora() - chegou) / 1000) : 0)
 sala.aoRetrato = (r) => {
   const novo = !E; E = { ...r, cl: r.cl.map(abrirFregues) }; chegou = agora()
-  const sig = JSON.stringify(E.mov) + (E.tem.espaco || 0); if (sig !== mapaSig) { mapaSig = sig; mapa = criarPlanta(E.mov, E.tem.espaco || 0); largarTudo() }
+  const sig = JSON.stringify(E.mov) + (E.tem.espaco || 0); if (sig !== mapaSig) { mapaSig = sig; mapa = criarPlanta(E.mov, E.tem.espaco || 0); largarTudo(); desencaixar() }
   cen.montar(E, curto(E.dono, 14)); if (novo) { ultimoFx = E.n; mostraDin = E.din; let v; try { v = localStorage[VISTO] } catch {} if (!v) comoJogar(true) }
   if (E.fase !== faseAntes) { const de = faseAntes; faseAntes = E.fase; mudouFase(de) }
   for (const f of E.fx) if (f[0] > ultimoFx) { ultimoFx = f[0]; try { mostrar(f[1], f[2], f[3], f[4]) } catch (e) { console.error(e) } }
@@ -134,10 +134,15 @@ const noForno = (q) => q.n + (q.b || 0)
 let receita = 0     // o que vai pro forno: 0 pão, 1 bolo
 function escolher(l) {
   const f = $('forno'); f.hidden = false
-  ;[FORNO, BOLO].forEach((p, r) => { const b = f.querySelectorAll('button')[r], P = PRODUTOS[p]; b.firstElementChild.src = ICO[p]; b.querySelector('b').textContent = P.nome; escreve(b.querySelector('small'), $t`${P.rende} de ${reais(P.preco)}, ${P.maq}s`); b.onclick = () => { f.hidden = true; receita = r; Som.ligar(); pedir(l, true) } })
+  ;[FORNO, BOLO].forEach((p, r) => { const b = f.querySelectorAll('button')[r], P = PRODUTOS[p]; b.querySelector('img').src = ICO[p]; b.querySelector('b').textContent = P.nome; escreve(b.querySelector('small'), $t`${P.rende} de ${reais(P.preco)}, ${P.maq}s`); b.onclick = () => { f.hidden = true; receita = r; Som.ligar(); pedir(l, true) } })
 }
 const ir = (x, z) => { eu.cam = mapa.caminho(eu.x, eu.z, x, z) }
 function sairDoCaixa() { if (eu.caixa >= 0) { eu.caixa = -1; agir({ a: 'cx', i: -1 }) } $('painel').hidden = true; $('caderno').hidden = true }
+// um móvel pode ter ido parar em cima de mim: saio pro chão livre mais perto
+function desencaixar() {
+  if (mapa.pode(eu.x, eu.z)) return
+  for (let d = 0.25; d < 12; d += 0.25) for (let i = 0; i < 16; i++) { const x = eu.x + Math.cos(i * 0.393) * d, z = eu.z + Math.sin(i * 0.393) * d; if (mapa.pode(x, z) && mapa.chega(x, z)) { eu.x = x; eu.z = z; return } }
+}
 function largarTudo() { eu.ajuda = null; fila = []; passos = []; faz = null; espera = 0; eu.cam = [] }
 function pedir(l, escolhido) {
   if (!E || E.fase !== 'dia' || !l) return; if (l.cx === eu.caixa && eu.caixa >= 0) return
@@ -170,7 +175,10 @@ function proxima() { passos = []; faz = null; fila.shift(); if (fila.length) com
 const teclas = new Set(), MAPA = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 't', KeyS: 't', ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd' }
 const noCaixa = () => eu.caixa >= 0 && !$('painel').hidden
 addEventListener('keydown', (e) => {
-  Som.ligar(); if (arruma.ed.on) { if (e.code === 'Escape') arruma.fechar(); return } if (MAPA[e.code]) { teclas.add(MAPA[e.code]); e.preventDefault(); return } if (e.target.closest?.('button')) return
+  Som.ligar(); if (!$('como').hidden) { if (['Escape', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); comoJogar(false) } return }
+  const um = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1 }[e.code]; if (um !== undefined) for (const k of ['forno', 'caderno']) if (!$(k).hidden) { $(k).querySelectorAll('button')[um].click(); return }
+  if (e.code === 'Escape') $('forno').hidden = $('album').hidden = true
+  if (arruma.ed.on) { if (e.code === 'Escape') arruma.fechar(); return } if (MAPA[e.code]) { teclas.add(MAPA[e.code]); e.preventDefault(); return } if (e.target.closest?.('button')) return
   if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); if (e.repeat || !E) return; if (noCaixa()) { cx.tocar(); return } let m = null, md = 2.3; for (const l of lugares()) for (const a of l.ac) { const d = Math.hypot(a[0] - eu.x, a[1] - eu.z); if (d < md) { md = d; m = l } } if (m) pedir(m) }
 })
 addEventListener('keyup', (e) => teclas.delete(MAPA[e.code])); addEventListener('blur', () => teclas.clear()); aoVirar(() => teclas.clear())
@@ -263,29 +271,29 @@ function fechamento() {
   const k = E.hoje / (E.meta || 1), n = k >= 1.6 ? 3 : k >= 1.3 ? 2 : k >= 1 ? 1 : 0, g = E.g[sala.eu] || { cx: 0, rep: 0, lim: 0, maq: 0 }, peso = { cx: g.cx, rep: g.rep * 1.2, maq: g.maq * 1.6, lim: g.lim * 1.5 }, t = Object.keys(peso).sort((a, b) => peso[b] - peso[a])[0]
   $('titulo').textContent = n ? $t`Fechou o dia ${E.dia}!` : $t`Fim do dia ${E.dia}`; $('fim').hidden = false; $('fim').querySelector('.folha').scrollTop = 0; ofeSig = ''; const es = [...$('estrelas').children]; es.forEach((e) => { e.className = '' })
   const falta = (E.meta - E.hoje); escreve($('frase'), n === 3 ? $t('Três estrelas! Melhor impossível.') : n ? $t`Meta batida! Pra próxima estrela: ${reais(E.meta * (n === 1 ? 1.3 : 1.6))}` : $t`Faltaram ${reais(falta)} pra bater a meta.`)
-  $('resumo').textContent = ''; for (const [a, cls] of [[E.ok === 1 ? $t('1 freguês atendido') : $t`${E.ok} fregueses atendidos`, ''], [E.foi === 1 ? $t('1 desistiu') : $t`${E.foi} desistiram`, 'mal']]) if (!cls || E.foi) { const d = document.createElement('span'); d.className = cls; d.textContent = a; $('resumo').append(d) }
+  $('resumo').textContent = ''; for (const [a, v, cls] of [[$t('Fregueses atendidos'), E.ok, ''], [$t('Desistiram'), E.foi, E.foi ? 'mal' : ''], [$t('Meta do dia'), reais(E.meta), '']]) { const d = document.createElement('span'), b = document.createElement('b'); d.className = cls; d.textContent = a; escreve(b, v); d.append(b); $('resumo').append(d) }
   $('amanha').textContent = EVENTOS[E.prev]?.amanha || ''; $('outro').textContent = $t`Abrir o dia ${E.dia + 1}`
   const id = ++contando, t0 = agora(), total = E.hoje; let bipe = 0; const conta = () => { if (id !== contando || $('fim').hidden) return; const u = Math.min(1, (agora() - t0 - 350) / 1100), v = Math.max(0, 1 - (1 - u) ** 3) * total; escreve($('ganho'), reais(v)); if (u > 0 && u < 1 && agora() - bipe > 70) { bipe = agora(); Som.efeito('conta', u * 20) } if (u < 1) return requestAnimationFrame(conta); for (let i = 0; i < n; i++) setTimeout(() => { if (id === contando) { es[i].className = 'v'; Som.efeito('carimbo', i); cen.tremer(0.12) } }, 200 + i * 330) }; conta()
   avisar({ tipo: 'recreio:resultado', venceu: n > 0, texto: $t`${TITULOS[t][1]} no dia ${E.dia} do Minibox` })
 }
 function desenharLoja() {
   const s = E.ofe + '|' + E.din + '|' + JSON.stringify(E.tem) + E.mov.length; if (s === ofeSig || E.fase !== 'fim') return; ofeSig = s; escreve($('saldo'), $t`${reais(E.din)} no cofre`); $('encarte').textContent = ''
-  for (const k of E.ofe) { const D = COISAS[k], m = D || MELHORIAS[k], n = E.tem[k] || 0, v = D ? D.preco : m?.preco[n]; if (!v || (D && !D.charme && E.mov.some((i) => i[1] === k))) continue; const cedo = (m.dia || 1) > E.dia, b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('small'), i = new Image(), p = document.createElement('span'); b.className = 'oferta'; t.textContent = m.nome + (!D && m.preco.length > 1 && n ? ' ' + (n + 1) : ''); escreve(d, cedo ? $t('Chega amanhã') : E.din < v ? $t`Faltam ${reais(v - E.din)}` : m.desc || $t`Charme +${m.charme}`); i.src = cen.retratos[k].toDataURL(); i.alt = ''; escreve(p, reais(v)); b.disabled = cedo || E.din < v; b.append(t, d, i, p); b.onclick = () => { Som.ligar(); if (D) arrumar(k); else agir({ a: 'compra', k }) }; $('encarte').append(b) }
+  for (const k of E.ofe) { const D = COISAS[k], m = D || MELHORIAS[k], n = E.tem[k] || 0, v = D ? D.preco : m?.preco[n]; if (!v || (D && !D.charme && E.mov.some((i) => i[1] === k))) continue; const cedo = (m.dia || 1) > E.dia, b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('small'), i = new Image(), p = document.createElement('span'); b.className = 'vaga'; t.textContent = m.nome + (!D && m.preco.length > 1 && n ? ' ' + (n + 1) : ''); escreve(d, cedo ? $t('Chega amanhã') : E.din < v ? $t`Faltam ${reais(v - E.din)}` : m.desc || $t`Charme +${m.charme}`); i.src = cen.retratos[k].toDataURL(); i.alt = ''; escreve(p, reais(v)); b.disabled = cedo || E.din < v; const et = document.createElement('div'); et.className = 'etiqueta'; et.append(t, d, p); b.append(i, et); b.onclick = () => { Som.ligar(); if (D) arrumar(k); else agir({ a: 'compra', k }) }; $('encarte').append(b) }
   if (!$('encarte').children.length) $('encarte').textContent = $t('Por hoje é só. Dá pra arrumar a loja do seu jeito.')
 }
 const arruma = criarArruma({ $, cen, agir, estado: () => E, escreve, aoFechar() { if (E.fase === 'fim') $('fim').hidden = false; if (E.fase === 'espera') $('espera').hidden = false } })
 function arrumar(k) { Som.ligar(); contando++; escreve($('ganho'), reais(E.hoje)); $('fim').hidden = $('espera').hidden = $('album').hidden = true; arruma.abrir(k) }
-const VISTO = 'recreioMinibox_como'
+document.body.classList.toggle('teclado', matchMedia('(any-pointer:fine)').matches)
+const VISTO = 'recreioMinibox_como2'
 function comoJogar(abre) {
   $('como').hidden = !abre; document.body.classList.toggle('lendo', abre)
   if (!abre) { try { localStorage[VISTO] = 1 } catch {} return }
-  ;[...$('passos').querySelectorAll('img')].forEach((i) => { const k = i.dataset.i; i.src = k === 'rodo' ? RODO : k === 'caixa' ? cen.retratos.atend.toDataURL() : ICO[k] })
 }
 $('b-como').onclick = () => { Som.ligar(); $('b-como').blur(); comoJogar($('como').hidden) }; $('entendi').onclick = () => { Som.ligar(); comoJogar(false) }
 $('b-arruma').onclick = $('b-arruma2').onclick = () => arrumar()
 $('b-porta').onclick = () => { Som.ligar(); agir({ a: 'porta' }) }
 $('abrir').onclick = $('outro').onclick = (e) => { Som.ligar(); e.currentTarget.blur(); contando++; agir({ a: 'abrir' }) }
-$('som').onclick = () => { Som.ligar(); const l = Som.alternar(); $('som').textContent = l ? $t('Som ligado') : $t('Sem som'); $('som').setAttribute('aria-pressed', l); $('som').blur() }
+$('som').onclick = () => { Som.ligar(); const l = Som.alternar(); $('som').setAttribute('aria-pressed', l); $('som').blur() }
 $('zero').onclick = (e) => { const b = e.currentTarget; if (b.dataset.certo) { doZero(); delete b.dataset.certo; b.textContent = $t('Começar outra loja do zero'); setTimeout(textoEspera, 120) } else { b.dataset.certo = 1; b.textContent = $t('Apagar esta loja mesmo?') } }
 $('b-album').onclick = () => { Som.ligar(); $('b-album').blur(); const g = $('fregueses'); g.textContent = ''; FREGUESES.forEach((f, i) => { const d = document.createElement('div'), v = E?.alb >> i & 1, m = new Image(), b = document.createElement('b'); m.src = FOTOS[i] || ''; m.alt = ''; b.textContent = v ? f.nome : $t('Quem será?'); d.className = v ? '' : 'falta-ver'; d.append(m, b, v ? f.desc : $t`Aparece a partir do dia ${f.dia || 1}`); g.append(d) }); $('album').hidden = !$('album').hidden }
 $('fecha').onclick = () => { $('album').hidden = true }; $('album').onclick = (e) => { if (e.target.id === 'album') $('album').hidden = true }

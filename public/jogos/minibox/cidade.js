@@ -7,6 +7,37 @@ const PAREDES = ['#fadeaf', '#eeae9e', '#bbd0af', '#a7c4d8', '#f9d17c', '#d2b8da
 const cor = (c, k) => '#' + new T.Color(c).lerp(new T.Color(k > 0 ? '#fffaf0' : '#512f61'), Math.abs(k)).getHexString()
 const dado = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
 
+const MUNDO = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;\nvarying vec3 vCima;').replace('#include <begin_vertex>', `#include <begin_vertex>
+ vec4 mm = vec4(transformed, 1.); vec3 nn = normal;
+#ifdef USE_INSTANCING
+ mm = instanceMatrix * mm; nn = mat3(instanceMatrix) * nn;
+#endif
+ vMundo = (modelMatrix * mm).xyz; vCima = normalize(mat3(modelMatrix) * nn);`)
+const RUIDO = `float g3(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float ruido(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(g3(i), g3(i + vec3(1,0,0)), f.x), mix(g3(i + vec3(0,1,0)), g3(i + vec3(1,1,0)), f.x), f.y), mix(mix(g3(i + vec3(0,0,1)), g3(i + vec3(1,0,1)), f.x), mix(g3(i + vec3(0,1,1)), g3(i + vec3(1,1,1)), f.x), f.y), f.z); }`
+// móveis e produtos: pintura com grão, lado de baixo mais escuro e o pé assentado no chão
+export function pintura(m) {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = MUNDO(s.vertexShader)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vMundo;
+varying vec3 vCima;
+${RUIDO}`).replace('#include <color_fragment>', `#include <color_fragment>
+ diffuseColor.rgb *= .94 + .09 * ruido(vMundo * 2.3) + .05 * ruido(vMundo * 17.);
+ diffuseColor.rgb *= mix(vec3(.8, .72, .84), vec3(1.05), smoothstep(-.9, .7, vCima.y));
+ diffuseColor.rgb *= mix(vec3(.62, .52, .68), vec3(1.), smoothstep(-.05, .62, vMundo.y));`)
+  }
+  m.customProgramCacheKey = () => 'pintura'; return m
+}
+// folha balança: quanto mais alta, mais o vento leva
+const VENTO = { value: 0 }, FORCA = { value: 1 }
+function ventoso(m) {
+  const antes = m.onBeforeCompile
+  m.onBeforeCompile = (s) => { s.uniforms.uT = VENTO; s.uniforms.uF = FORCA; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uF;').replace('#include <begin_vertex>', `#include <begin_vertex>
+ float alto = max(0., transformed.y - .25), on = transformed.x * .55 + transformed.z * .4;
+ transformed.x += (sin(uT * 1.25 + on) * .03 + sin(uT * 3.1 + on * 3.) * .012) * alto * uF; transformed.z += cos(uT * 1.05 + on) * .018 * alto * uF;`); antes(s) }
+  m.customProgramCacheKey = () => 'ventoso'; return m
+}
 // fosco: sem brilho, com grão de tinta e o pé mais escuro
 export function fosco(mapa, extra = {}, chao = true) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, roughness: 1, ...extra })
@@ -14,8 +45,7 @@ export function fosco(mapa, extra = {}, chao = true) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 mm = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n mm = instanceMatrix * mm;\n#endif\n vMundo = (modelMatrix * mm).xyz;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vMundo;
-float g3(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float ruido(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(g3(i), g3(i + vec3(1,0,0)), f.x), mix(g3(i + vec3(0,1,0)), g3(i + vec3(1,1,0)), f.x), f.y), mix(mix(g3(i + vec3(0,0,1)), g3(i + vec3(1,0,1)), f.x), mix(g3(i + vec3(0,1,1)), g3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+${RUIDO}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
  diffuseColor.rgb *= .93 + .1 * ruido(vMundo * 1.7) + .05 * ruido(vMundo * 13.);${chao ? '\n diffuseColor.rgb *= mix(vec3(.8, .74, .84), vec3(1.), smoothstep(-.05, .75, vMundo.y));' : ''}`)
   }
@@ -72,7 +102,7 @@ export function carro(c, kombi) { const m = new Molde(), v = new Molde(), T2 = c
 export function bondinho() { const m = new Molde(), v = new Molde(), c = '#dd714e'; m.caixa(4.2, 0.72, 1.1, 0, 0.62, 0, c, 0.12); m.caixa(4.22, 0.1, 1.12, 0, 0.98, 0, '#ffcb5c', 0.03); m.caixa(4.1, 0.78, 1.02, 0, 1.36, 0, CREME, 0.1); m.caixa(4.4, 0.14, 1.2, 0, 1.82, 0, cor(c, -0.15), 0.06); m.caixa(3.2, 0.2, 0.7, 0, 1.96, 0, CREME, 0.07); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) v.geo(new T.BoxGeometry(0.42, 0.5, 0.03).translate(-1.65 + i * 0.55, 1.38, s * 0.51), '#f7f7f7'); for (const s of [-1, 1]) { v.geo(new T.BoxGeometry(0.03, 0.5, 0.74).translate(s * 2.05, 1.38, 0), '#f7f7f7'); v.bola(0.1, s * 2.12, 0.72, 0, '#f7f7f7', 0.5, 1, 1, 9); m.caixa(0.12, 0.12, 1, s * 2.12, 0.34, 0, FERRO, 0.03) } for (const x of [-1.2, -0.7, 0.7, 1.2]) for (const s of [-1, 1]) m.geo(new T.CylinderGeometry(0.19, 0.19, 0.1, 12).rotateX(1.571).translate(x, 0.19, s * 0.42), '#4b435f'); m.geo(curva([[-0.3, 2.05, 0], [0.1, 2.4, 0], [-0.2, 2.66, 0]], 0.025, 8, 5), FERRO); return [m.junta(), v.junta()] }
 
 export function construirCidade({ L, D, mapa, tela, leve }) {
-  const g = new T.Group(), r = dado(4177), perto = new Molde(), longe = new Molde(), vP = new Molde(), fum = [], mat = fosco(mapa), vidro = new T.MeshStandardMaterial({ color: '#8badc7', roughness: 0.75, emissive: '#ffca79', emissiveIntensity: 0 })
+  const g = new T.Group(), r = dado(4177), perto = new Molde(), longe = new Molde(), vP = new Molde(), verde = new Molde(), fum = [], mat = fosco(mapa), vidro = new T.MeshStandardMaterial({ color: '#8badc7', roughness: 0.75, emissive: '#ffca79', emissiveIntensity: 0 })
   const X0 = -24, X1 = L + 24, RT = -5.2, FR = D + 2.4            // rua de trás e rua da frente
   const por = (o, x, z, ry = 0, alvo = perto) => { const q = predio(o, r), a = new T.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const k of q.m.p) alvo.p.push(k.applyMatrix4(a)); for (const k of q.v.p) vP.p.push(k.applyMatrix4(a)); if (q.ch) fum.push(new T.Vector3(...q.ch).applyMatrix4(a)) }
   /* chão: grama, calçamento, trilho e ruas num desenho só */
@@ -103,19 +133,19 @@ export function construirCidade({ L, D, mapa, tela, leve }) {
   { const m = perto, a = L + 13.5 > 24 ? L + 8 : L + 13.5, tx = Math.min(a, L + 9.5), z = RT - 7.4; cx(m, 2, 6.4, 2, tx, 3.2, z, '#f8e8ce'); for (const y of [0.2, 2.6, 4.6, 6.3]) cx(m, 2.24, 0.2, 2.24, tx, y, z, '#e99879'); m.geo(new T.ConeGeometry(1.75, 2.1, 4).rotateY(0.785).translate(tx, 7.5, z), '#5f7a9a'); m.bola(0.14, tx, 8.65, z, '#ffcb5c', 1, 1, 1, 8); for (const [ry, dx, dz] of [[0, 0, 1.03], [Math.PI / 2, 1.03, 0]]) { m.geo(new T.CylinderGeometry(0.66, 0.66, 0.08, 24).rotateX(1.571).rotateY(ry).translate(tx + dx, 5.45, z + dz), '#e99879'); m.geo(new T.CylinderGeometry(0.56, 0.56, 0.1, 24).rotateX(1.571).rotateY(ry).translate(tx + dx, 5.45, z + dz), CREME); for (const [an, q] of [[0.5, 0.34], [-1.1, 0.44]]) m.geo(new T.BoxGeometry(0.05, q, 0.04).translate(0, q / 2, 0.08).rotateZ(an).rotateY(ry).translate(tx + dx, 5.45, z + dz), FERRO) } vP.geo(new T.BoxGeometry(0.5, 0.9, 0.05).translate(tx, 3.6, z + 1.01), '#f7f7f7'); vP.geo(new T.BoxGeometry(0.05, 0.9, 0.5).translate(tx + 1.01, 3.6, z), '#f7f7f7') }
 
   /* jardim atrás da loja, café na calçada e detalhes da rua */
-  for (let k = 0; k < L / 0.62; k++) arbusto(perto, 0.2 + k * 0.62, -0.75, 1.05, k % 5 === 2 ? 1 : k % 5 === 4 ? 3 : 0)
-  for (const [a, b, c] of [[-3.1, 0.8, '#809975'], [-2.6, 3, '#dd714e']]) mesinha(perto, a, b, c); arvore(perto, -3.4, 5.6, 1, 1.05, r); arvore(perto, -1.4, -1.6, 0, 1.1, r); banco(perto, -1, D - 2.2, Math.PI / 2 * -1 + Math.PI); arbusto(perto, -3.8, D - 0.7, 1.1, 1); arbusto(perto, -3, D - 0.55, 0.9, 3)
+  for (let k = 0; k < L / 0.62; k++) arbusto(verde, 0.2 + k * 0.62, -0.75, 1.05, k % 5 === 2 ? 1 : k % 5 === 4 ? 3 : 0)
+  for (const [a, b, c] of [[-3.1, 0.8, '#809975'], [-2.6, 3, '#dd714e']]) mesinha(perto, a, b, c); arvore(verde, -3.4, 5.6, 1, 1.05, r); arvore(verde, -1.4, -1.6, 0, 1.1, r); banco(perto, -1, D - 2.2, Math.PI / 2 * -1 + Math.PI); arbusto(verde, -3.8, D - 0.7, 1.1, 1); arbusto(verde, -3, D - 0.55, 0.9, 3)
   { const m = perto, q = -1.5, z = D - 0.7; m.tubo(0.2, 0.22, 0.72, q, 0.36, z, '#e04a39', 14); m.geo(new T.SphereGeometry(0.22, 14, 7, 0, 6.3, 0, 1.571).translate(q, 0.72, z), '#e04a39'); cx(m, 0.24, 0.04, 0.05, q, 0.62, z + 0.2, '#4b435f'); m.tubo(0.235, 0.235, 0.05, q, 0.7, z, cor('#e04a39', -0.2), 14) }
   // praça: fonte, bancos e canteiros
   const px = L + 6.2, pz = D * 0.42, m = perto; m.torno([[1.35, 0], [1.35, 0.34], [1.45, 0.36], [1.45, 0.44], [1.2, 0.44], [1.2, 0.12], [0.001, 0.12]], '#ead6c1', px, 0, pz, 26); m.torno([[0.24, 0.1], [0.16, 0.6], [0.2, 0.95], [0.74, 1.12], [0.74, 1.2], [0.6, 1.2], [0.14, 1.08], [0.1, 1.5], [0.001, 1.62]], '#e1c9b2', px, 0, pz, 20); m.bola(0.13, px, 1.66, pz, '#ffcb5c', 1, 1, 1, 8)
-  for (const a of [0.785, 2.356, 3.927, 5.498]) { const bx = px + Math.cos(a) * 2.7, bz = pz + Math.sin(a) * 2.7; banco(m, bx, bz, -a - Math.PI / 2) } for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + 0.1; if (Math.abs(Math.sin(a)) < 0.24) continue; arbusto(m, px + Math.cos(a) * 3.75, pz + Math.sin(a) * 3.75, 0.85, k) }
-  arvore(m, px - 3, pz - 3.3, 0, 1.15, r); arvore(m, px + 3.2, pz - 3, 1, 1.25, r); arvore(m, px + 4.2, pz + 1.6, 2, 1.2, r); arvore(m, px + 1.4, pz - 4, 3, 1.1, r); arvore(m, L + 2.9, pz + 3.6, 1, 0.85, r)
+  for (const a of [0.785, 2.356, 3.927, 5.498]) { const bx = px + Math.cos(a) * 2.7, bz = pz + Math.sin(a) * 2.7; banco(m, bx, bz, -a - Math.PI / 2) } for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + 0.1; if (Math.abs(Math.sin(a)) < 0.24) continue; arbusto(verde, px + Math.cos(a) * 3.75, pz + Math.sin(a) * 3.75, 0.85, k) }
+  arvore(verde, px - 3, pz - 3.3, 0, 1.15, r); arvore(verde, px + 3.2, pz - 3, 1, 1.25, r); arvore(verde, px + 4.2, pz + 1.6, 2, 1.2, r); arvore(verde, px + 1.4, pz - 4, 3, 1.1, r); arvore(verde, L + 2.9, pz + 3.6, 1, 0.85, r)
   // canteiro na lateral da loja
   cx(m, 0.6, 0.26, D - 0.9, L + 0.42, 0.1, D / 2, TERRA); for (let z = 0.8; z < D - 0.6; z += 0.36) { m.geo(new T.IcosahedronGeometry(0.2, 1).translate(L + 0.42, 0.32, z), FOLHA[Math.round(z * 3) % 4]); flor(m, L + 0.36 + Math.sin(z * 9) * 0.1, 0.52, z, FLORES[Math.round(z / 0.36) % 5], 0.09) }
   for (const [a, b] of [[L + 10.6, D + 2.1], [-3.9, RT + 2.2], [L * 0.33, RT - 1.7], [L * 0.85, RT - 1.7], [L + 5.2, RT - 1.7], [px - 1.8, pz + 3.1], [-13, D + 2.1]]) poste(m, vP, a, b)
-  for (let k = 0; k < 13; k++) { const a = X0 + 3 + k * (W - 6) / 12; if (Math.abs(a - L / 2) > 2) arbusto(m, a, FR + 4.9, 1.3, k); if (k % 2) arvore(longe, a + 1.6, FR + 6.6, k % 4, 1.2, r) } for (const [a, b, k] of [[-11, D + 0.2, 0], [L + 12, D - 1.8, 1], [L + 12.6, RT + 3, 2], [L + 2.4, RT + 3.1, 3], [-2.6, RT + 3, 3], [L + 17, 3.6, 0], [-16.5, 6, 2]]) arvore(m, a, b, k, 1.15, r)
+  for (let k = 0; k < 13; k++) { const a = X0 + 3 + k * (W - 6) / 12; if (Math.abs(a - L / 2) > 2) arbusto(verde, a, FR + 4.9, 1.3, k); if (k % 2) arvore(verde, a + 1.6, FR + 6.6, k % 4, 1.2, r) } for (const [a, b, k] of [[-11, D + 0.2, 0], [L + 12, D - 1.8, 1], [L + 12.6, RT + 3, 2], [L + 2.4, RT + 3.1, 3], [-2.6, RT + 3, 3], [L + 17, 3.6, 0], [-16.5, 6, 2]]) arvore(verde, a, b, k, 1.15, r)
 
-  const a = new T.Mesh(perto.junta(), mat), b = new T.Mesh(longe.junta(), mat), c = new T.Mesh(vP.junta(), vidro); a.castShadow = a.receiveShadow = b.receiveShadow = c.receiveShadow = true; g.add(a, b, c)
+  const a = new T.Mesh(perto.junta(), mat), b = new T.Mesh(longe.junta(), mat), c = new T.Mesh(vP.junta(), vidro), folhas = new T.Mesh(verde.junta(), ventoso(fosco(mapa))); folhas.castShadow = folhas.receiveShadow = a.castShadow = a.receiveShadow = b.receiveShadow = c.receiveShadow = true; g.add(a, b, c, folhas)
   const agua = new T.Mesh(new T.CircleGeometry(1.2, 26).rotateX(-1.571).translate(px, 0.34, pz), new T.MeshStandardMaterial({ color: '#97d1e1', roughness: 0.5 })); g.add(agua)
   /* o que se mexe */
   const movel = (par) => { const q = new T.Group(); for (const [i2, ge] of par.entries()) { const o = new T.Mesh(ge, i2 ? vidro : mat); o.castShadow = true; q.add(o) } g.add(q); return q }
@@ -125,6 +155,7 @@ export function construirCidade({ L, D, mapa, tela, leve }) {
     // por onde os moradores passeiam, de ponta a ponta
     g, rotas: [[[-14, RT + 2], [L + 12, RT + 2]], [[L + 11, RT - 1.9], [-15, RT - 1.9]], [[L + 1.4, RT + 2], [L + 1.4, pz], [px - 2, pz], [px - 1.4, pz + 1.6], [px + 1.2, pz + 1.9], [px + 2.1, pz]], [[-4.9, RT + 2], [-4.1, 2], [-4.2, D + 0.6], [-13, D + 0.7]], [[L + 12, FR + 3.7], [-14, FR + 3.7]], [[px + 0.6, D + 0.7], [px - 1.6, D + 0.6], [L + 1.5, D + 1.3], [L + 13, D + 1.6]]],
     atualizar(dt, t, noite, chuva, solta) {
+      VENTO.value = t; FORCA.value += ((chuva ? 2.6 : 1) - FORCA.value) * Math.min(1, dt)
       vidro.emissiveIntensity = 0.06 + noite * 0.95
       const vai = (v, i0, dir) => { const u = ((t * v + i0 * W) % W + W) % W; return dir > 0 ? X0 + u : X1 - u }; bonde.position.set(vai(2.1, 0.2, 1), Math.sin(t * 9) * 0.008, RT); for (const [q, v, dir, z, i0] of carros) { q.position.set(vai(v, i0, dir), Math.sin(t * 14) * 0.007, z); q.rotation.y = dir > 0 ? 0 : Math.PI }
       for (const o of jato) { const u = (t * 0.8 + o.userData.k / 16) % 1, an = o.userData.k * 2.4; o.position.set(px + Math.cos(an) * u * 0.62, 1.6 + u * 1.1 - u * u * 1.75, pz + Math.sin(an) * u * 0.62); o.scale.setScalar(1.2 - u * 0.5) }

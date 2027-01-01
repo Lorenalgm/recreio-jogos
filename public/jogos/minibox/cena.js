@@ -5,11 +5,11 @@ import { prepararVinil } from '../gincana/boneco.js'
 import { CALCADA, COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local, BOLO } from './loja.js'
 import { folha, formas, caixote, cestinha, sacola, rodo, balde, carro, Molde, curva } from './produtos.js'
 import * as Mv from './moveis.js'
-import { construirCidade } from './cidade.js'
+import { construirCidade, pintura } from './cidade.js'
 const ALT = 4.75, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mistura = (a, b, k) => a + (b - a) * k
 const tela = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m }
 // tudo que é escrito na loja é letra de cartazista: pincel grosso, sombra seca
-const PINCEL = 'Knewave,"Bagel Fat One",sans-serif', TINTAS = [['#e2342c', '#fff6dc'], ['#fff6dc', '#17635f'], ['#fff6dc', '#c02d5a'], ['#e2342c', '#ffffff'], ['#fff6dc', '#6a3fb0'], ['#d9361f', '#ffffff']]
+const PINCEL = 'Cartaz,Impact,sans-serif', TINTAS = [['#e2342c', '#fff6dc'], ['#fff6dc', '#17635f'], ['#fff6dc', '#c02d5a'], ['#e2342c', '#ffffff'], ['#fff6dc', '#6a3fb0'], ['#d9361f', '#ffffff']]
 const cabe = (g, t, corpo, fonte, max) => { do g.font = `${corpo}px ${fonte}`; while (g.measureText(t).width > max && (corpo -= 3) > 14); return corpo }
 function pintado(g, t, x, y, corpo, cor, sombra, max, gira = 0) { g.save(); g.translate(x, y); g.rotate(gira); g.textAlign = 'center'; g.textBaseline = 'middle'; corpo = cabe(g, t, corpo, PINCEL, max); if (sombra) { g.fillStyle = sombra; for (let i = 7; i > 0; i--) g.fillText(t, i * corpo / 90, i * corpo / 80) } g.fillStyle = cor; g.fillText(t, 0, 0); g.restore() }
 // cartaz de preço de mercado: papel amarelo, nome em azul e o preço enorme em vermelho, com os centavos pequenos em cima
@@ -27,6 +27,7 @@ export function criarCena(tela3d) {
   r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; prepararVinil(r)
   const cena = new T.Scene(); cena.fog = new T.Fog('#ffffff', 60, 110); const cam = new T.PerspectiveCamera(22, 1, 10, 160), mapa = folha(), tmp = new T.Object3D(), cor0 = new T.Color()
   const mat = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, roughness: 0.62 }), brilho = new T.MeshPhysicalMaterial({ vertexColors: true, map: mapa, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 }), dois = new T.MeshStandardMaterial({ vertexColors: true, map: mapa, side: T.DoubleSide, roughness: 0.8 }), dourado = new T.MeshPhysicalMaterial({ vertexColors: true, map: mapa, roughness: 0.2, metalness: 0.35, clearcoat: 1, emissive: '#a86400', emissiveIntensity: 0.22 })
+  pintura(mat); pintura(brilho)
   const add = (g, m = mat, pai = cena, sombra = true) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = sombra; pai.add(o); return o }
   const juntar = (p) => { const m = new Molde(); m.p = p; return m.junta() }
   const joga = (g) => { g.removeFromParent(); g.traverse((o) => { if (o.isMesh && !o.userData.fica) o.geometry.dispose() }) }
@@ -85,7 +86,7 @@ export function criarCena(tela3d) {
   }
 
   /* ---------- móveis e enfeites ---------- */
-  const itens = new Map(), porE = new Map(), sombraM = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tela(128, 128, (g) => { g.filter = 'blur(9px)'; g.fillStyle = 'rgba(80,40,90,.42)'; g.fillRect(26, 26, 76, 76) }) }), vidro = new T.MeshPhysicalMaterial({ color: '#eaf8ff', transparent: true, opacity: 0.32, roughness: 0.05, clearcoat: 1 }), aguaM = new T.MeshPhysicalMaterial({ color: '#7fd4f5', transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1 }), abajur = new T.MeshBasicMaterial({ color: '#fff0b8' })
+  const itens = new Map(), porE = new Map(), sombraM = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tela(128, 128, (g) => { g.filter = 'blur(9px)'; g.fillStyle = 'rgba(70,30,85,.62)'; g.fillRect(26, 26, 76, 76) }) }), vidro = new T.MeshPhysicalMaterial({ color: '#eaf8ff', transparent: true, opacity: 0.32, roughness: 0.05, clearcoat: 1 }), aguaM = new T.MeshPhysicalMaterial({ color: '#7fd4f5', transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1 }), abajur = new T.MeshBasicMaterial({ color: '#fff0b8' })
   const G = Mv.gato()
   function montarCoisa(k) {
     const f = Mv.fazer(k), df = COISAS[k], g = new T.Group(), d = new T.Group(); d.position.z = -df.d / 2; g.add(d); add(f.g, f.ouro ? dourado : mat, d); const o = { k, g, d, f, n: -1, pulo: 0, e: df.e, anim: null }
@@ -183,7 +184,7 @@ export function criarCena(tela3d) {
 
   /* ---------- luz do dia ---------- */
   //            hora, céu, chão, força, sol, força, posição do sol, fundo alto, fundo baixo, lâmpada
-  const HORAS = [[0, '#fff6ea', '#ffd9b8', 1.85, '#ffe8c4', 2.3, [-6, 13, 17], '#7cc8f7', '#ffe6cf', 0], [0.3, '#ffffff', '#ffe6d2', 2.05, '#fff8ea', 2.3, [5, 19, 15], '#6bbdf5', '#cdeaff', 0], [0.62, '#fff0de', '#ffc9a4', 1.75, '#ffd29a', 2.6, [17, 12, 12], '#7fb6ee', '#ffe0ba', 0.1], [0.82, '#ffdacc', '#e8a0b4', 1.45, '#ffae78', 2.4, [21, 8, 10], '#9a86dc', '#ffbd9c', 0.7], [1, '#c0c4ff', '#9a7ac4', 1.3, '#a6aeff', 0.9, [14, 14, 10], '#3f468f', '#8f7ac8', 1]]
+  const HORAS = [[0, '#fff6ea', '#f4c6ae', 1.7, '#ffeccb', 2.9, [-6, 13, 17], '#7cc8f7', '#ffe6cf', 0], [0.3, '#ffffff', '#f2c9b4', 1.72, '#fff3da', 2.95, [5, 19, 15], '#6bbdf5', '#cdeaff', 0], [0.62, '#fff0de', '#f2ae8c', 1.5, '#ffcb8c', 3.1, [17, 12, 12], '#7fb6ee', '#ffe0ba', 0.1], [0.82, '#ffdacc', '#e8a0b4', 1.45, '#ffae78', 2.4, [21, 8, 10], '#9a86dc', '#ffbd9c', 0.7], [1, '#c0c4ff', '#9a7ac4', 1.3, '#a6aeff', 0.9, [14, 14, 10], '#3f468f', '#8f7ac8', 1]]
   const cA = new T.Color(), cB = new T.Color(); let escuro = 0, molha = 0, corFundo = ''
   function hora(u, dt, luzCaiu, toro) {
     escuro += ((luzCaiu ? 1 : 0) - escuro) * Math.min(1, dt * 9); molha += ((toro ? 1 : 0) - molha) * Math.min(1, dt * 1.6)

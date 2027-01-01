@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const LADO = 1024, BRANCO = [8, 8, 8, 8]
 // onde cada adesivo fica na folha: x, y, largura, altura
 export const ADESIVO = { acucar: [64, 0, 300, 220], refri: [380, 0, 360, 150], sabao: [760, 0, 250, 200], acai: [64, 240, 300, 180], picole: [380, 170, 420, 170], pao: [380, 360, 420, 150], leite: [64, 440, 220, 170], frio: [64, 630, 460, 130], cafe: [820, 220, 200, 200], perigo: [560, 540, 120, 120], caixa: [820, 440, 200, 90], ovos: [560, 680, 340, 130], frutas: [64, 780, 340, 130], limpo: [560, 830, 340, 130], bemvindo: [700, 550, 320, 110] }
-const PINCEL = '"Bagel Fat One",sans-serif'
+const PINCEL = 'Cartaz,Impact,sans-serif'
 export function folha() {
   const c = document.createElement('canvas'); c.width = c.height = LADO; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, LADO, LADO)
   g.textAlign = 'center'; g.textBaseline = 'middle'
