@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, CORES, EVENTOS, INICIO, PONTO, PASSOU, criarPlanta, andar } from './loja.js'
+import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, CORES, EVENTOS, INICIO, PONTO, PASSOU, criarPlanta, andar, FORNO, BOLO, local } from './loja.js'
 import { DUR, F, abrirFregues } from './regras.js'
 import { criarCena } from './cena.js'
 import { criarBoneco } from '../gincana/boneco.js'
@@ -51,6 +51,16 @@ function passear(dt, t) {
 }
 
 /* ---------- o estado que chega de quem conduz ---------- */
+const atendentes = [null, null]
+function atender(dt, t, ps) {
+  for (const i of [0, 1]) {
+    const it = mapa.de('cx' + i), tem = it && (i ? true : E.tem.atend); let p = atendentes[i]
+    if (!tem) { if (p) { p.b.tirar(); p.pilha.tirar(); atendentes[i] = null } continue }
+    const a = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][it.r], lado = E.cxs[i] ? local(it, -1.75, -0.75) : it.ac[0]
+    if (!p) { p = atendentes[i] = { ...corpo(...it.ac[0]), a, ang: a }; vestir(p, $t('Atendente'), i ? '#b59cff' : '#ff8fb1', i ? 9 : 14) }
+    seguir(p, lado[0], lado[1], a, dt, 7); ps.push(p)
+  }
+}
 let E = null, chegou = 0, mapa = criarPlanta(INICIO), mapaSig = '', ultimoFx = -1, faseAntes = '', mostraDin = 0
 const abertos = () => PRODUTOS.map((_, e) => e).filter((e) => E?.est[e]), cap = () => 6 + 3 * (E.tem.prat || 0), hora = () => E.t + (E.fase === 'dia' && !E.aquece ? Math.min(0.4, (agora() - chegou) / 1000) : 0)
 sala.aoRetrato = (r) => {
@@ -62,7 +72,7 @@ sala.aoRetrato = (r) => {
   if (E.fase !== 'dia') { desenharLoja(); arruma.listar() }
 }
 function mudouFase(de) {
-  const dia = E.fase === 'dia'; $('topo').hidden = $('hora').hidden = !dia; document.body.classList.toggle('dia', dia); $('espera').hidden = E.fase !== 'espera'; fila = []; passos = []; eu.leva = -1; if (!dia) sairDoCaixa()
+  const dia = E.fase === 'dia'; $('forno').hidden = true; $('topo').hidden = $('hora').hidden = !dia; document.body.classList.toggle('dia', dia); $('espera').hidden = E.fase !== 'espera'; fila = []; passos = []; eu.leva = -1; if (!dia) sairDoCaixa()
   if (dia) { arruma.fechar(); $('fim').hidden = $('album').hidden = true; mostraDin = E.din; cx.zerar(); if (de && de !== 'dia') { Som.efeito('abre'); faixa($t`Dia ${E.dia}`, E.dia === 1 ? $t('Primeiro arrume as prateleiras. Sem pressa.') : $t`Meta de hoje: ${reais(E.meta)}`) } }
   if (!dia) $('b-porta').hidden = $('dica').hidden = true; if (E.fase === 'fim') { Som.efeito('fecha'); fechamento() }
   if (E.fase === 'espera') textoEspera()
@@ -87,7 +97,7 @@ function mostrar(k, x, z, v) {
   if (k === 'pago') { cen.moedas(x, 1.3, z - 0.4, Math.min(16, 4 + Math.round(v / 6))); voar('+' + reais(v), x, 2.5, z, 'din'); moedinhas(x, 1.6, z, Math.min(7, 2 + Math.round(v / 8))); Som.efeito('dinheiro', E.comb); if (v > 45) { cen.socar(1); cen.solta(x, 1.6, z, 26, ['#ffce2e', '#e2453b', '#ffffff', '#2467bb'], 6, 0.1, 10, 1) } }
   if (k === 'estrela') { Som.efeito('estrela'); faixa(v === 1 ? $t('Meta batida!') : v === 2 ? $t('Duas estrelas!') : $t('Três estrelas!'), v === 3 ? $t('Dia histórico no bairro.') : $t('Ainda dá pra mais.')); cen.solta(mapa.L / 2, 3, mapa.D / 2, 60, ['#ffce2e', '#e2453b', '#2467bb', '#ffffff', '#2f9e5b'], 9, 0.12, 9, 1.5) }
   if (k === 'repos') { const q = [eu, ...outras.values()].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; cen.balancar(v); cen.encher(v, [q.x, 0.9, q.z]); cen.solta(x, 0.9, z, 9, PO, 2.4, 0.12, 3, 0.6); if (perto) Som.efeito('repor') }
-  if (k === 'pegou') { const m = cen.moveis.get(v); if (m) cen.jogar(v, [m.x, 1.1, m.z], [x, 0.75, z], { t: 0.3, alto: 0.45, s: 0.6 }); if (perto) Som.efeito('pega') }
+  if (k === 'pegou') { const m = cen.moveis.get(v === BOLO ? FORNO : v); if (m) cen.jogar(v, [m.x, 1.1, m.z], [x, 0.75, z], { t: 0.3, alto: 0.45, s: 0.6 }); if (perto) Som.efeito('pega') }
   if (k === 'porta') { faixa($t('Porta aberta!'), $t('Lá vem o primeiro freguês.')); Som.efeito('sino') }
   if (k === 'triste') { voar($t('Desistiu'), x, 2.4, z, 'mal'); Som.efeito('triste') } if (k === 'perdeu') bater($('serie'))
   if (k === 'ligou') { cen.pulsar(v); Som.efeito('liga') } if (k === 'pronto') Som.efeito('pronto')
@@ -116,11 +126,19 @@ function lugares() {
   for (const [i, x, z] of E.poc) l.push({ id: 'p' + i, p: i, q: [x - 0.85, z - 0.8, x + 0.85, z + 0.8], alt: 0.5, ac: [[x, z + 0.8], [x + 0.8, z], [x - 0.8, z], [x, z - 0.8], [x, z]].filter((p, i) => mapa.chega(...p)).slice(0, 4), x, z }); return l.filter((i) => i.ac.length)
 }
 const lugar = (id) => lugares().find((l) => l.id === id)
+const noForno = (q) => q.n + (q.b || 0)
+let receita = 0     // o que vai pro forno: 0 pão, 1 bolo
+function escolher(l) {
+  const f = $('forno'); f.hidden = false
+  ;[FORNO, BOLO].forEach((p, r) => { const b = f.querySelectorAll('button')[r], P = PRODUTOS[p]; b.firstElementChild.src = ICO[p]; b.querySelector('b').textContent = P.nome; escreve(b.querySelector('small'), $t`${P.rende} de ${reais(P.preco)}, ${P.maq}s`); b.onclick = () => { f.hidden = true; receita = r; Som.ligar(); pedir(l, true) } })
+}
 const ir = (x, z) => { eu.cam = mapa.caminho(eu.x, eu.z, x, z) }
 function sairDoCaixa() { if (eu.caixa >= 0) { eu.caixa = -1; agir({ a: 'cx', i: -1 }) } $('painel').hidden = true; $('caderno').hidden = true }
 function largarTudo() { fila = []; passos = []; faz = null; espera = 0; eu.cam = [] }
-function pedir(l) {
+function pedir(l, escolhido) {
   if (!E || E.fase !== 'dia' || !l) return; if (l.cx === eu.caixa && eu.caixa >= 0) return
+  $('forno').hidden = true
+  if (!escolhido && l.e === FORNO && E.est[FORNO].m === 0 && noForno(E.est[FORNO]) < cap()) { Som.efeito('toque'); return escolher(l) }
   if (fila.includes(l.id) && fila.length) return; if (fila.length > 4) fila.length = 4; if (!passos.length && !faz) fila = []
   if (l.e !== undefined) cen.pulsar(l.e); else if (l.k) cen.pulsarId(l.p === undefined ? mapa.de(l.k)?.id : -1); Som.efeito('toque'); fila.push(l.id); if (fila.length === 1) comecar()
 }
@@ -130,7 +148,7 @@ function comecar() {
   if (l.e !== undefined && !PRODUTOS[l.e].maq) {
     if (E.est[l.e].n >= cap()) { voar($t('Tá cheia'), mx, l.alt + 0.4, mz); Som.efeito('cheio'); return proxima() }
     if (eu.leva !== l.e) buscar(l.e, ate, fazer); ate(a); fazer(0.16, () => { agir({ a: 'repor', e: l.e }); eu.leva = -1; eu.b.pulso(0.7) })
-  } else if (l.e !== undefined) { ate(a); fazer(0.12, () => { const q = E.est[l.e]; if (q.m === 1) { voar(l.e === 5 ? $t('Ainda assando') : $t('Ainda batendo'), mx, 2.9, mz); Som.efeito('cheio') } else if (q.m === 0 && q.n >= cap()) { voar($t('Tá cheia'), mx, 2.9, mz); Som.efeito('cheio') } else { agir({ a: 'maq', e: l.e }); eu.b.pulso(0.7) } }) }
+  } else if (l.e !== undefined) { ate(a); fazer(0.12, () => { const q = E.est[l.e]; if (q.m === 1) { voar(l.e === 5 ? $t('Ainda assando') : $t('Ainda batendo'), mx, 2.9, mz); Som.efeito('cheio') } else if (q.m === 0 && noForno(q) >= cap()) { voar($t('Tá cheia'), mx, 2.9, mz); Som.efeito('cheio') } else { agir({ a: 'maq', e: l.e, r: receita }); eu.b.pulso(0.7) } }) }
   else if (l.id === 'dep') { const v = abertos().filter((e) => !PRODUTOS[e].maq).sort((p, q) => E.est[p].n - E.est[q].n)[0]; if (E.est[v].n >= cap()) { voar($t('Tudo cheio'), mx, 2.8, mz); return proxima() } fila[0] = 'e' + v; return comecar() }
   else if (l.cx !== undefined) { if (E.cxs[l.cx] && E.cxs[l.cx] !== sala.eu) { voar($t('Já tem gente aí'), mx, 2.4, mz); Som.efeito('cheio'); return proxima() } ate(l.ac[0]); fazer(0, () => { eu.caixa = l.cx; agir({ a: 'cx', i: l.cx }); $('painel').hidden = false; cx.medir() }) }
   else if (l.p !== undefined) { ate(a); fazer(0.95, () => { agir({ a: 'limpa', p: l.p }); voar($t('Brilhando!'), mx, 1.4, mz, 'bom') }); passos.at(-1).esfrega = l.p }
@@ -151,6 +169,7 @@ $('c').addEventListener('pointerdown', (e) => {
   // poça ganha de tudo que estiver por perto do dedo: é pequena e os móveis altos ficam na frente do toque
   if (E.fase === 'dia' && E.poc.length) { const q = E.poc.map((p) => { const [x, y] = cen.projetar(p[1], 0.02, p[2]); return [Math.hypot(x - e.clientX, (y - e.clientY) * 1.2), p] }).sort((a, b) => a[0] - b[0])[0]; if (q[0] < 42) { cen.marcar(q[1][1], q[1][2]); return pedir(lugar('p' + q[1][0])) } }
   const o = cen.apontar(e.clientX, e.clientY, E.fase === 'dia' ? lugares() : []); if (!o) return
+  $('forno').hidden = true
   if (o.chao) { const w = E.poc.find((p) => Math.hypot(p[1] - o.chao[0], p[2] - o.chao[1]) < 1.15); if (w && E.fase === 'dia') { cen.marcar(w[1], w[2]); return pedir(lugar('p' + w[0])) } const c = mapa.caminho(eu.x, eu.z, ...o.chao); if (!c.length) return; largarTudo(); sairDoCaixa(); eu.cam = c; const [x, z] = c.at(-1); cen.marcar(x, z) } else { const [x, z] = maisPerto(o.ac); cen.marcar(x, z); pedir(o) }
 })
 $('c').addEventListener('pointermove', (e) => { if (arruma.ed.on) arruma.move(e.clientX, e.clientY) }); for (const n of ['pointerup', 'pointercancel']) $('c').addEventListener(n, () => { if (arruma.ed.on) arruma.cima() })
@@ -175,13 +194,13 @@ function mexer(p, x0, z0, dt) { const k = Math.min(1, dt * 16), c = (v) => lim(v
 function seguir(p, tx, tz, ta, dt, r = 9) { const x0 = p.x, z0 = p.z, k = 1 - Math.exp(-dt * r); if (Math.hypot(tx - p.x, tz - p.z) > 5) { p.x = tx; p.z = tz } p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.a = ta; p.ang = ta; mexer(p, p.x === tx ? p.x : x0, p.z === tz ? p.z : z0, dt) }
 
 /* ---------- caixa ---------- */
-const cx = criarCaixa($('painel').querySelector('canvas'), { icones: cen.icones, aoPassar(c, q, n, total) { agir({ a: 'passa', c, q }); eu.b.pulso(q ? 0.8 : 0.93); cen.pulsarId(mapa.de('cx' + eu.caixa)?.id); if (q === 2) { bater($('visor')); cen.socar(0.25) } void n; void total } })
+const cx = criarCaixa($('painel').querySelector('canvas'), { icones: cen.icones, aoPassar(c, q) { agir({ a: 'passa', c, q }); eu.b.pulso(q ? 0.8 : 0.93); cen.pulsarId(mapa.de('cx' + eu.caixa)?.id); if (q === 2) { bater($('visor')); cen.socar(0.25) } } })
 $('painel').addEventListener('pointerdown', (e) => { e.preventDefault(); Som.ligar(); cx.tocar() })
 let pagando = null; $('fia').onclick = () => { if (pagando) agir({ a: 'fiado', c: pagando.i, sim: 1 }) }; $('nfia').onclick = () => { if (pagando) agir({ a: 'fiado', c: pagando.i, sim: 0 }) }
 function painel(dt) {
   if (eu.caixa < 0 || !E) return; pagando = E.cl.find((c) => c.cx === eu.caixa && (c.f === F.PAGA || c.f === F.FIADO)) || null; const fi = pagando?.f === F.FIADO; $('caderno').hidden = !fi; $('painel').hidden = fi
   if (fi) { const v = pagando.m.reduce((s, e) => s + PRODUTOS[e].preco, 0), s = $t`${NOMES[pagando.nm]} esqueceu a carteira. São ${reais(v)}. Se anotar, volta amanhã com juros. Ou some.`; escreve($('caderno').firstChild, s); return }
-  cx.quadro(dt, pagando, false); const s = pagando ? reais(pagando.m.slice(0, pagando.s).reduce((s, e) => s + PRODUTOS[e].preco, 0)) : $t('Livre'); escreve($('visor'), s)
+  cx.quadro(dt, pagando, false); const s = pagando ? reais(pagando.m.reduce((s, e) => s + PRODUTOS[e].preco, 0)) : $t('Livre'); escreve($('visor'), s)
 }
 
 /* ---------- balões em cima da cena ---------- */
@@ -195,8 +214,8 @@ function desenharBaloes() {
       else if ((c.f === F.FILA || c.f === F.PAGA) && c.p < 0.62) balao('c' + c.i, 'pede mini' + (c.p < 0.3 ? ' grita' : ''), p.x, y, p.z, (d) => { d.append(document.createElement('b')) }, (d) => { d.style.setProperty('--p', c.p); d.style.setProperty('--cor', calor(c.p)); d.firstChild.textContent = c.p < 0.3 ? '!' : '…' })
       else if (c.k >= 0 && c.f !== F.SAI) balao('c' + c.i, 'vip', p.x, y, p.z, (d) => { d.textContent = FREGUESES[c.k].nome }) }
     for (const e of abertos()) { const q = E.est[e], m = cen.moveis.get(e); if (!m) continue; const { x, y, z } = m.ficha, P = PRODUTOS[e]
-      if (q.m === 1) balao('e' + e, 'maq', x, y, z, foto(e), (d) => d.style.setProperty('--p', (q.t + (agora() - chegou) / 1000) / (P.maq * (E.tem.turbo ? 0.65 : 1)))); else if (q.m === 2) balao('e' + e, q.t < PONTO ? 'maq ok' : 'maq', x, y, z, foto(e), (d) => d.style.setProperty('--p', 1 - q.t / PASSOU)); else if (q.m === 3) balao('e' + e, 'maq ruim', x, y, z, foto(e))
-      else if (q.n < 2) balao('e' + e, 'falta' + (q.n ? ' pouco' : ''), x, y, z, (d) => { foto(e)(d); d.append(q.n ? '1' : '0') }) }
+      if (q.m === 1) balao('e' + e, q.r ? 'maq bolo' : 'maq', x, y, z, foto(q.r ? BOLO : e), (d) => d.style.setProperty('--p', (q.t + (agora() - chegou) / 1000) / ((q.r ? PRODUTOS[BOLO] : P).maq * (E.tem.turbo ? 0.65 : 1)))); else if (q.m === 2) balao('e' + e, (q.t < PONTO ? 'maq ok' : 'maq') + (q.r ? ' bolo' : ''), x, y, z, foto(q.r ? BOLO : e), (d) => d.style.setProperty('--p', 1 - q.t / PASSOU)); else if (q.m === 3) balao('e' + e, 'maq ruim' + (q.r ? ' bolo' : ''), x, y, z, foto(q.r ? BOLO : e))
+      else if (noForno(q) < 2) balao('e' + e, 'falta' + (noForno(q) ? ' pouco' : ''), x, y, z, (d) => { foto(e)(d); d.append(noForno(q) ? '1' : '0') }) }
     for (const [i, x, z] of E.poc) if (!fila.includes('p' + i)) balao('p' + i, 'limpar', x, 0.35, z, (d) => { const m = new Image(); m.src = RODO; m.alt = $t('Limpar'); d.append(m) })
     fila.forEach((id, i) => { const l = lugar(id); if (l && (i || passos.length)) { balao('f' + i, 'vez', l.x, 0.05, l.z + 0.6, null, (d) => { d.textContent = i + 1 }) } })
     const s = ensino(); if (s) { const l = lugar(s); if (l) { balao('seta', 'seta', l.x, (l.topo || l.alt + 0.5) + (l.e !== undefined ? 0.75 : l.p !== undefined ? 1 : 0.1), l.z); baloes.get('seta').dataset.alvo = s } }
@@ -209,12 +228,12 @@ function ensino() {
   $('b-porta').hidden = !E.aquece
   if (E.aquece) { const f = abertos().filter((e) => !PRODUTOS[e].maq && E.est[e].n < cap()); if (!passos.length && f.length) id = 'e' + f[0]; s = f.length > 2 || !f.length ? $t('A porta ainda está fechada. Toque na prateleira da seta pra repor.') : $t`Boa! Falta repor: ${f.map((e) => PRODUTOS[e].nome).join(', ')}.` }
   else if (E.dia < 4 || E.ev?.k === 'luz') {
-    const q = E.cl.some((c) => c.f === F.PAGA && !E.cxs[c.cx]), pede = E.cl.find((c) => c.ped), vazia = abertos().filter((e) => E.est[e].n < 2).sort((a, b) => E.est[a].n - E.est[b].n)[0], maq = abertos().find((e) => E.est[e].m > 1)
-    if (E.ev?.k === 'luz') { id = 'luz'; s = $t('Sem luz a batedeira para. Religue no quadro.') } else if (eu.caixa >= 0 && !pede && E.cl.some((c) => c.cx === eu.caixa)) s = E.dia === 1 ? $t('Toque quando o produto passar na luz vermelha.') : ''
-    else if (passos.length) s = '' ; else if (E.poc.length && !E.cl.some((c) => c.p < 0.4)) { id = 'p' + E.poc[0][0]; s = $t('Tem poça no chão. Toque nela pra passar o rodo.') } else if (maq !== undefined) { id = 'e' + maq; s = E.est[maq].m === 3 ? $t('Passou do ponto. Limpe a máquina e faça outra.') : $t('Tá no ponto! Toque pra tirar.') } else if (q && !pede) { id = 'cx0'; s = $t('Tem gente pra pagar. Toque no caixa.') }
+    const fila0 = E.cl.filter((c) => c.cx === 0 && c.f !== F.SAI).length, q = E.cl.some((c) => c.f === F.PAGA && !E.cxs[c.cx] && !(c.cx ? mapa.de('cx1') : E.tem.atend && fila0 < 3)), pede = E.cl.find((c) => c.ped), vazia = abertos().filter((e) => noForno(E.est[e]) < 2).sort((a, b) => noForno(E.est[a]) - noForno(E.est[b]))[0], maq = abertos().find((e) => E.est[e].m > 1)
+    if (E.ev?.k === 'luz') { id = 'luz'; s = $t('Sem luz a batedeira para. Religue no quadro.') } else if (eu.caixa >= 0 && !pede && E.cl.some((c) => c.cx === eu.caixa)) s = E.dia === 1 ? $t('Toque quando a cesta passar na luz vermelha.') : ''
+    else if (passos.length) s = '' ; else if (E.poc.length && !E.cl.some((c) => c.p < 0.4)) { id = 'p' + E.poc[0][0]; s = $t('Tem poça no chão. Toque nela pra passar o rodo.') } else if (maq !== undefined) { id = 'e' + maq; s = E.est[maq].m === 3 ? $t('Passou do ponto. Limpe a máquina e faça outra.') : $t('Tá no ponto! Toque pra tirar.') } else if (q && !pede) { id = 'cx0'; s = E.tem.atend ? $t('Fila grande. Toque no caixa pra assumir.') : $t('Tem gente pra pagar. Toque no caixa.') }
     else { const e = pede ? pede.l[0] : vazia; if (e !== undefined && !E.est[e].m) { id = 'e' + e; s = PRODUTOS[e].maq ? $t`Acabou: ${PRODUTOS[e].nome}. Toque pra fazer mais.` : $t`Acabando: ${PRODUTOS[e].nome}. Toque ali pra repor.` } else if (!E.cl.length) s = $t('Tudo em ordem. Dá um passeio pela loja.') }
   }
-  if (d.textContent !== s) d.textContent = s; d.hidden = !s || eu.caixa >= 0; if (s && eu.caixa >= 0 && E.dia === 1) { $('painel').title = s } return id
+  if (d.textContent !== s) d.textContent = s; d.hidden = !s || eu.caixa >= 0 || !$('forno').hidden; if (s && eu.caixa >= 0 && E.dia === 1) { $('painel').title = s } return id
 }
 
 /* ---------- placar, fim do dia e melhorias ---------- */
@@ -271,6 +290,7 @@ function quadro() {
   passoEu(dt); eu.limpa = passos[0]?.esfrega !== undefined && !!passos[0].ini; const ps = [eu]
   for (const o of outras.values()) { seguir(o, o.tx, o.tz, o.ta, dt); ps.push(o) } for (const o of ps) o.pilha.por(o.limpa ? 'rodo' : PRODUTOS[o.leva] ? 'caixa' : '', PRODUTOS[o.leva] && !o.limpa ? [o.leva, o.leva] : [])
   if (E.aj) { if (!ajudante) { ajudante = corpo(E.aj.x, E.aj.z); vestir(ajudante, $t('Ajudante'), '#7fe0c3', 1) } seguir(ajudante, E.aj.x, E.aj.z, E.aj.a, dt); ajudante.pilha.por(E.aj.e >= 0 ? 'caixa' : '', E.aj.e >= 0 ? [E.aj.e, E.aj.e] : []); ps.push(ajudante) } else if (ajudante) { ajudante.b.tirar(); ajudante.pilha.tirar(); ajudante = null }
+  atender(dt, t, ps)
   const radio = E.mov.some((m) => m[1] === 'radio'), vivos = new Set(); for (const c of E.cl) { vivos.add(c.i); let p = fregueses.get(c.i); if (!p) { p = pegarFregues(c); fregueses.set(c.i, p) } p.tonto = Math.max(0, p.tonto - dt); seguir(p, c.x, c.z, c.a, dt, conduz() ? 16 : 7); const sai = c.f === F.SAI; p.pilha.por(!sai ? 'cesta' : c.t ? 'sacola' : '', sai ? [] : c.m); p.f = 0; if (radio && c.f === F.FILA && p.b) p.a += Math.sin(t * 7.6 + c.i) * 0.3; p.ang = p.a; ps.push(p) }
   // corpos têm volume: quem passa correndo empurra, e a pessoa volta pro lugar dela
   { const l = [...fregueses].filter(([i]) => vivos.has(i)).map(([, p]) => p), empurra = (a, b, d0, k) => { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > d0 || d < 0.01) return 0; const f = (d0 - d) / d * k; b.x += dx * f; b.z += dz * f; return f }

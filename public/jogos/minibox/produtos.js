@@ -82,6 +82,8 @@ const FORMAS = [
     return m.geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, -1.25, 2.5).translate(0, 0.2, 0), '#ffffff', 'refri').geo(new T.CylinderGeometry(0.133, 0.133, 0.16, 18, 1, true, 1.25, 3.78).translate(0, 0.2, 0), '#e8503f').junta()
   },
 ]
+// bolo com cobertura e cereja
+FORMAS.push(() => { const m = new Molde(); m.tubo(0.25, 0.25, 0.06, 0, 0.03, 0, '#fffaf0', 18); m.tubo(0.21, 0.22, 0.17, 0, 0.14, 0, '#f3b65c', 18); m.tubo(0.22, 0.22, 0.06, 0, 0.25, 0, '#ff8fb8', 18); for (let i = 0; i < 7; i++) m.bola(0.045, Math.cos(i * 0.9) * 0.19, 0.23, Math.sin(i * 0.9) * 0.19, '#ff8fb8', 1, 1.5, 1, 8); m.bola(0.065, 0, 0.32, 0, '#d9261c', 1, 1, 1, 10); return m.junta() })
 let feitos; export const formas = () => (feitos ||= FORMAS.map((f) => f()))
 export const caixote = () => { const m = new Molde(); m.caixa(0.66, 0.4, 0.5, 0, 0.2, 0, '#c99a63', 0.03); m.caixa(0.58, 0.05, 0.42, 0, 0.39, 0, '#7a5230', 0.02); for (const s of [-1, 1]) m.geo(new RoundedBoxGeometry(0.64, 0.025, 0.2, 1, 0.01).rotateX(s * 0.9).translate(0, 0.45, s * 0.3), '#dcb07a'); return m.cola('caixa', 0.4, 0.18, 0, 0.2, 0.253).junta() }
 export { curva }

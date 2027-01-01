@@ -1,6 +1,6 @@
 // As regras. Roda só no aparelho de quem conduz a sala; os outros recebem o retrato.
 // O retrato tem a partida inteira, então quem herda a sala continua de onde parou.
-import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, EVENTOS, PONTO, PASSOU, INICIO, PAREDES, PISOS, TINTA_PRECO, PISO_PRECO, criarPlanta, charmeDe, andar } from './loja.js'
+import { PRODUTOS, COISAS, MELHORIAS, FREGUESES, NOMES, EVENTOS, PONTO, PASSOU, INICIO, PAREDES, PISOS, TINTA_PRECO, PISO_PRECO, criarPlanta, charmeDe, andar, FORNO, BOLO } from './loja.js'
 export const DUR = 140, SOBRA = 28
 const sorte = (n) => Math.floor(Math.random() * n), um = (l) => l[sorte(l.length)], entre = (a, b) => a + Math.random() * (b - a), n1 = (v) => Math.round(v * 100) / 100
 // fase do freguês
@@ -11,7 +11,7 @@ export const abrirFregues = (v) => Object.fromEntries(CAMPOS.map((c, i) => [c, v
 export class Partida {
   constructor(salvo = {}, dono = '') {
     Object.assign(this, { dono, fase: 'espera', dia: 1, din: 0, tem: {}, alb: 0, cad: [], prev: null, mov: INICIO.map((m) => [...m]), par: 0, pis: 0, cors: [1, 1] }, salvo)
-    Object.assign(this, { hoje: 0, meta: 0, t: 0, comb: 0, maior: 0, ok: 0, foi: 0, est: {}, cl: [], poc: [], ev: null, evt: 0, fx: [], n: 1, prox: 0, cxs: [null, null], tcx: 0, g: {}, ofe: [], aj: null, fama: 0, carinho: 0, aquece: 0, leite: 0 })
+    Object.assign(this, { hoje: 0, meta: 0, t: 0, comb: 0, maior: 0, ok: 0, foi: 0, est: {}, cl: [], poc: [], ev: null, evt: 0, fx: [], n: 1, prox: 0, cxs: [null, null], tcx: [2.4, 2.4], g: {}, ofe: [], aj: null, fama: 0, carinho: 0, aquece: 0, leite: 0 })
     this.montar()
   }
   static de(r) { const p = new Partida({}, r.dono); Object.assign(p, JSON.parse(JSON.stringify(r))); p.cl = r.cl.map(abrirFregues); p.montar(); return p }
@@ -39,12 +39,12 @@ export class Partida {
     if (this.fase === 'fim') this.dia++
     Object.assign(this, { fase: 'dia', t: 0, hoje: 0, comb: 0, maior: 0, ok: 0, foi: 0, cl: [], poc: [], ev: null, prox: this.dia < 3 ? 8 : 4.5, g: {}, ofe: [], carinho: 0, fx: [] })
     this.montar()
-    for (const e of this.abertos) { const m = PRODUTOS[e].maq; this.est[e] = { n: m ? 0 : this.cap(), m: 0, t: 0 } }
+    for (const e of this.abertos) { const m = PRODUTOS[e].maq; this.est[e] = { n: m ? 0 : this.cap(), m: 0, t: 0 }; if (e === FORNO) Object.assign(this.est[e], { b: 0, r: 0 }) }
     // no primeiro dia a porta só abre depois que as prateleiras forem repostas. Sem relógio e sem freguês até lá
     this.aquece = this.dia === 1 ? 1 : 0; if (this.aquece) for (const e of this.abertos) if (!PRODUTOS[e].maq) this.est[e].n = 1
     const media = this.abertos.reduce((s, e) => s + PRODUTOS[e].preco, 0) / this.abertos.length
     let vem = DUR / this.intervalo(); if (vem > 46) vem = 46 + (vem - 46) * 0.12       // turma grande: a loja não atende mais que isso
-    this.meta = Math.round(vem * this.tamanho() * media * (1.02 + Math.min(0.26, this.dia * 0.04)) * this.manso(0.75, 0.9) / 5) * 5
+    this.meta = Math.round(vem * this.tamanho() * media * (1.02 + Math.min(0.26, this.dia * 0.04)) * this.manso(0.75, 0.9) * (this.nivel('atend') ? 1.1 : 1) / 5) * 5
     this.evt = this.dia > 2 ? entre(38, 80) : 0; this.leite = this.dia === 2 ? entre(24, 40) : 0
     this.fixo = this.prev; this.prev = null
     this.nobre = this.dia === 1 ? entre(55, 85) : entre(18, 70); this.nobre2 = this.dia > 2 ? entre(80, 120) : 0
@@ -87,26 +87,29 @@ export class Partida {
     else if (c.f === F.PEGA) {
       const e = this.est[c.l[0]]; c.t += dt
       if (c.t < 0.55) return
-      if (e.n > 0) { e.n--; c.m.push(c.l.shift()); c.ped = 0; this.marca('pegou', c.x, c.z, c.m.at(-1)); this.seguir(c) }
+      if (e.n + (e.b || 0) > 0) { let v = c.l.shift(); if (e.b > 0 && (!e.n || Math.random() < 0.5)) { e.b--; v = BOLO } else e.n--; c.m.push(v); c.ped = 0; this.marca('pegou', c.x, c.z, c.m.at(-1)); this.seguir(c) }
       else { c.ped = 1; c.p -= dt / (21 * this.calma(c)); if (c.p <= 0.02) { c.ped = 0; if (c.m.length) { c.l = []; c.p = 0.35; this.prafila(c) } else this.embora(c, false) } }
     } else if (c.f === F.FILA || c.f === F.PAGA) {
       const v = this.fila(c.cx).indexOf(c), l = this.mapa.filas[c.cx], p = l[Math.min(v, l.length - 1)]
       if (v !== c.vaga) { c.vaga = v; this.ir(c, ...p) }
       else if (chegou) { const o = v ? l[Math.min(v, l.length - 1) - 1] : null, K = this.mapa.de('cx' + c.cx); c.a = o ? Math.atan2(o[0] - p[0], -(o[1] - p[1])) : [0, -Math.PI / 2, Math.PI, Math.PI / 2][K.r]; if (!v && c.f === F.FILA) c.f = F.PAGA }
-      c.p -= dt / (33 * this.calma(c) * (this.tem1('radio') ? 1.35 : 1)) * (c.f === F.PAGA && this.cxs[c.cx] ? 0.25 : 1)
+      c.p -= dt / (33 * this.calma(c) * (this.tem1('radio') ? 1.35 : 1)) * (c.f === F.PAGA && (this.cxs[c.cx] || this.atendido(c.cx)) ? 0.25 : 1)
       if (c.p <= 0) this.embora(c, false)
     } else if (c.f === F.FIADO) { c.t -= dt; if (c.t <= 0) this.fiado(c, false) }
   }
   conta(c) { return c.m.reduce((s, e) => s + PRODUTOS[e].preco, 0) }
   multi() { return 1 + Math.min(10, this.comb) * 0.05 }
+  // quem tem atendente: o primeiro caixa só com a melhoria, o segundo já vem com gente
+  atendido(i) { return i ? this.doisCx : !!this.nivel('atend') }
   fechar(c, quem) {
+    // venda do atendente é só o preço: gorjeta e série são de quem assume o caixa
     const t = FREGUESES[c.k], extra = 1 + 0.12 * c.q / Math.max(1, c.m.length)
-    let v = this.conta(c) * (t?.v || 1) * extra * this.multi()
+    let v = this.conta(c) * (t?.v || 1) * extra * (quem ? this.multi() : 1)
     if (t?.fx === 'sorte') v = entre(8, 95)
     if (t?.fx === 'fiscal') { if (this.poc.length) { v = 0; this.marca('multa', c.x, c.z) } else { v += 45; this.marca('premio', c.x, c.z) } }
     if (t?.fx === 'fama') { this.fama = 5; this.marca('fama', c.x, c.z) }
-    if (c.p > 0.7) v += 2
-    v = Math.round(v); this.ok++; this.comb++; this.maior = Math.max(this.maior, this.comb); this.receber(v, c.x, c.z)
+    if (quem && c.p > 0.7) v += 2
+    v = Math.round(v); this.ok++; if (quem) this.comb++; this.maior = Math.max(this.maior, this.comb); this.receber(v, c.x, c.z)
     if (quem) this.pessoa(quem).cx++
     this.embora(c, true)
   }
@@ -117,12 +120,12 @@ export class Partida {
   estrelas() { const k = this.hoje / (this.meta || 1); return k >= 1.6 ? 3 : k >= 1.3 ? 2 : k >= 1 ? 1 : 0 }
   passar(id, q, quem) {
     const c = this.cl.find((c) => c.i === id && c.f === F.PAGA); if (!c || c.s >= c.m.length) return
-    c.s++; c.q += q; if (c.s < c.m.length) return
-    if (c.fi) { c.f = F.FIADO; c.t = 9; c.quem = quem } else this.fechar(c, quem)
+    c.s = c.m.length; c.q = q * c.m.length      // a cesta passa inteira de uma vez
+    if (c.fi && quem) { c.f = F.FIADO; c.t = 9; c.quem = quem } else this.fechar(c, quem)
   }
   fiado(c, sim) {
     if (sim) { const v = this.conta(c); this.cad.push([c.nm, v]); if (this.cad.length > 6) this.cad.shift(); this.ok++; this.comb++; this.maior = Math.max(this.maior, this.comb); if (c.quem) this.pessoa(c.quem).cx++; this.marca('anotou', c.x, c.z, v); this.embora(c, true) }
-    else { for (const e of c.m) this.est[e].n = Math.min(this.cap(), this.est[e].n + 1); c.m = []; c.f = F.SAI; c.cx = -1; c.t = 0; this.ir(c, c.i % 2 ? -5 : this.mapa.L + 5, this.mapa.D + 1.3); this.marca('naofiado', c.x, c.z) }
+    else { for (const e of c.m) { if (e === BOLO) this.est[FORNO].b++; else this.est[e].n = Math.min(this.cap(), this.est[e].n + 1) } c.m = []; c.f = F.SAI; c.cx = -1; c.t = 0; this.ir(c, c.i % 2 ? -5 : this.mapa.L + 5, this.mapa.D + 1.3); this.marca('naofiado', c.x, c.z) }
   }
 
   /* ---------- o que cada pessoa faz ---------- */
@@ -134,8 +137,8 @@ export class Partida {
     if (m.a === 'repor' && e && !PRODUTOS[m.e].maq && e.n < this.cap()) { e.n = this.cap(); p.rep++; this.marca('repos', ...this.meio(m.e), m.e) }
     if (m.a === 'maq' && e && PRODUTOS[m.e].maq) {
       const [x, z] = this.meio(m.e), P = PRODUTOS[m.e]
-      if (e.m === 0 && e.n < this.cap()) { e.m = 1; e.t = 0; this.marca('ligou', x, z, m.e) }
-      else if (e.m === 2) { const bom = e.t <= PONTO; e.n = Math.min(this.cap() + 4, e.n + P.rende + (bom ? 3 : 0)); e.m = 0; e.t = 0; p.maq++; this.marca(bom ? 'ponto' : 'tirou', x, z, m.e) }
+      if (e.m === 0 && e.n + (e.b || 0) < this.cap()) { if (m.e === FORNO) e.r = m.r ? 1 : 0; e.m = 1; e.t = 0; this.marca('ligou', x, z, m.e) }
+      else if (e.m === 2) { const bom = e.t <= PONTO; if (e.r) e.b = Math.min(this.cap(), e.b + PRODUTOS[BOLO].rende + (bom ? 1 : 0)); else e.n = Math.min(this.cap() + 4, e.n + P.rende + (bom ? 3 : 0)); e.m = 0; e.t = 0; p.maq++; this.marca(bom ? 'ponto' : 'tirou', x, z, m.e) }
       else if (e.m === 3) { e.m = 0; e.t = 0; p.lim++; this.marca('limpo', x, z) }
     }
     if (m.a === 'cx') { this.cxs = this.cxs.map((v, i) => i === m.i ? v || quem : v === quem ? null : v) }
@@ -159,7 +162,8 @@ export class Partida {
   ofertas() {
     const l = [...Object.keys(COISAS).filter((k) => COISAS[k].preco && (COISAS[k].dia || 1) <= this.dia + 1 && (COISAS[k].charme && !COISAS[k].uma ? 1 : !this.tem1(k))), ...Object.keys(MELHORIAS).filter((k) => MELHORIAS[k].preco[this.nivel(k)] && MELHORIAS[k].dia <= this.dia + 1)], v = (k) => COISAS[k]?.preco || MELHORIAS[k].preco[this.nivel(k)]
     const prod = l.filter((k) => COISAS[k]?.e !== undefined).sort((a, b) => v(a) - v(b)).slice(0, 1), enf = l.filter((k) => COISAS[k]?.charme && v(k) <= this.din + 60).sort(() => Math.random() - 0.5).slice(0, 1), mel = l.filter((k) => !prod.includes(k) && !(COISAS[k]?.charme)).sort((a, b) => v(a) - v(b)).slice(0, 5).sort(() => Math.random() - 0.5)
-    return [...prod, ...enf, ...mel].slice(0, 3).sort((a, b) => v(a) - v(b))
+    const at = this.nivel('atend') ? [] : ['atend']
+    return [...at, ...prod, ...enf, ...mel.filter((k) => k !== 'atend')].slice(0, 3).sort((a, b) => v(a) - v(b))
   }
 
   /* ---------- o tempo ---------- */
@@ -190,10 +194,10 @@ export class Partida {
       if (this.volta && this.t > this.volta) { this.volta = 0; for (const [nm, v] of this.cad) { if (Math.random() < 0.8) { const w = Math.round(v * 1.35); this.receber(w, ...this.mapa.porta); this.marca('fiadopago', nm, 0, w) } else this.marca('calote', nm, 0, v) } this.cad = [] }
     }
     if (this.ev) { this.ev.t -= dt; if (this.ev.k === 'escola' && this.ev.t > 0 && Math.floor(this.ev.t) !== Math.floor(this.ev.t + dt)) this.chegar(-1, { mini: 1, l: [um([4, 5, 9, 1].filter((e) => this.tenho(e)))], fi: 0, ch: um([1, 2, 9, 13]) }); if (this.ev.t <= 0) { if (escuro) this.marca('voltou'); this.ev = null } }
-    if (!escuro) for (const e of this.abertos) { const q = this.est[e], P = PRODUTOS[e]; if (!q.m) continue; q.t += dt; if (q.m === 1 && q.t >= P.maq * (this.nivel('turbo') ? 0.65 : 1)) { q.m = 2; q.t = 0; this.marca('pronto', ...this.meio(e), e) } else if (q.m === 2 && q.t > PASSOU) { q.m = 3; q.t = 0; this.marca('passou', ...this.meio(e), e) } }
+    if (!escuro) for (const e of this.abertos) { const q = this.est[e], P = PRODUTOS[e]; if (!q.m) continue; q.t += dt; if (q.m === 1 && q.t >= (q.r ? PRODUTOS[BOLO] : P).maq * (this.nivel('turbo') ? 0.65 : 1)) { q.m = 2; q.t = 0; this.marca('pronto', ...this.meio(e), e) } else if (q.m === 2 && q.t > PASSOU) { q.m = 3; q.t = 0; this.marca('passou', ...this.meio(e), e) } }
     for (const c of this.cl) { if (c.trava > 0) { c.trava -= dt; continue } this.passoFregues(c, dt) }
     this.cl = this.cl.filter((c) => !c.fim)
-    if (this.doisCx && !this.cxs[1] && (this.tcx -= dt) <= 0) { this.tcx = 1.25; const c = this.fila(1)[0]; if (c?.f === F.PAGA) this.passar(c.i, 0, null) }
+    for (const i of [0, 1]) { if (!this.atendido(i) || this.cxs[i]) continue; const c = this.fila(i)[0]; if (c?.f !== F.PAGA) { this.tcx[i] = 2.4; continue } if ((this.tcx[i] -= dt) <= 0) { this.tcx[i] = 2.4; this.passar(c.i, 0, null) } }
     this.ajudar(dt)
     if (this.t > DUR && (!this.cl.some((c) => c.f !== F.SAI) || this.t > DUR + SOBRA)) this.encerrar()
   }
@@ -204,7 +208,7 @@ export class Partida {
   retrato() {
     const r = {}; for (const k of ['dono', 'fase', 'dia', 'din', 'tem', 'alb', 'cad', 'prev', 'mov', 'par', 'pis', 'cors', 'hoje', 'meta', 'comb', 'maior', 'ok', 'foi', 'est', 'poc', 'ev', 'fx', 'n', 'cxs', 'g', 'ofe', 'evt', 'fixo', 'nobre', 'nobre2', 'volta', 'fama', 'aquece', 'leite']) if (this[k] !== undefined) r[k] = this[k]
     r.t = n1(this.t); r.prox = n1(this.prox); r.carinho = n1(this.carinho)
-    r.est = Object.fromEntries(Object.entries(this.est).map(([k, e]) => [k, { n: e.n, m: e.m, t: n1(e.t) }]))
+    r.est = Object.fromEntries(Object.entries(this.est).map(([k, e]) => [k, { n: e.n, m: e.m, t: n1(e.t), ...(e.b !== undefined && { b: e.b, r: e.r }) }]))
     r.aj = this.aj && { x: n1(this.aj.x), z: n1(this.aj.z), a: n1(this.aj.a), e: this.aj.e, f: 0, t: 0 }
     r.cl = this.cl.map((c) => CAMPOS.map((k) => typeof c[k] === 'number' ? n1(c[k]) : c[k])); return r
   }

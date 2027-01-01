@@ -14,7 +14,10 @@ export const PRODUTOS = [
   { id: 'sabao', nome: $t('Sabão'), preco: 10 },
   { id: 'cafe', nome: $t('Café'), preco: 11 },
   { id: 'refri', nome: $t('Refrigerante'), preco: 9 },
+  // o outro produto do forno: demora mais, sai menos e vale bem mais. Não tem móvel próprio
+  { id: 'bolo', nome: $t('Bolo'), preco: 22, maq: 20, rende: 4 },
 ]
+export const FORNO = 5, BOLO = 10
 export const PONTO = 5, PASSOU = 16      // segundos no ponto certo, e quando estraga
 
 // Tudo que ocupa lugar no chão. w e d: largura e fundo; alt: altura; e: produto; charme: atrai gente e deixa a fila mais calma;
@@ -28,7 +31,7 @@ export const COISAS = {
   gato: { nome: $t('Cama do gato'), w: 1, d: 1, alt: 0.8, func: 1 },
   e8: { nome: $t('Prateleira de café'), desc: $t('Cheiro bom e preço melhor ainda.'), w: 2.5, d: 1, alt: 2.3, e: 8, preco: 130, dia: 1 },
   e4: { nome: $t('Freezer de picolé'), desc: $t('A criançada entra só por isso.'), w: 2, d: 1, alt: 1.3, e: 4, preco: 110, dia: 1 },
-  e5: { nome: $t('Forno de pão'), desc: $t('Pão quentinho. Só não esquece no forno.'), w: 2.5, d: 1, alt: 2.2, e: 5, preco: 260, dia: 2 },
+  e5: { nome: $t('Forno de pão'), desc: $t('Pão quentinho. Só não esquece no forno.'), w: 2.5, d: 1, alt: 2.2, e: 5, preco: 180, dia: 2 },
   e7: { nome: $t('Prateleira de limpeza'), desc: $t('Sabão vende devagar, mas vende sempre.'), w: 2.5, d: 1, alt: 2.3, e: 7, preco: 230, dia: 2 },
   e9: { nome: $t('Geladeira de refrigerante'), desc: $t('Em dia de calor não para nada.'), w: 2, d: 1, alt: 2.5, e: 9, preco: 300, dia: 3 },
   e6: { nome: $t('Banca de frutas'), desc: $t('Banana fresca toda manhã.'), w: 2, d: 1, alt: 1.3, e: 6, preco: 380, dia: 4 },
@@ -57,6 +60,7 @@ export const TINTA_PRECO = 60, PISO_PRECO = 90
 
 // melhorias que não ocupam lugar. preco por nível
 export const MELHORIAS = {
+  atend: { nome: $t('Atendente de caixa'), desc: $t('Atende devagar. Assuma o caixa pra ganhar combo.'), preco: [90], dia: 1 },
   espaco: { nome: $t('Aumentar a loja'), desc: $t('Mais chão pra caber mais coisa.'), preco: [280, 700, 1400], dia: 1 },
   pressa: { nome: $t('Chinelo novo'), desc: $t('Todo mundo anda mais rápido.'), preco: [150, 460], dia: 1 },
   prat: { nome: $t('Prateleira mais funda'), desc: $t('Cabem mais 3 de cada produto.'), preco: [210, 570], dia: 2 },

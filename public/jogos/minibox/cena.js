@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { criarQualidade } from '../qualidade.js'
 import { prepararVinil } from '../gincana/boneco.js'
-import { COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local } from './loja.js'
+import { COISAS, PRODUTOS, PAREDES, PISOS, TAMANHOS, chaoDe, local, BOLO } from './loja.js'
 import { folha, formas, caixote, cestinha, sacola, rodo, Molde, curva } from './produtos.js'
 import * as Mv from './moveis.js'
 import { construirCidade } from './cidade.js'
@@ -46,7 +46,7 @@ export function criarCena(tela3d) {
     const motor = new Molde(); motor.geo(new T.CylinderGeometry(0.3, 0.3, 0.6, 22).rotateZ(1.571), '#ef6a5a'); for (let i = 0; i < 5; i++) motor.geo(new T.CylinderGeometry(0.33, 0.33, 0.04, 22).rotateZ(1.571).translate(-0.24 + i * 0.12, 0, 0), '#d9544a'); motor.geo(new T.CylinderGeometry(0.06, 0.06, 0.3, 10).rotateZ(1.571).translate(0.42, 0, 0), '#c5d3dd'); motor.caixa(0.5, 0.1, 0.5, 0, -0.33, 0, '#5b7fae')
     const band = new Molde(); bandeiras(band, [-1, 0.6, 0], [1, 0.6, 0], 7, 0.3, 0.28); const pl = new Molde(); pl.caixa(1.5, 0.7, 0.12, 0, 0.4, 0, '#ef6a5a', 0.05); pl.caixa(1, 0.14, 0.04, 0, 0.46, 0.06, '#fff4df', 0.02); pl.caixa(0.7, 0.1, 0.04, 0, 0.27, 0.06, '#fff4df', 0.02); for (let i = 0; i < 9; i++) for (const y of [0.1, 0.7]) pl.bola(0.045, -0.68 + i * 0.17, y, 0.07, '#ffe98a', 1, 1, 1, 8)
     const esp = new Molde(); for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) esp.caixa(0.48, 0.1, 0.48, x * 0.5, 0, z * 0.5, (x + z) % 2 ? '#a9d8ee' : '#fff3dc', 0.02); esp.geo(new T.ConeGeometry(0.2, 0.34, 4).rotateZ(-1.571).translate(1.62, 0.2, 0.5), '#ef6a5a'); esp.caixa(0.5, 0.13, 0.13, 1.22, 0.2, 0.5, '#ef6a5a', 0.03)
-    for (const [k2, g, a, b] of [['prat', Mv.fazer('e0').g, 0.5, 0.35], ['pressa', ch.junta(), 0.5, 0.7], ['turbo', motor.junta(), 0.5, 0.3], ['band', band.junta(), 0, 0], ['placa', pl.junta(), 0.2, 0.1], ['ajud', caixote(), 0.4, 0.45], ['espaco', esp.junta(), 0.6, 0.8]]) retratos[k2] = bater(g, a, b)
+    for (const [k2, g, a, b] of [['prat', Mv.fazer('e0').g, 0.5, 0.35], ['pressa', ch.junta(), 0.5, 0.7], ['turbo', motor.junta(), 0.5, 0.3], ['band', band.junta(), 0, 0], ['placa', pl.junta(), 0.2, 0.1], ['ajud', caixote(), 0.4, 0.45], ['atend', Mv.fazer('cx0').g, 0.5, 0.45], ['espaco', esp.junta(), 0.6, 0.8]]) retratos[k2] = bater(g, a, b)
     r.shadowMap.enabled = true
   }
   function bandeiras(m, a, b, n, tam, cai) { const C = ['#ff8f7f', '#ffffff', '#7cc9ee', '#ffd23f', '#8fd99a', '#ff9ac0']; let ant = null; for (let i = 0; i <= n; i++) { const u = i / n, p = a.map((v, k) => v + (b[k] - v) * u); p[1] -= Math.sin(u * Math.PI) * cai; if (ant) { const s = new T.Shape([[0, 0], [tam, 0], [tam / 2, -tam * 1.2]].map((q) => new T.Vector2(...q))), g = new T.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false }); g.translate(-tam / 2, 0, 0).rotateY(-Math.atan2(p[2] - ant[2], p[0] - ant[0])).translate((p[0] + ant[0]) / 2, (p[1] + ant[1]) / 2, (p[2] + ant[2]) / 2); m.geo(g, C[i % 6]) } ant = p } const pts = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * cai, a[2] + (b[2] - a[2]) * u] }); m.geo(curva(pts, 0.012, 20, 4), '#fff4df') }
@@ -92,6 +92,7 @@ export function criarCena(tela3d) {
     if (!df.plano) { const s = new T.Mesh(new T.PlaneGeometry(df.w * 1.6, df.d * 1.6).rotateX(-1.571).translate(0, 0.016, 0), sombraM); s.renderOrder = 1; g.add(s) }
     if (df.e !== undefined) {
       const max = f.vagas.length + (PRODUTOS[df.e].maq ? 4 : 0); o.inst = new T.InstancedMesh(F[df.e], brilho, max); o.inst.userData.fica = 1; o.inst.castShadow = o.inst.receiveShadow = true; o.inst.frustumCulled = false; d.add(o.inst); o.s = new Float32Array(max); o.v = new Float32Array(max); o.chega = new Float32Array(max); for (let i = 0; i < max; i++) porInstancia(o, i, 0)
+      if (k === 'e5') { o.inst2 = new T.InstancedMesh(F[BOLO], brilho, f.vagas.length); o.inst2.userData.fica = 1; o.inst2.castShadow = true; o.inst2.frustumCulled = false; o.inst2.count = 0; d.add(o.inst2); o.b = -1 }
       if (f.disco) { const q = new Molde(); q.geo(new T.CylinderGeometry(0.26, 0.26, 0.04, 22), '#6b1f5e'); for (let i = 0; i < 3; i++) q.geo(new T.TorusGeometry(0.09 + i * 0.065, 0.014, 5, 18, 2.4).rotateX(1.571).rotateY(i * 2).translate(0, 0.025, 0), '#a24c93'); o.disco = add(q.junta(), brilho, d); o.disco.position.set(...f.disco) }
       if (f.brasa) { o.brasa = new T.Mesh(new T.PlaneGeometry(0.64, 0.36), new T.MeshBasicMaterial({ color: '#4a2a22' })); o.brasa.position.set(...f.brasa); d.add(o.brasa) }
     }
@@ -218,6 +219,7 @@ export function criarCena(tela3d) {
         const q = d.est[o.e] || { n: 6, m: 0, t: 0 }, n = Math.min(q.n, o.s.length); let mexeu = false
         for (let i = 0; i < o.s.length; i++) { if (o.chega[i] > 0) { if ((o.chega[i] -= dt) <= 0) { o.chega[i] = 0; o.s[i] = 1; o.v[i] = 1.6; porInstancia(o, i, 1); mexeu = true } continue } const a = i < n ? 1 : 0; if (Math.abs(o.s[i] - a) > 0.004) { if (a && o.s[i] === 0 && i > 0 && o.s[i - 1] < 0.35) continue; const h = Math.min(dt, 0.03); o.v[i] += ((a - o.s[i]) * 420 - o.v[i] * 24) * h; o.s[i] = Math.max(0, o.s[i] + o.v[i] * h); if (!a && o.s[i] < 0.06) { o.s[i] = 0; o.v[i] = 0 } } else if (o.s[i] !== a) { o.s[i] = a; o.v[i] = 0 } else continue; porInstancia(o, i, o.s[i]); mexeu = true }
         if (mexeu) o.inst.instanceMatrix.needsUpdate = true
+        if (o.inst2 && o.b !== (q.b || 0)) { o.b = q.b || 0; const L2 = o.f.vagas.length; o.inst2.count = Math.min(o.b, L2); for (let i = 0; i < o.inst2.count; i++) { const [x, y, z] = o.f.vagas[L2 - 1 - i]; tmp.position.set(x, y, z); tmp.rotation.set(0, i * 0.7, 0); tmp.scale.setScalar(0.72); tmp.updateMatrix(); o.inst2.setMatrixAt(i, tmp.matrix) } o.inst2.instanceMatrix.needsUpdate = true }
         const roda = q.m === 1 && !d.luz; if (o.disco) { o.disco.rotation.y += dt * (roda ? 15 : 0); o.d.position.x = roda ? Math.sin(t * 70) * 0.012 : 0 } if (o.brasa) o.brasa.material.color.set(roda ? '#ff9a2e' : q.m === 2 ? '#ffcf5a' : '#4a2a22').multiplyScalar(roda ? 0.88 + Math.sin(t * 9) * 0.12 : 1)
         if (q.m === 3 && Math.random() < dt * 7) solta(o.ficha.x + 0.1, o.ficha.y - 0.8, o.ficha.z, 1, ['#8d85a0', '#b3abbc'], 0.7, 0.2, -1.6, 1.2)
       }

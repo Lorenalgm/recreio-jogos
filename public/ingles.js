@@ -530,4 +530,12 @@ window.INGLES = {
   'Um mercadinho de bairro pra turma tocar junta: repor prateleira, tirar o pão no ponto e passar as compras no caixa. Entre um dia e outro, vocês compram móveis e enfeites e arrumam a loja do jeito que quiserem.': 'A neighborhood shop to run together: restock shelves, take the bread out on time and work the register. Between days you buy furniture and decorations and arrange the shop however you like.',
   'Como jogar o Minibox': 'How to play Corner Shop',
   'Mercadinho visto de cima, com prateleiras, enfeites e fregueses de cestinha na mão': 'Small shop seen from above, with shelves, decorations and customers carrying baskets',
+  'Bolo': 'Cake',
+  'Atendente de caixa': 'Cashier',
+  'Atende devagar. Assuma o caixa pra ganhar combo.': 'Slow. Take over the register for combos.',
+  'Atendente': 'Cashier',
+  'Fila grande. Toque no caixa pra assumir.': 'Long line. Tap the register to take over.',
+  'Toque quando a cesta passar na luz vermelha.': 'Tap when the basket crosses the red light.',
+  '{0} de {1}, {2}s': '{0} at {1}, {2}s',
+  'O que assar': 'What to bake',
 };
