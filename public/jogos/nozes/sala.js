@@ -15,12 +15,12 @@ export const sorteia = (l) => { for (let i = l.length - 1; i > 0; i--) { const j
 export const conduz = () => sala.eu !== null && sala.gente[0] === sala.eu
 export const quem = (id) => id === sala.eu ? { nome: NOME, cor: COR } : sala.outros.get(id)
 
-// o próximo mapa: passa por todos antes de repetir, e nunca o mesmo duas vezes seguidas. Depois da primeira volta, às vezes muda de lado ou anoitece
+// o próximo mapa: passa por todos antes de repetir, e nunca o mesmo duas vezes seguidas. Depois dos quatro primeiros, às vezes muda de lado ou anoitece
 let fila = []
 export function sorteiaMapa(k, antes) {
   if (!fila.length) { do sorteia(fila = MAPAS.map((_, i) => i)); while (fila[0] === antes) }
   if (fila[0] === antes) fila.push(fila.shift())
-  const varia = k > MAPAS.length
+  const varia = k > 4
   return { i: fila.shift(), e: varia && Math.random() < .5, n: varia && Math.random() < .25 }
 }
 

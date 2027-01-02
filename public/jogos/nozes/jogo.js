@@ -56,7 +56,7 @@ function le() {
 
 // ---------- estado ----------
 let modo = 'menu', pausa = 0, fim = false, mapa, eu, p, fase = 'joga', tFase = 0, relogio = 0, t = 0, rodada = 0, seguidos = 0, noite = false
-let seq = 0, contato = null, pegas = new Set(), textos = [], po = [], folhas = [], aviso = 0
+let voltou = -9, seq = 0, contato = null, pegas = new Set(), textos = [], po = [], folhas = [], aviso = 0
 const recordes = {}
 let ultimo = -1, bots = [], chegou = []
 // com gente: a rodada que estou vendo, se estou nela, se já cheguei, e quem eu acompanho quando só assisto
@@ -65,11 +65,11 @@ const NOMES = ['Pipoca', 'Paçoca', 'Canela', 'Farofa', 'Jujuba', 'Cacau', 'Amen
 const demo = { liga: true, e: null, p: null, t: 0, q: 0, mostra: [0, 0, 0] }
 
 function comeca(m, nova) {
-  mapa = m; eu = nasce(...m.ini); eu.lado = m.espelho ? -1 : 1; p = pose(); contato = null; seq = 0; textos = []; po = []; relogio = 0; cam.pronta = false
+  mapa = m; eu = nasce(...m.ini); eu.lado = m.espelho ? -1 : 1; if (ONLINE && modo === 'mapas' && sala.gente.length > 1) eu.x += (sala.gente.indexOf(sala.eu) % 5 - 2) * .6; p = pose(); contato = null; seq = 0; textos = []; po = []; relogio = 0; cam.pronta = false
   chegou = []; if (modo === 'mapas') quadro_()
   // nos mapas comuns cada um segue um caminho gravado, no seu passo; onde se esbarra, eles pensam na hora
   const livres = sorteia([0, 1, 2, 3, 5, 6, 7].filter(c => c !== COR)), R = ROTAS[m.id + (m.espelho ? '-e' : '')]
-  bots = modo === 'treino' || modo === 'mapas' && ONLINE && sala.gente.length > 1 ? [] : livres.slice(0, modo === 'menu' ? 4 : 5).map((cor, i) => ({ cor, nome: NOMES[cor], e: nasce(m.ini[0] + (m.espelho ? 1 : -1) * (i * .5 - .8), m.ini[1]), p: pose(), f: .62 + Math.random() * .3, pausa: .2 + i * (R ? 1.1 : .55) + Math.random(), rota: R && R[Math.random() < .4 ? 1 : 0], n: -1, quadro: 0, passo: .74 + Math.random() * .2, conta: 0 }))
+  bots = modo === 'treino' || modo === 'mapas' && ONLINE && sala.gente.length > 1 ? [] : livres.slice(0, modo === 'menu' ? 4 : 5).map((cor, i) => ({ cor, nome: NOMES[cor], e: nasce(m.ini[0] + (m.espelho ? 1 : -1) * (i * .5 - .8), m.ini[1]), p: pose(), f: .62 + Math.random() * .3, pausa: .2 + i * (R ? 1.1 : .55) + Math.random(), rota: R && (R[Math.random() < .4 ? 1 : 0] || R[0]), n: -1, quadro: 0, passo: .74 + Math.random() * .2, conta: 0 }))
   som.ambiente(m.tema); if (nova) pinta()
 }
 function menu() { if (ONLINE) pronto(false); entrando = false; modo = 'menu'; noite = false; fase = 'joga'; diz(''); comeca(monta(ABERTURA), false); nasceDemo(); demo.liga = true; hud(); pinta() }
@@ -144,7 +144,7 @@ function pinta() {
   const cabe = Math.min(w / 40, (h - pad) / ALTO); s = cabe < 22 ? Math.max(cabe, Math.min(30, Math.max(21, (h - pad) / 14))) : cabe
   if (modo === 'menu') { pad = h > w ? h * .2 : h * .06; s = h > w ? Math.max(23, h / 30) : Math.max(w / 31, h / 15) }
   M = Math.ceil(Math.max(0, (w / s - 40) / 2)) ; cam.pronta = false
-  fundo = pintaFundo(w * dpr, h * dpr, mapa.tema, noite); chapa = pintaMapa(mapa, s * dpr, M, teto = modo === 'menu' ? 27 : ALTO + 3, noite)
+  fundo = pintaFundo(w * dpr, h * dpr, mapa.tema, noite, mapa.id); chapa = pintaMapa(mapa, s * dpr, M, teto = modo === 'menu' ? 27 : ALTO + 3, noite)
 }
 addEventListener('resize', () => { pinta() }); aoVirar(() => solta())
 // quem está assistindo acompanha alguém que ainda corre
@@ -175,6 +175,7 @@ function aconteceu(fez, c) {
     }
     if (f === 'raspa' || f === 'cedo') { seq = 0; contato = null; som.arranha(); solo(3, eu.x + eu.par * .4, eu.y); if (modo === 'treino') letra(f === 'cedo' ? $t('↑ cedo demais') : $t('saia mais da parede'), '#ffd0bd') }
     if (f === 'plana') som.plana()
+    if (f === 'mola') { som.mola(); solo(8, eu.x, eu.y - H, '#fff3d0'); seq = 0; contato = null }
     if (f === 'chao') { som.chao(emMadeira()); if (eu.vy <= 0) solo(3, eu.x, eu.y - H); seq = 0; contato = null }
   }
 }
@@ -198,7 +199,7 @@ function tique() {
   som.vento(sopra ? .16 : 0)
   if (eu.par && eu.tipo === 'casca' && eu.vy < -2 && !calmo && Math.random() < .3) solo(1, eu.x + eu.par * .4, eu.y - .3)
 
-  if (anda && eu.y < -2) { som.cai(mapa.tema === 'lago'); const r = relogio; eu = nasce(...mapa.ini); p = pose(); seq = 0; contato = null; relogio = r; if (modo === 'mapas') { seguidos = 0; letra($t('De volta à largada'), '#fff') } }
+  if (anda && eu.y < -2) { som.cai(mapa.tema === 'lago' || mapa.tema === 'mata'); const r = relogio; eu = nasce(...mapa.ini); p = pose(); seq = 0; contato = null; relogio = r; voltou = t; if (modo === 'mapas') { seguidos = 0; letra($t('De volta à largada'), '#fff') } }
   if (modo === 'menu') { if (++demo.q % 2 === 0) demonstra() }
   else if (modo === 'treino') {
     mapa.nozes.forEach((q, i) => { if (!pegas.has(i) && perto(eu, q)) { pegas.add(i); som.noz(); pausa = .06; solo(10, ...q, '#ffce2e'); letra(pegas.size === 3 ? $t('As três! Vá para os mapas') : $t`${pegas.size} de 3 nozes`, '#ffce2e', q[0], q[1] + 1); hud() } })
@@ -273,12 +274,14 @@ function desenha(dt) {
     const q = Math.max(22, s * .86), bx = X(demo.e.x) - q * 5, by = Y(demo.e.y) - q * .6;
     ['←', '↑', '→'].forEach((n, i) => tecla(bx + i * (q + 7), by, q, n, demo.mostra[i]))
   }
-  for (const b of bots) if (!b.fim) { g.globalAlpha = mapa.colide || modo === 'menu' ? 1 : .72; esquilo(g, b.e, b.p, X(b.e.x), Y(b.e.y - H), k, { cor: b.cor, t: t + b.cor }); if (modo === 'mapas') apelido(b.nome, X(b.e.x), Y(b.e.y + 1.15)) } g.globalAlpha = 1
-  for (const o of naRodada()) { g.globalAlpha = mapa.colide ? 1 : .8; esquilo(g, o.e, o.p, X(o.e.x), Y(o.e.y - H), k, { cor: o.cor, t: t + o.cor }); apelido(o.nome, X(o.e.x), Y(o.e.y + 1.15)) } g.globalAlpha = 1
+  for (const b of bots) if (!b.fim) { g.globalAlpha = apaga(b.e); esquilo(g, b.e, b.p, X(b.e.x), Y(b.e.y - H), k, { cor: b.cor, t: t + b.cor }); if (modo === 'mapas' && !colado(b.e)) apelido(b.nome, X(b.e.x), Y(b.e.y + 1.15)) } g.globalAlpha = 1
+  for (const o of naRodada()) { g.globalAlpha = apaga(o.e); esquilo(g, o.e, o.p, X(o.e.x), Y(o.e.y - H), k, { cor: o.cor, t: t + o.cor }); if (!colado(o.e)) apelido(o.nome, X(o.e.x), Y(o.e.y + 1.15)) } g.globalAlpha = 1
   for (const o of po) { g.globalAlpha = .8 * (1 - o.t / .5); g.fillStyle = o.cor; g.beginPath(); g.arc(X(o.x), Y(o.y), o.r * s * (1 + o.t), 0, 7); g.fill() } g.globalAlpha = 1
   const some = ONLINE && modo === 'mapas' && (!dentro || naToca) ? 0 : fase === 'placar' && mapa.toca && seguidos ? Math.max(0, 1 - tFase * 2.5) : 1
   if (some > 0 && modo !== 'menu') { g.globalAlpha = some; esquilo(g, eu, p, X(eu.x), Y(eu.y - H), k, { cor: COR, t, cauda: Math.min(1.5, 1 + seguidos * .06) }); g.globalAlpha = 1 }
+  const marca = some > 0 && modo === 'mapas' && fase !== 'placar'
   if (noite) escuro()
+  if (marca) souEu()
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
   for (const o of textos) { g.globalAlpha = Math.min(1, (1.1 - o.t) * 3); g.font = `${Math.max(19, s * .8)}px "Lilita One",sans-serif`; const mw = g.measureText(o.txt).width / 2 + 10, x = Math.max(mw, Math.min(w - mw, X(o.x))); g.strokeStyle = '#2a140b'; g.lineWidth = Math.max(5, s * .18); g.strokeText(o.txt, x, Y(o.y)); g.fillStyle = o.cor; g.fillText(o.txt, x, Y(o.y)) } g.globalAlpha = 1
   anuncia()
@@ -290,14 +293,27 @@ function desenha(dt) {
 let ares = [], aresDe = ''
 function vida(dt) {
   if (calmo) return
-  const T = mapa.tema, n = { campo: 7, outono: 26, caverna: 34, montanha: 4, lago: 6 }[T]; if (aresDe !== T) { aresDe = T; ares = Array.from({ length: n }, (_, i) => ({ x: Math.random(), y: Math.random(), f: Math.random() * 6, k: .6 + Math.random() * .8, i })) }
+  const T = mapa.tema, n = { campo: 7, outono: 26, caverna: 34, montanha: 4, lago: 6, cidade: 5, mata: 20, inverno: 60 }[T]; if (aresDe !== T) { aresDe = T; ares = Array.from({ length: n }, (_, i) => ({ x: Math.random(), y: Math.random(), f: Math.random() * 6, k: .6 + Math.random() * .8, i })) }
   for (const o of ares) {
     o.f += dt * o.k; const x = ((o.x + 2) % 1.2 - .1) * w, y = ((o.y + 2) % 1.1 - .05) * h
     if (T === 'outono') { o.y += dt * .05 * o.k; o.x += Math.sin(o.f) * dt * .03 + dt * .01; g.save(); g.translate(x, y); g.rotate(o.f * 1.4); g.scale(1, .55 + .45 * Math.sin(o.f * 2)); g.fillStyle = ['#d9572f', '#f0a030', '#96525a'][o.i % 3]; g.beginPath(); g.moveTo(0, -8 * o.k); g.quadraticCurveTo(8 * o.k, -1, 0, 9 * o.k); g.quadraticCurveTo(-8 * o.k, -1, 0, -8 * o.k); g.fill(); g.restore() }
     else if (T === 'caverna') { o.y -= dt * .018 * o.k; o.x += Math.sin(o.f) * dt * .01; const a = .35 + .35 * Math.sin(o.f * 2); g.fillStyle = ['#7df0cf', '#ffe9b0', '#9fd4ff'][o.i % 3]; g.globalAlpha = a * .3; g.beginPath(); g.arc(x, y, 8 * o.k, 0, 7); g.fill(); g.globalAlpha = a + .2; g.beginPath(); g.arc(x, y, 2.4 * o.k, 0, 7); g.fill(); g.globalAlpha = 1 }
+    else if (T === 'inverno') { o.y += dt * .07 * o.k; o.x += Math.sin(o.f) * dt * .02; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, 2.6 * o.k, 0, 7); g.fill() }
+    else if (T === 'mata') { o.x += Math.sin(o.f * .7) * dt * .03; o.y += Math.cos(o.f * .9) * dt * .03; const a = .5 + .5 * Math.sin(o.f * 2.2); g.fillStyle = '#ffe98a'; g.globalAlpha = a * .25; g.beginPath(); g.arc(x, y, 8 * o.k, 0, 7); g.fill(); g.globalAlpha = a; g.beginPath(); g.arc(x, y, 2.3 * o.k, 0, 7); g.fill(); g.globalAlpha = 1 }
+    else if (T === 'cidade') { o.x += dt * .025 * o.k; const yy = h * (.1 + .07 * o.i) + Math.sin(o.f) * 6, q = 9 * o.k, b = Math.sin(o.f * 6) * q * .5; g.strokeStyle = '#4a3050'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - q, yy - b); g.quadraticCurveTo(x - q * .4, yy - q * .3, x, yy); g.quadraticCurveTo(x + q * .4, yy - q * .3, x + q, yy - b); g.stroke() }
     else if (T === 'montanha') { o.x += dt * .012 * o.k; const q = 20 * o.k, yy = h * (.12 + .13 * o.i); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); for (const [a, b, k] of [[-1.2, .1, .5], [-.4, -.2, .75], [.5, -.1, .85], [1.3, .15, .5]]) { g.moveTo(x + a * q + k * q, yy + b * q); g.arc(x + a * q, yy + b * q, k * q, 0, 7) } g.fill() }
     else { o.x += dt * .02 * o.k; const yy = h * (.45 + .3 * o.y) + Math.sin(o.f * 1.7) * 16, b = Math.abs(Math.sin(o.f * 9)); g.fillStyle = ['#ffce2e', '#fff', '#ff8fb1'][o.i % 3]; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 4 * b, yy, 4.5 * b + .6, 6, s * .5, 0, 7); g.fill() } g.fillStyle = '#3a1d10'; g.fillRect(x - .8, yy - 4, 1.6, 9) }
   }
+}
+// os outros ficam mais claros, e quase somem quando passam na frente do seu. Onde se esbarra, todos contam, então aparecem mais
+const colado = (e) => dentro && !naToca && Math.hypot(e.x - eu.x, e.y - eu.y) < 1.6
+const apaga = (e) => modo === 'menu' ? 1 : mapa.colide ? .85 : colado(e) ? .35 : .62
+// a seta amarela em cima do seu esquilo, com "Você" na largada e quando volta pra ela
+function souEu() {
+  const x = X(eu.x), y = Y(eu.y + 1.18) - (calmo ? 0 : Math.abs(Math.sin(t * 3.4)) * s * .16), q = Math.max(8, s * .36)
+  g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - q, y - q * 1.15); g.lineTo(x + q, y - q * 1.15); g.lineTo(x, y); g.closePath()
+  g.strokeStyle = '#2a140b'; g.lineWidth = Math.max(4, s * .16); g.stroke(); g.fillStyle = '#ffce2e'; g.fill()
+  if (fase === 'conta' || relogio < 4 || t - voltou < 2.5) { g.font = `${Math.max(16, s * .66)}px "Lilita One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = Math.max(4, s * .16); g.strokeText($t('Você'), x, y - q * 2.1); g.fillText($t('Você'), x, y - q * 2.1) }
 }
 function brilho(q, bal) { const x = X(q[0]), y = Y(q[1] + bal); g.fillStyle = 'rgba(255,240,180,.35)'; g.beginPath(); g.arc(x, y, s * (.95 + bal), 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,180,.5)'; g.beginPath(); g.arc(x, y, s * .68, 0, 7); g.fill(); desenhaNoz(g, x, y, s * .42) }
 function apelido(n, x, y) { g.font = `${Math.max(12, s * .42)}px "Lilita One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#2a140b'; g.strokeText(n, x, y); g.fillStyle = '#fff'; g.fillText(n, x, y) }

@@ -16,12 +16,13 @@ export const F = {
 }
 // na hera é a mesma técnica, mais fácil: gruda de vez, perdoa toque curto e ↑ apressado, e o pulo rende mais
 const HERA = { chute: 12.5, gruda: 0, raspa: 1.6, freio: 12, freioRuim: 22, subindo: 5, afasta: .08, perdoa: .13 }
+const MOLA = 22                        // joga uns seis corpos pra cima
 const PESO = { ...F, corre: 7.2, ar: 60, pulo: 12.2, chute: 10.6, volta: 70, plana: 6, folego: .4, gruda: .9 }      // com a noz nos braços
 
 export const nasce = (x, y) => ({ x, y, vx: 0, vy: 0, chao: 0, par: 0, tipo: null, noz: 0, lado: 1, tem: 0, casca: 0, parX: x, sep: 9, folha: 0, ruim: 0, gasto: 0, desde: 9, buf: 0, plana: 0, ar: 0, espera: 0 })
 
 // c: { d: -1|0|1, pulo: acabou de apertar, segura: continua apertado }
-// R: blocos { x, y, w, h, t }, t = 'casca' (padrão) | 'hera' | 'gelo' | 'galho' (atravessa por baixo)
+// R: blocos { x, y, w, h, t }, t = 'casca' (padrão) | 'hera' | 'gelo' | 'galho' (atravessa por baixo) | 'mola' (cogumelo)
 // vento: { x0, x1, topo } ou null. Devolve o que aconteceu: 'pulo' 'chute' ('hera' junto, se foi nela) 'gruda' 'raspa' 'cedo' 'chao' 'plana' 'teto'
 export function passo(e, c, R, vento = null) {
   const P = e.folha ? { ...(e.noz ? PESO : F), ...HERA } : e.noz ? PESO : F, fez = [], antesPar = e.par, antesChao = e.chao
@@ -49,7 +50,7 @@ export function passo(e, c, R, vento = null) {
   e.vy = Math.max(-20, e.vy)
 
   e.x += e.vx * DT; e.par = 0; e.tipo = null
-  for (const r of R) if (r.t !== 'galho' && e.y + H > r.y + .001 && e.y - H < r.y + r.h - .001) {
+  for (const r of R) if (r.t !== 'galho' && r.t !== 'mola' && e.y + H > r.y + .001 && e.y - H < r.y + r.h - .001) {
     const t = r.t || 'casca'
     if (e.x + W > r.x && e.x - W < r.x + r.w) { const s = e.x < r.x + r.w / 2 ? 1 : -1; e.x = s > 0 ? r.x - W : r.x + r.w + W; e.vx = 0; if (c.d === s) { e.par = s; e.tipo = t } }
     else if (c.d > 0 && Math.abs(e.x + W - r.x) < .02) { e.par = 1; e.tipo = t }
@@ -60,6 +61,10 @@ export function passo(e, c, R, vento = null) {
   for (const r of R) if (e.x + W > r.x + .001 && e.x - W < r.x + r.w - .001 && e.y + H > r.y && e.y - H < r.y + r.h) {
     const topo = r.y + r.h
     if (r.t === 'galho' && (e.vy > 0 || pe < topo - .01)) continue
+    if (r.t === 'mola') {                                           // cogumelo: atravessa por baixo e arremessa quem cai em cima
+      if (e.vy > 0 || pe < topo - .01) continue
+      e.y = topo + H; e.vy = e.noz ? MOLA * .97 : MOLA; e.tem = e.casca = e.folha = e.ruim = e.gasto = e.ar = e.buf = 0; e.sep = 9; fez.push('mola'); break
+    }
     if (e.vy <= 0) { e.y = topo + H; e.chao = 1 } else { e.y = r.y - H; fez.push('teto') }
     e.vy = 0
   }

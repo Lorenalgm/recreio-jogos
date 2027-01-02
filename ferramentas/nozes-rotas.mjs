@@ -22,14 +22,21 @@ function acha(m, chute, vento) {
     frente = prox
   }
 }
-const saida = {}
-for (const mapa of MAPAS) if (!mapa.colide) for (const esp of [false, true]) {
-  const m = monta(mapa, esp)
+// cada mapa num processo, pra não levar a tarde toda. Com nomes no comando, só eles são refeitos: node ferramentas/nozes-rotas.mjs cipos telhados
+const arq = new URL('../public/jogos/nozes/rotas.js', import.meta.url), [, aqui, ...pede] = process.argv
+if (process.send) {
+  const mapa = MAPAS.find(m => m.id === pede[0]), m = monta(mapa, pede[1] === '-e'), l = []
   for (const [chute, vento] of [[false, true], [true, false]]) {
-    const s = acha(m, chute, vento); if (!s) { console.log(mapa.id, 'sem caminho'); continue }
+    const s = acha(m, chute, vento), nome = [mapa.id + pede[1], chute ? 'escalando' : 'sem escalar'].join(' '); if (!s) { console.log(nome, 'sem caminho'); continue }
     const e = nasce(...m.ini); let ok = false; for (const k of s) { passoRota(e, +k, m.R, vento ? m.vento : null); if (perto(e, ...m.noz)) e.noz = 1; if (e.noz && perto(e, m.toca[0], m.toca[1] + .5)) ok = true }
-    console.log(mapa.id, esp ? 'espelhado' : '', chute ? 'escalando' : 'sem escalar', (s.length * 4 * DT).toFixed(1) + ' s', ok ? 'confere' : 'ERRADO')
-    ;(saida[mapa.id + (esp ? '-e' : '')] ||= []).push({ vento, s })
+    console.log(nome, (s.length * 4 * DT).toFixed(1) + ' s', ok ? 'confere' : 'ERRADO'); l.push({ vento, s })
   }
+  process.send(l)
+} else {
+  const { fork } = await import('node:child_process'), { cpus } = await import('node:os')
+  const saida = pede.length ? { ...(await import(arq)).ROTAS } : {}, fila = MAPAS.filter(m => !m.colide && (!pede.length || pede.includes(m.id))).flatMap(m => ['', '-e'].map(l => [m.id, l]))
+  const um = async () => { for (let t; t = fila.shift();) await new Promise(ok => fork(aqui, t, { execArgv: ['--no-warnings', '--max-old-space-size=6000'] }).on('message', l => { if (l.length) saida[t.join('')] = l; else delete saida[t.join('')] }).on('exit', ok)) }
+  await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, um))
+  const ordem = MAPAS.flatMap(m => [m.id, m.id + '-e']).filter(k => saida[k])
+  writeFileSync(arq, '// Feito por ferramentas/nozes-rotas.mjs. Não mexa à mão.\nexport const ROTAS = ' + JSON.stringify(Object.fromEntries(ordem.map(k => [k, saida[k]])), null, 1) + '\n')
 }
-writeFileSync(new URL('../public/jogos/nozes/rotas.js', import.meta.url), '// Feito por ferramentas/nozes-rotas.mjs. Não mexa à mão.\nexport const ROTAS = ' + JSON.stringify(saida, null, 1) + '\n')

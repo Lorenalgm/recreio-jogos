@@ -19,9 +19,10 @@ async function toca(n, vol = .5, tom = 1, atraso = 0) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = tom; g.gain.value = vol; s.connect(g).connect(geral); s.start(ac.currentTime + atraso)
 }
 const um = (n) => n + Math.floor(Math.random() * 3), solta = () => .94 + Math.random() * .12
-const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16], AR = { campo: ['ar-mata', .3], outono: ['ar-mata', .22], caverna: ['ar-gruta', .4], montanha: ['ar-vento', .3], lago: ['ar-agua', .22] }
+const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16], AR = { campo: ['ar-mata', .3], outono: ['ar-mata', .22], caverna: ['ar-gruta', .4], montanha: ['ar-vento', .3], lago: ['ar-agua', .22], cidade: ['ar-vento', .16], mata: ['ar-mata', .34], inverno: ['ar-vento', .34] }
 export const som = {
   pulo() { toca(um('pulo'), .45, 1.1 + Math.random() * .15) },
+  mola() { toca(um('pulo'), .6, .7); toca('plana', .3, 1.3, .04) },
   passo(madeira) { toca(um(madeira ? 'chute' : 'chao'), madeira ? .14 : .11, solta()) },
   chute(n, hera) { toca(um(hera ? 'folha' : 'chute'), hera ? .4 : .55, 2 ** (ESCALA[Math.min(n, 7)] / 12)) },
   gruda(hera) { toca(um(hera ? 'folha' : 'gruda'), hera ? .3 : .45, hera ? 1.5 : solta()) },

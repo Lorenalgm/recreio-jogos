@@ -1,5 +1,5 @@
 // O esquilo: um Gude de orelhas e rabão. Usa o corpo e os detalhes do bonecos.js, então cor nova lá aparece aqui.
-const BORDA = '#fff6e2', TINTA = '#15233f', GIZ = '#fff', { PI } = Math
+const TINTA = '#15233f', GIZ = '#fff', { PI } = Math
 const elipse = (g, x, y, a, b) => { g.beginPath(); g.ellipse(x, y, Math.max(.1, a), Math.max(.1, b), 0, 0, 7) }
 const mistura = (cor, com, q) => { const n = (h) => [1, 3, 5].map(i => parseInt((h.length < 5 ? h.replace(/\w/g, '$&$&') : h).slice(i, i + 2), 16)), a = n(cor), b = n(com); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * q))})` }
 const CORPO = (() => { const B = BONECOS[0], c = new Path2D(); c.moveTo(0, B.topo); for (const q of B.lado) c.bezierCurveTo(...q); const e = new Path2D(c); e.addPath(c, new DOMMatrix([-1, 0, 0, 1, 0, 0])); return e })()
@@ -32,7 +32,7 @@ export function anima(p, e, fez, dt) {
 
 // x, y = o pé, em pixels; k = pixels por unidade do Gude (ele tem 67 de altura)
 export function esquilo(g, e, p, x, y, k, { cor = 4, t = 0, noz = e.noz, sombra = true, cauda = 1 } = {}) {
-  const B = BONECOS[cor] || BONECOS[4], c = B.cor, escuro = cor === 7, fundo = mistura(c, '#5a2a12', escuro ? .1 : .34), claro = mistura(c, GIZ, .62)
+  const B = BONECOS[cor] || BONECOS[4], c = B.cor, escuro = cor === 7, fundo = mistura(c, '#5a2a12', escuro ? .1 : .34), claro = mistura(c, GIZ, .62), linha = mistura(c, '#2a140b', escuro ? .6 : .72)
   const d = e.par || e.lado || 1, correndo = e.chao && Math.abs(e.vx) > 1, f = p.anda * 3.1
   g.save(); g.translate(x, y); g.scale(k, k)
   if (e.chao && sombra) { g.fillStyle = 'rgba(40,20,10,.25)'; elipse(g, 0, 1, 23, 5); g.fill() }
@@ -43,12 +43,12 @@ export function esquilo(g, e, p, x, y, k, { cor = 4, t = 0, noz = e.noz, sombra 
   g.save(); g.translate(-13 * d, -19); g.scale(-d, 1); g.rotate(-(p.rabo + Math.sin(t * 2.1) * (e.chao ? 4 : 1)) * PI / 180)
   const L = 62 * cauda, A = 19 * p.abre * (.8 + .2 * cauda)
   const pluma = (m) => { g.beginPath(); g.moveTo(-4, 0); g.bezierCurveTo(L * .2, -A * 1.1 * m, L * .62, -A * 1.55 * m, L * .96, -A * .75 * m); g.bezierCurveTo(L * 1.16, -A * .15, L * 1.02, A * .72 * m, L * .72, A * .8 * m); g.bezierCurveTo(L * .45, A * .86 * m, L * .2, A * .5 * m, -4, 6) }
-  pluma(1); g.strokeStyle = BORDA; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(); g.fillStyle = fundo; g.fill()
+  pluma(1); g.strokeStyle = linha; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke(); g.fillStyle = fundo; g.fill()
   g.save(); pluma(1); g.clip(); g.strokeStyle = claro; g.globalAlpha = .55; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(10, 0); g.bezierCurveTo(L * .35, -A * .55, L * .7, -A * .6, L * .88, -A * .1); g.stroke()
   g.restore(); g.restore()
 
   // orelhas: curtas e redondas, com um tufo na ponta. Atrás da cabeça, balançam com a queda
-  g.strokeStyle = BORDA; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(CORPO)
+  g.strokeStyle = linha; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke(CORPO)
   const puxa = e.chao ? 0 : Math.max(-.22, Math.min(.22, e.vy * .018))
   for (const passada of [0, 1]) for (const s of [-1, 1]) {
     g.save(); g.translate(s * 13.5, -61); g.rotate(s * (.2 - puxa) + p.giro * .6)
